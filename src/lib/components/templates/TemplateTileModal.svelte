@@ -247,10 +247,10 @@
     {/if}
 
     <div class="actions">
-      <button type="button" class="btn" onclick={onClose}>Cancel</button>
+      <button type="button" class="btn btn-sm" onclick={onClose}>Cancel</button>
       <button
         type="button"
-        class="btn btn-primary"
+        class="btn btn-sm btn-primary"
         disabled={rows.length > 0 && (!primary || !fills.get(primary.key))}
         onclick={create}>Create tile</button
       >

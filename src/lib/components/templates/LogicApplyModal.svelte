@@ -98,10 +98,10 @@
       {/if}
     </div>
     <div class="actions">
-      <button type="button" class="btn" onclick={onClose}>Cancel</button>
+      <button type="button" class="btn btn-sm" onclick={onClose}>Cancel</button>
       <button
         type="button"
-        class="btn btn-primary"
+        class="btn btn-sm btn-primary"
         disabled={!writable || blocked}
         onclick={apply}
       >

@@ -444,29 +444,29 @@
       <div class="actions">
         <button
           type="button"
-          class="btn btn-primary"
+          class="btn btn-sm btn-primary"
           onclick={startApply}
           disabled={applying}
         >
           <span class="material-symbols-outlined">play_arrow</span> Apply
         </button>
-        <button type="button" class="btn" onclick={duplicate}>
+        <button type="button" class="btn btn-sm" onclick={duplicate}>
           <span class="material-symbols-outlined">content_copy</span> Duplicate
         </button>
         {#if !isBuiltin}
-          <button type="button" class="btn btn-primary" onclick={save}>
+          <button type="button" class="btn btn-sm btn-primary" onclick={save}>
             <span class="material-symbols-outlined">check</span> Save
           </button>
           <button
             type="button"
-            class="btn {deleting ? 'btn-danger' : ''}"
+            class="btn btn-sm {deleting ? 'btn-danger' : ''}"
             onclick={remove}
           >
             <span class="material-symbols-outlined">delete</span>
             {deleting ? "Confirm delete" : "Delete"}
           </button>
         {/if}
-        <button type="button" class="btn" onclick={onClose}>
+        <button type="button" class="btn btn-sm" onclick={onClose}>
           <span class="material-symbols-outlined">close</span> Close
         </button>
       </div>
@@ -543,13 +543,17 @@
         <div class="actions">
           <button
             type="button"
-            class="btn btn-primary"
+            class="btn btn-sm btn-primary"
             onclick={generate}
             disabled={applying}
           >
             <span class="material-symbols-outlined">play_arrow</span> Generate
           </button>
-          <button type="button" class="btn" onclick={() => (applyOpen = false)}>
+          <button
+            type="button"
+            class="btn btn-sm"
+            onclick={() => (applyOpen = false)}
+          >
             <span class="material-symbols-outlined">close</span> Cancel
           </button>
         </div>

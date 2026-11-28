@@ -65,8 +65,8 @@
       {/if}
     </div>
     <div class="actions">
-      <button type="button" class="btn" onclick={onClose}>Cancel</button>
-      <button type="button" class="btn btn-primary" onclick={onBlank}>
+      <button type="button" class="btn btn-sm" onclick={onClose}>Cancel</button>
+      <button type="button" class="btn btn-sm btn-primary" onclick={onBlank}>
         Just this state
       </button>
     </div>

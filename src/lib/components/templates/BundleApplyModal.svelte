@@ -278,12 +278,12 @@
       {/if}
     </div>
     <div class="actions">
-      <button type="button" class="btn" onclick={onClose}
+      <button type="button" class="btn btn-sm" onclick={onClose}
         >{notice ? "Close" : "Cancel"}</button
       >
       <button
         type="button"
-        class="btn btn-primary"
+        class="btn btn-sm btn-primary"
         disabled={applying ||
           !!preflightProblem ||
           !!apiProblem ||

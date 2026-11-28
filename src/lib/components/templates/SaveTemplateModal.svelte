@@ -94,11 +94,11 @@
       <p class="text-danger error">{localError || error}</p>
     {/if}
     <div class="actions">
-      <button type="button" class="btn" onclick={onClose}>
+      <button type="button" class="btn btn-sm" onclick={onClose}>
         <span class="material-symbols-outlined" aria-hidden="true">close</span>
         Cancel
       </button>
-      <button type="submit" class="btn btn-primary">
+      <button type="submit" class="btn btn-sm btn-primary">
         <span class="material-symbols-outlined" aria-hidden="true">save</span>
         Save template
       </button>
