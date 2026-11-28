@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "builtAt": 1795888589527,
+  "plugins": [
+    {
+      "id": "diagnostics",
+      "title": "iPlugin diagnostics",
+      "description": "Checks the iPlugin build, socket, templates and icons.",
+      "icon": "troubleshoot",
+      "order": 900,
+      "optional": true,
+      "version": "0.1.0"
+    }
+  ]
+}

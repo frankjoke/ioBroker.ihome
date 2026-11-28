@@ -72,6 +72,13 @@ export function sortIPlugins(plugins: IPluginManifest[]): IPluginManifest[] {
   );
 }
 
+export function buildIPluginIndex(
+  manifests: IPluginManifest[],
+  builtAt = Date.now(),
+): IPluginIndex {
+  return { version: 1, builtAt, plugins: sortIPlugins(manifests) };
+}
+
 function baseUrl(base: string): URL {
   return new URL(`${base.replace(/\/+$/, "")}/`);
 }
