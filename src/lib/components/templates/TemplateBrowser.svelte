@@ -162,28 +162,30 @@
     filterTemplateEntries(filteredEntries, search, sortDir, sourceFilter),
   );
   const rows = $derived.by(() => {
-    if (!selected) return shown;
-    const exists = shown.some(
-      (entry) => entryKey(entry) === entryKey(selected),
-    );
+    const current = selected;
+    if (!current) return shown;
+    const exists = shown.some((entry) => entryKey(entry) === entryKey(current));
     // Use the current entry (a save may have renamed it); the snapshot is only
     // needed to keep a draft or filtered-out row visible.
-    return exists ? shown : [selected, ...shown];
+    return exists ? shown : [current, ...shown];
   });
   const bundleSaveFailed = $derived(templateBundleSaveFailed());
-  const selectedBundle = $derived(
-    selected?.kind === "bundle"
-      ? selected.plugin
-        ? (getPluginContribution(selected.key ?? selected.id)?.value as
-            TemplateBundle | undefined)
-        : bundleDraft?.id === selected.id
-          ? bundleDraft
-          : selected.builtin
-            ? BUILTIN_BUNDLES.find((bundle) => bundle.id === selected.id)
-            : (bundles.find((bundle) => bundle.id === selected.id) ??
-              BUILTIN_BUNDLES.find((bundle) => bundle.id === selected.id))
-      : undefined,
-  );
+  const selectedBundle = $derived.by(() => {
+    const current = selected;
+    if (current?.kind !== "bundle") return undefined;
+    if (current.plugin) {
+      return getPluginContribution(current.key ?? current.id)?.value as
+        TemplateBundle | undefined;
+    }
+    if (bundleDraft?.id === current.id) return bundleDraft;
+    if (current.builtin) {
+      return BUILTIN_BUNDLES.find((bundle) => bundle.id === current.id);
+    }
+    return (
+      bundles.find((bundle) => bundle.id === current.id) ??
+      BUILTIN_BUNDLES.find((bundle) => bundle.id === current.id)
+    );
+  });
   const writable = $derived(
     selected?.kind === "device"
       ? isTemplatesWritable()

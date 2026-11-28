@@ -99,13 +99,12 @@
   }
 
   const rows = $derived.by(() => {
-    if (!selected) return shown;
-    const exists = shown.some(
-      (entry) => entryKey(entry) === entryKey(selected),
-    );
+    const current = selected;
+    if (!current) return shown;
+    const exists = shown.some((entry) => entryKey(entry) === entryKey(current));
     // Use the current entry (a save may have renamed it); the snapshot is only
     // needed to keep a draft or filtered-out row visible.
-    return exists ? shown : [selected, ...shown];
+    return exists ? shown : [current, ...shown];
   });
 
   function isOpen(entry: CodeEntry) {

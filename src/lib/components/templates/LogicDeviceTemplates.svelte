@@ -264,7 +264,7 @@
       // thing that was just generated, so a second click cannot make a copy.
       applyOpen = false;
       requestLogicConfig(plan.logic.id);
-      onNavigate?.("#/logic");
+      onNavigate?.("/logic");
     } catch (e) {
       applyError = e instanceof Error ? e.message : String(e);
     } finally {
