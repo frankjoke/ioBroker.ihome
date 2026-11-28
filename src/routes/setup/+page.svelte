@@ -71,6 +71,18 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  /* The settings panels keep their own readable cap when used standalone; in
+     Setup they fill the shell so the tab strip and content share one width. */
+  .setup-page :global(.ui-page),
+  .setup-page :global(.server-page) {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
   }
 
   .title-line {
