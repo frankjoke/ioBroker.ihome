@@ -72,7 +72,11 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: "node",
-      include: ["src/**/*.{test,spec}.{js,ts}", "adapter/**/*.test.ts"],
+      include: [
+        "src/**/*.{test,spec}.{js,ts}",
+        "adapter/**/*.test.ts",
+        "iplugins/**/*.test.ts",
+      ],
       expect: {
         requireAssertions: true,
       },

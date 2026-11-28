@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "allowJs": true,
+    "checkJs": false,
+    "types": ["svelte", "vite/client", "node"],
+    "baseUrl": "..",
+    "paths": {
+      "$lib": ["src/lib"],
+      "$lib/*": ["src/lib/*"],
+      "$logic": ["adapter/logic"],
+      "$logic/*": ["adapter/logic/*"]
+    }
+  },
+  "include": ["./**/*.ts", "./**/*.svelte"],
+  "exclude": ["node_modules", "www"]
+}
