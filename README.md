@@ -149,6 +149,10 @@ IOBROKER_MCP=http://<broker>:8082/mcp/ npm run deploy:www
 `npm run build` before committing UI changes.
 
 ## Changelog
+### 0.6.6 (2026-11-28)
+
+Adds the first-party iPlugin platform: a cog-level iPlugins hub runs static Svelte pages beside the main UI, with a diagnostics reference plus optional Plugins and Templates test pages. Templates gained a built-in W → kW formula and a visible formula-syntax hint, and multistate states are now written as numbers with their `common.states` labels, avoiding ioBroker type warnings. Small buttons use 14 px icons so their height matches the compact controls. The toolchain is updated to Svelte 5.59, SvelteKit 3, Vite 8, TypeScript 6 and Vitest 5; the service worker was migrated and still keeps iPlugins out of the precache.
+
 ### 0.6.5 (2026-11-28)
 
 The States editor can now write a live value with a type-aware field and an ack switch, and edits value labels with a shared **States (value → label)** row editor. Object and mixed data outputs are read-only and written with `ack`, and empty `common.states` are no longer created. Logic durations accept milliseconds (`100ms`, `1500ms`) for state timeouts and timer intervals. Forms use a framed property area, neutral buttons have a visible surface/border/hover, and override actions are compact.

@@ -1,7 +1,7 @@
 {
   "name": "iobroker.ihome",
-  "version": "0.6.5",
-  "description": "iHome \u2014 dashboard adapter for ioBroker home automation (Svelte SPA + PWA)",
+  "version": "0.6.6",
+  "description": "iHome — dashboard adapter for ioBroker home automation (Svelte SPA + PWA)",
   "author": {
     "name": "Frank Joke",
     "email": "frankjoke@hotmail.com"
