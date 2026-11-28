@@ -149,6 +149,10 @@ IOBROKER_MCP=http://<broker>:8082/mcp/ npm run deploy:www
 `npm run build` before committing UI changes.
 
 ## Changelog
+### 0.6.7 (2026-11-29)
+
+User Interface and Server & Security are merged into one Setup page with tabs Interface, Connection, Security, Phone and About, remembered per browser tab. The Plugins tab now hosts the iPlugins hub and the adapter-plugin manager; the separate iPlugins, User Interface and Server & Security menu entries are gone, while the old /ui and /server URLs still work. The plugin-page shortcut stays on the Plugins tab.
+
 ### 0.6.6 (2026-11-28)
 
 Adds the first-party iPlugin platform: a cog-level iPlugins hub runs static Svelte pages beside the main UI, with a diagnostics reference plus optional Plugins and Templates test pages. Templates gained a built-in W → kW formula and a visible formula-syntax hint, and multistate states are now written as numbers with their `common.states` labels, avoiding ioBroker type warnings. Small buttons use 14 px icons so their height matches the compact controls. The toolchain is updated to Svelte 5.59, SvelteKit 3, Vite 8, TypeScript 6 and Vitest 5; the service worker was migrated and still keeps iPlugins out of the precache.

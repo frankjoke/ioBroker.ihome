@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.6",
+    "version": "0.6.7",
     "news": {
+      "0.6.7": {
+        "en": "User Interface and Server & Security are merged into one Setup page with tabs Interface, Connection, Security, Phone and About, remembered per browser tab. The Plugins tab now hosts the iPlugins hub and the adapter-plugin manager; the separate iPlugins, User Interface and Server & Security menu entries are gone, while the old /ui and /server URLs still work. The plugin-page shortcut stays on the Plugins tab.",
+        "de": "User Interface und Server & Security sind zu einer Setup-Seite mit den Tabs Interface, Connection, Security, Phone und About zusammengeführt; der aktive Tab wird pro Browser-Tab gemerkt. Der Plugins-Tab ist jetzt der iPlugins-Hub und enthält die Adapter-Plugin-Verwaltung; die separaten iPlugins-, User-Interface- und Server-&-Security-Menüeinträge entfallen, die alten URLs /ui und /server funktionieren weiter. Die Plugin-Seiten-Verknüpfung bleibt am Plugins-Tab."
+      },
       "0.6.6": {
         "en": "Adds the first-party iPlugin platform: a cog-level iPlugins hub runs static Svelte pages beside the main UI, with a diagnostics reference plus optional Plugins and Templates test pages. Templates gained a built-in W → kW formula and a visible formula-syntax hint, and multistate states are now written as numbers with their common.states labels, avoiding ioBroker type warnings. Small buttons use 14 px icons so their height matches the compact controls. The toolchain is updated to Svelte 5.59, SvelteKit 3, Vite 8, TypeScript 6 and Vitest 5; the service worker was migrated and still keeps iPlugins out of the precache.",
         "de": "Erste iPlugin-Plattform: Ein iPlugins-Hub im Zahnradmenü führt statische Svelte-Seiten neben der Hauptoberfläche aus, mit einer Diagnoseseite sowie optionalen Plugins- und Templates-Testseiten. Templates erhalten eine eingebaute W→kW-Formel und einen sichtbaren Hinweis zur Formelsyntax; Multistate-Zustände werden jetzt als Zahl mit common.states-Labels geschrieben und vermeiden ioBroker-Typwarnungen. Kleine Buttons nutzen 14-px-Icons und passen damit zur Höhe der kompakten Bedienelemente. Toolchain auf Svelte 5.59, SvelteKit 3, Vite 8, TypeScript 6 und Vitest 5 aktualisiert; der Service Worker wurde migriert und hält iPlugins weiterhin aus dem Precache."
