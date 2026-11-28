@@ -24,6 +24,8 @@
   let frame = $state<HTMLIFrameElement | null>(null);
   let hostError = $state("");
   const entries = $derived(hubEntries(index));
+  const primary = $derived(entries.filter((plugin) => !plugin.optional));
+  const optional = $derived(entries.filter((plugin) => plugin.optional));
   const frameSrc = $derived(
     selected
       ? frameUrl(base, selected, index?.builtAt ?? 0, namespace, theme)
@@ -78,7 +80,7 @@
 
 <div class="iplugin-hub">
   <div class="iplugin-list card">
-    {#each entries as plugin (plugin.id)}
+    {#snippet pluginRow(plugin: IPluginManifest)}
       <button
         type="button"
         class="iplugin-row"
@@ -90,14 +92,21 @@
       >
         <Icon value={plugin.icon || "widgets"} size={22} />
         <span class="iplugin-name">{plugin.title}</span>
-        {#if plugin.optional}
-          <span class="badge badge-secondary">optional</span>
-        {/if}
         {#if plugin.description}
           <span class="hint text-muted iplugin-desc">{plugin.description}</span>
         {/if}
       </button>
+    {/snippet}
+
+    {#each primary as plugin (plugin.id)}
+      {@render pluginRow(plugin)}
     {/each}
+    {#if optional.length}
+      <p class="iplugin-group label-mono text-muted">Optional</p>
+      {#each optional as plugin (plugin.id)}
+        {@render pluginRow(plugin)}
+      {/each}
+    {/if}
     {#if !entries.length}
       <p class="hint text-muted">No iPlugins are installed.</p>
     {/if}
@@ -166,6 +175,11 @@
 
   .iplugin-name {
     font-weight: 600;
+  }
+
+  .iplugin-group {
+    margin: 0.5rem 0 0.1rem;
+    padding: 0 0.6rem;
   }
 
   .iplugin-desc {

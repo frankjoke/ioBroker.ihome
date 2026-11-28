@@ -33,7 +33,7 @@
 </script>
 
 <svelte:head>
-  <title>iPlugins - iHome</title>
+  <title>Plugins - iHome</title>
 </svelte:head>
 
 <div class="iplugins-page">

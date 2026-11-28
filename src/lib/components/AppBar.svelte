@@ -685,6 +685,9 @@
             {/if}
           {/each}
 
+          {#if menuAfter.length}
+            <div class="menu-sep"></div>
+          {/if}
           {#each menuAfter as p (p.id)}
             <a
               class="menu-item"
