@@ -9,13 +9,11 @@
 
   let {
     template,
-    isNew = false,
     dirty = $bindable(false),
     problem = $bindable<string | null>(null),
     onSave,
   }: {
     template: FunctionTemplate;
-    isNew?: boolean;
     dirty?: boolean;
     problem?: string | null;
     onSave: (template: FunctionTemplate) => void;
@@ -31,9 +29,7 @@
   const writable = $derived(isFunctionsWritable());
   const saveFailed = $derived(functionSaveFailed());
   const validation = $derived(functionTemplateProblem(draft));
-  const isDirty = $derived(
-    isNew || JSON.stringify(draft) !== JSON.stringify(template),
-  );
+  const isDirty = $derived(JSON.stringify(draft) !== JSON.stringify(template));
   $effect(() => {
     dirty = isDirty;
   });

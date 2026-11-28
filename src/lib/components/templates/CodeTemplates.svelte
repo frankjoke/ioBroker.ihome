@@ -144,13 +144,6 @@
     dirty = editorDirty;
   });
 
-  const isNew = $derived.by(() => {
-    if (!draft) return false;
-    return draftKind === "formula"
-      ? !formulas.some((template) => template.id === draft!.id)
-      : !functions.some((template) => template.id === draft!.id);
-  });
-
   function guard(action: () => void) {
     if (editorDirty) {
       pendingAction = action;
@@ -539,7 +532,6 @@
                 {:else if draftKind === "formula"}
                   <FormulaEditor
                     template={draft as FormulaTemplate}
-                    {isNew}
                     bind:this={editorRef}
                     bind:dirty={editorDirty}
                     bind:problem={editorProblem}
@@ -548,7 +540,6 @@
                 {:else}
                   <FunctionEditor
                     template={draft as FunctionTemplate}
-                    {isNew}
                     bind:this={editorRef}
                     bind:dirty={editorDirty}
                     bind:problem={editorProblem}
