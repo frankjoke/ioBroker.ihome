@@ -1,0 +1,38 @@
+export type IPluginMessage =
+  { type: "ready"; id: string } | { type: "navigate"; path: string };
+
+export type HostMessage =
+  | { type: "theme"; dark: boolean }
+  | { type: "pinUnlocked" }
+  | { type: "settingsChanged" };
+
+function record(value: unknown): value is Record<string, unknown> {
+  return value != null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Only paths inside the main UI are allowed; external URLs and // are not. */
+export function safeNavigatePath(path: string): string | null {
+  if (typeof path !== "string") return null;
+  if (!path.startsWith("/")) return null;
+  if (path.startsWith("//") || path.startsWith("/\\")) return null;
+  return path;
+}
+
+export function isIPluginMessage(value: unknown): value is IPluginMessage {
+  if (!record(value)) return false;
+  if (value.type === "ready") {
+    return typeof value.id === "string" && value.id.length > 0;
+  }
+  if (value.type === "navigate") {
+    return (
+      typeof value.path === "string" && safeNavigatePath(value.path) !== null
+    );
+  }
+  return false;
+}
+
+export function isHostMessage(value: unknown): value is HostMessage {
+  if (!record(value)) return false;
+  if (value.type === "theme") return typeof value.dark === "boolean";
+  return value.type === "pinUnlocked" || value.type === "settingsChanged";
+}
