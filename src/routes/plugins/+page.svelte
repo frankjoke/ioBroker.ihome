@@ -1,5 +1,7 @@
 <script lang="ts">
   import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+  import { base } from "$app/paths";
+  import { goto } from "$app/navigation";
   import OptionTabs from "$lib/components/common/OptionTabs.svelte";
   import PluginList from "$lib/components/plugins/PluginList.svelte";
   import PluginPagesList from "$lib/components/plugins/PluginPagesList.svelte";
@@ -221,11 +223,15 @@
       />
     {/if}
 
-    <AvailablePlugins />
+    <AvailablePlugins baseUrl={base} />
   </div>
 
   <div class="tab-panel" hidden={view !== "pages"}>
-    <PluginPagesList bind:this={pagesRef} bind:canCreate={pagesCanCreate} />
+    <PluginPagesList
+      bind:this={pagesRef}
+      bind:canCreate={pagesCanCreate}
+      onNavigate={(path) => void goto(`#${path}`)}
+    />
   </div>
 
   {#if view === "help"}

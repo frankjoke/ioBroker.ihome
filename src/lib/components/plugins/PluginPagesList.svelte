@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { base } from "$app/paths";
-  import { goto } from "$app/navigation";
   import { onMount } from "svelte";
   import Icon from "$lib/components/common/Icon.svelte";
   import IconButton from "$lib/components/common/IconButton.svelte";
@@ -12,11 +10,7 @@
   import { adapterIcon, pluginPageIcon } from "$lib/config/icon-ops";
   import { isLocalUi } from "$lib/config/session-locality.svelte";
   import { withoutSecured } from "$lib/config/secured";
-  import {
-    BUILTIN_PAGES,
-    adminPageHref,
-    type BuiltinPage,
-  } from "$lib/config/builtin-pages";
+  import { BUILTIN_PAGES, type BuiltinPage } from "$lib/config/builtin-pages";
   import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
   import {
     commitPluginPages,
@@ -26,16 +20,18 @@
     pluginPagesSaveFailed,
   } from "$lib/stores/plugin-pages.svelte";
   import {
-    pluginPageHref,
     validPluginPageUrl,
     type PluginPageEntry,
   } from "$lib/config/plugin-pages";
 
   let {
     canCreate = $bindable(false),
+    onNavigate,
   }: {
     /** Whether the parent's + Page button can open the create dialog. */
     canCreate?: boolean;
+    /** Opens a main-UI route path; the host owns routing. */
+    onNavigate?: (path: string) => void;
   } = $props();
 
   const pages = $derived(getPluginPages().pages);
@@ -221,7 +217,7 @@
       window.open(page.url, "_blank", "noopener");
       return;
     }
-    void goto(pluginPageHref(page.id, base));
+    onNavigate?.(`/plugin/${page.id}`);
   }
 
   export function startCreate() {
@@ -229,9 +225,7 @@
   }
 
   function openBuiltin(tab: string) {
-    void goto(
-      tab === "overview" ? `${base}/#/admin` : `${base}/#/admin?tab=${tab}`,
-    );
+    onNavigate?.(tab === "overview" ? "/admin" : `/admin?tab=${tab}`);
   }
 </script>
 

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { base } from "$app/paths";
   import { onMount } from "svelte";
   import Icon from "$lib/components/common/Icon.svelte";
   import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
@@ -23,6 +22,9 @@
   } from "$lib/stores/plugins.svelte";
   import type { CollectionConflict } from "$adapter/plugin-collection-types";
   import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+
+  let { baseUrl }: { baseUrl: string } = $props();
+  const catalogBase = $derived(String(baseUrl).replace(/\/+$/, ""));
 
   let entries = $state<PluginCatalogEntry[]>([]);
   let loading = $state(true);
@@ -57,7 +59,7 @@
     loading = true;
     error = "";
     try {
-      const response = await fetch(`${base}/plugins/index.json`, {
+      const response = await fetch(`${catalogBase}/plugins/index.json`, {
         cache: "no-cache",
       });
       if (response.status === 404) {
@@ -92,7 +94,7 @@
     busy = entry.id;
     error = "";
     try {
-      const response = await fetch(`${base}/plugins/${entry.file}`, {
+      const response = await fetch(`${catalogBase}/plugins/${entry.file}`, {
         cache: "no-cache",
       });
       if (!response.ok) {
