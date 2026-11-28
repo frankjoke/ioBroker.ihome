@@ -149,6 +149,10 @@ IOBROKER_MCP=http://<broker>:8082/mcp/ npm run deploy:www
 `npm run build` before committing UI changes.
 
 ## Changelog
+### 0.6.8 (2026-11-29)
+
+Normalizes the Plugins hub: Plugins is the primary entry, optional diagnostics and the Templates test are grouped under Optional, the old /iplugin URL uses the Plugins title, and a cog-menu separator keeps Setup after the plugin-page group.
+
 ### 0.6.7 (2026-11-29)
 
 User Interface and Server & Security are merged into one Setup page with tabs Interface, Connection, Security, Phone and About, remembered per browser tab. The Plugins tab now hosts the iPlugins hub and the adapter-plugin manager; the separate iPlugins, User Interface and Server & Security menu entries are gone, while the old /ui and /server URLs still work. The plugin-page shortcut stays on the Plugins tab.

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.7",
+    "version": "0.6.8",
     "news": {
+      "0.6.8": {
+        "en": "Normalizes the Plugins hub: Plugins is the primary entry, optional diagnostics and the Templates test are grouped under Optional, the old /iplugin URL uses the Plugins title, and a cog-menu separator keeps Setup after the plugin-page group.",
+        "de": "Der Plugins-Hub ist aufgeräumt: Plugins ist der Haupteintrag, optionale Diagnose und der Templates-Test stehen unter Optional, die alte /iplugin-URL trägt den Titel Plugins, und ein Trenner im Zahnradmenü hält Setup hinter der Plugin-Seiten-Gruppe."
+      },
       "0.6.7": {
         "en": "User Interface and Server & Security are merged into one Setup page with tabs Interface, Connection, Security, Phone and About, remembered per browser tab. The Plugins tab now hosts the iPlugins hub and the adapter-plugin manager; the separate iPlugins, User Interface and Server & Security menu entries are gone, while the old /ui and /server URLs still work. The plugin-page shortcut stays on the Plugins tab.",
         "de": "User Interface und Server & Security sind zu einer Setup-Seite mit den Tabs Interface, Connection, Security, Phone und About zusammengeführt; der aktive Tab wird pro Browser-Tab gemerkt. Der Plugins-Tab ist jetzt der iPlugins-Hub und enthält die Adapter-Plugin-Verwaltung; die separaten iPlugins-, User-Interface- und Server-&-Security-Menüeinträge entfallen, die alten URLs /ui und /server funktionieren weiter. Die Plugin-Seiten-Verknüpfung bleibt am Plugins-Tab."
