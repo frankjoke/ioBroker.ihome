@@ -103,6 +103,7 @@ const EDITOR_ROUTES = [
   "/logic",
   "/templates",
   "/plugins",
+  "/setup",
   "/server",
   "/admin",
 ];

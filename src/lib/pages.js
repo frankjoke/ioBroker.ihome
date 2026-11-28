@@ -38,16 +38,10 @@ export const pages = [
     title: "iPlugins",
   },
   {
-    id: "/ui",
-    label: "User Interface",
-    icon: "palette",
-    title: "User Interface",
-  },
-  {
-    id: "/server",
-    label: "Server & Security",
-    icon: "admin_panel_settings",
-    title: "Server & Security",
+    id: "/setup",
+    label: "Setup",
+    icon: "tune",
+    title: "Setup",
   },
   {
     id: "/admin",
