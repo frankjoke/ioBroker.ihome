@@ -566,6 +566,10 @@ textarea {
   font-size: var(--body-sm);
 }
 
+.btn-sm .material-symbols-outlined {
+  font-size: 14px;
+}
+
 /* The one icon button, everywhere (UI-DESIGN §6): 34×34, borderless, muted,
    hover turns the glyph to the text colour. Never restyle one at a call site. */
 .icon-btn {
