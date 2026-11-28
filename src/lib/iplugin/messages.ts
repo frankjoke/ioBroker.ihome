@@ -1,5 +1,7 @@
 export type IPluginMessage =
-  { type: "ready"; id: string } | { type: "navigate"; path: string };
+  | { type: "ready"; id: string }
+  | { type: "navigate"; path: string }
+  | { type: "error"; message: string };
 
 export type HostMessage =
   | { type: "theme"; dark: boolean }
@@ -27,6 +29,9 @@ export function isIPluginMessage(value: unknown): value is IPluginMessage {
     return (
       typeof value.path === "string" && safeNavigatePath(value.path) !== null
     );
+  }
+  if (value.type === "error") {
+    return typeof value.message === "string" && value.message.length > 0;
   }
   return false;
 }
