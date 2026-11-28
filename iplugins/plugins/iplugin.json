@@ -1,9 +1,9 @@
 {
   "id": "plugins",
-  "title": "Plugins (iPlugin test)",
-  "description": "Runs the Plugins page inside an iPlugin without replacing the main page.",
+  "title": "Plugins",
+  "description": "Manage installed adapter plugins, the catalog and plugin pages.",
   "icon": "extension",
-  "optional": true,
-  "order": 920,
+  "optional": false,
+  "order": 10,
   "version": "0.1.0"
 }

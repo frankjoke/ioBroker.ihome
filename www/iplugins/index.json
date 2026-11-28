@@ -1,7 +1,16 @@
 {
   "version": 1,
-  "builtAt": 1795906129672,
+  "builtAt": 1795906744794,
   "plugins": [
+    {
+      "id": "plugins",
+      "title": "Plugins",
+      "description": "Manage installed adapter plugins, the catalog and plugin pages.",
+      "icon": "extension",
+      "order": 10,
+      "optional": false,
+      "version": "0.1.0"
+    },
     {
       "id": "diagnostics",
       "title": "iPlugin diagnostics",
@@ -17,15 +26,6 @@
       "description": "Runs the Templates page inside an iPlugin without replacing the main page.",
       "icon": "dashboard_customize",
       "order": 910,
-      "optional": true,
-      "version": "0.1.0"
-    },
-    {
-      "id": "plugins",
-      "title": "Plugins (iPlugin test)",
-      "description": "Runs the Plugins page inside an iPlugin without replacing the main page.",
-      "icon": "extension",
-      "order": 920,
       "optional": true,
       "version": "0.1.0"
     }

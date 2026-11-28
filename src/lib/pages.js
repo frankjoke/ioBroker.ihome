@@ -32,12 +32,6 @@ export const pages = [
     title: "Plugins",
   },
   {
-    id: "/iplugin",
-    label: "iPlugins",
-    icon: "widgets",
-    title: "iPlugins",
-  },
-  {
     id: "/setup",
     label: "Setup",
     icon: "tune",
