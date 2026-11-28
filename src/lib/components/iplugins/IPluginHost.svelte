@@ -65,7 +65,8 @@
       }
       if (message.type === "navigate") {
         const path = safeNavigatePath(message.path);
-        if (path) void goto(path);
+        // The main UI is a hash SPA: goto("/states") would leave the app.
+        if (path) void goto(`#${path}`);
       } else if (message.type === "error") {
         hostError = message.message;
       }

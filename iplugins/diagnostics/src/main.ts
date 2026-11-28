@@ -1,9 +1,13 @@
 import { mount } from "svelte";
 import App from "./App.svelte";
+import { startIPlugin } from "$lib/iplugin/context";
 import "../../../src/app.css";
 
-const app = mount(App, {
-  target: globalThis.document.getElementById("app")!,
-});
+async function boot(): Promise<void> {
+  const target = globalThis.document.getElementById("app");
+  if (!target) return;
+  const context = await startIPlugin({ id: "diagnostics" });
+  mount(App, { target, props: { context } });
+}
 
-export default app;
+void boot();

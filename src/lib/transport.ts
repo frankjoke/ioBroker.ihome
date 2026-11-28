@@ -135,7 +135,8 @@ export function adminPageUrl(sources: {
   host: string;
   tab?: string;
 }): string {
-  const tab = /^[a-z-]+$/i.test(sources.tab ?? "") ? sources.tab : "overview";
+  const requestedTab = typeof sources.tab === "string" ? sources.tab : "";
+  const tab = /^[a-z-]+$/i.test(requestedTab) ? requestedTab : "overview";
   const brokerUrl = String(sources.brokerUrl ?? "");
   const secure =
     sources.protocol === "https:" || /^(https|wss):/i.test(brokerUrl);

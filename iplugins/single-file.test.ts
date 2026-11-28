@@ -23,3 +23,11 @@ it("leaves external font links alone", () => {
     ]),
   ).toBe(html);
 });
+
+it("rejects Vite's dynamic-import preload placeholder", () => {
+  expect(() =>
+    inlineHtml('<script type="module" src="./index.js"></script>', [
+      { fileName: "index.js", code: "const x = __VITE_PRELOAD__;" },
+    ]),
+  ).toThrow(/__VITE_PRELOAD__/);
+});

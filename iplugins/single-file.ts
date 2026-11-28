@@ -38,7 +38,15 @@ export function inlineHtml(html: string, assets: BundleAsset[]): string {
       if (next !== result) result = next;
     }
   }
-  return result.replace(/<link[^>]*rel="modulepreload"[^>]*>/g, "");
+  result = result.replace(/<link[^>]*rel="modulepreload"[^>]*>/g, "");
+  // Vite's dynamic-import preload helper needs a chunk graph that a single
+  // file does not have; the placeholder would fail at runtime.
+  if (result.includes("__VITE_PRELOAD__")) {
+    throw new Error(
+      "iPlugin HTML contains Vite's __VITE_PRELOAD__ placeholder; use static imports",
+    );
+  }
+  return result;
 }
 
 /** Vite plugin: one HTML, no external app bundle or stylesheet. */

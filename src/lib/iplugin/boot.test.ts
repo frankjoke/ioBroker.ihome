@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { parseIPluginQuery, resolveAppBase } from "./boot";
+import { iconLibraryUrl, parseIPluginQuery, resolveAppBase } from "./boot";
 
 it("resolves the app base from the folder convention", () => {
   expect(resolveAppBase("https://h/ihome/iplugins/diagnostics.html?x=1")).toBe(
@@ -8,6 +8,13 @@ it("resolves the app base from the folder convention", () => {
   expect(
     resolveAppBase("https://h/ihome/iplugins/diagnostics.html", "/app/"),
   ).toBe("https://h/app/");
+});
+
+it("resolves the icon library through the app base", () => {
+  expect(iconLibraryUrl("https://h/ihome/")).toBe(
+    "https://h/ihome/icon-library.js",
+  );
+  expect(iconLibraryUrl("https://h/app")).toBe("https://h/app/icon-library.js");
 });
 
 it("parses namespace, theme, embedded and base", () => {

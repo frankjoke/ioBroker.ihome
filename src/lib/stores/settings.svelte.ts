@@ -146,7 +146,7 @@ export function initSettings(
       // our own write, a re-send, and a remote revert to the same value all mean
       // there is nothing to do; a real remote change still applies (the last
       // value we sent is not treated as "ours" forever).
-      st.onUpdate = (_cl, state) => {
+      st.onUpdate = (_cl: unknown, state: { val?: unknown } | undefined) => {
         const parsed = parseSettings(state?.val);
         if (!parsed) return true;
         if (JSON.stringify(settings) === JSON.stringify(parsed)) return true;
