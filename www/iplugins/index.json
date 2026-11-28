@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "builtAt": 1795891291816,
+  "builtAt": 1795894500322,
   "plugins": [
     {
       "id": "diagnostics",
@@ -8,6 +8,15 @@
       "description": "Checks the iPlugin build, socket, templates and icons.",
       "icon": "troubleshoot",
       "order": 900,
+      "optional": true,
+      "version": "0.1.0"
+    },
+    {
+      "id": "templates",
+      "title": "Templates (iPlugin test)",
+      "description": "Runs the Templates page inside an iPlugin without replacing the main page.",
+      "icon": "dashboard_customize",
+      "order": 910,
       "optional": true,
       "version": "0.1.0"
     },
