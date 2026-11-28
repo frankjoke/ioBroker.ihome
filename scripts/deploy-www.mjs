@@ -15,7 +15,7 @@ const NS = process.argv[3] || "ihome"; // file namespace the adapter's www lives
 const BINARY = new Set([".png", ".ico", ".jpg", ".jpeg", ".woff", ".woff2"]);
 // The MCP HTTP body limit is smaller than the SPA's big files; larger files
 // go through prepare_upload instead of an inline write_file.
-const UPLOAD_LIMIT = 150_000;
+const UPLOAD_LIMIT = 50_000;
 
 /** Local build tree, with paths relative to ROOT and POSIX slashes. */
 function walk(dir) {
