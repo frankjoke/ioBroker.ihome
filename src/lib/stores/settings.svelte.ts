@@ -3,17 +3,17 @@
 // storage keys the app keeps are its cache, never the truth (settings-ops.ts
 // owns what a document may contain, +layout.svelte mirrors it into the cache).
 
-import { DEFAULT_PIN } from "$lib/config/pin.svelte";
+import { DEFAULT_PIN } from "#lib/config/pin.svelte.ts";
 import {
   mergeSettings,
   missingPin,
   parseSettings,
   settingsDocument,
   type Settings,
-} from "$lib/config/settings-ops";
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { configId } from "$lib/config/config-id";
-import { registerProgramStateId } from "$lib/stores/program-states.svelte";
+} from "#lib/config/settings-ops.ts";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { configId } from "#lib/config/config-id.ts";
+import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
 
 export const settingsId = () => configId("settings", ioBroker.namespace);
 

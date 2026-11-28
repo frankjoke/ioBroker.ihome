@@ -10,7 +10,7 @@ import {
   enumLabel,
   roomName,
   findEnum,
-} from "$lib/config/rooms";
+} from "#lib/config/rooms.ts";
 
 it("finds an enum object by id across all enum lists", () => {
   const enums: any = {

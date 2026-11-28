@@ -1,5 +1,5 @@
-import type { Group } from "$lib/types/display";
-import type { ResolvedTile } from "$lib/config/pages-ops";
+import type { Group } from "#lib/types/display.ts";
+import type { ResolvedTile } from "#lib/config/pages-ops.ts";
 
 /**
  * The layout pass: where the renderer puts each tile, and how wide a section is.

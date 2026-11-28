@@ -1,4 +1,4 @@
-import type { FeatureDef } from "$lib/config/features";
+import type { FeatureDef } from "#lib/config/features.ts";
 
 export function addFeature(
   features: FeatureDef[],

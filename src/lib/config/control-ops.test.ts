@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyPickedState, uniqueControlLabels } from "./control-ops";
-import type { Control } from "$lib/types/device";
+import type { Control } from "#lib/types/device.ts";
 
 const row = (over: Partial<Control> = {}): Control => ({
   id: "c1",

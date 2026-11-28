@@ -1,14 +1,14 @@
 import { it, expect, vi } from "vitest";
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
   ioBroker: { emitAsync: vi.fn(async () => undefined) },
 }));
-import { setMetaTransport } from "$lib/config/meta-files";
+import { setMetaTransport } from "#lib/config/meta-files.ts";
 import {
   removePluginFolder,
   savePluginManifest,
   writePluginFiles,
-} from "$lib/config/plugin-storage";
+} from "#lib/config/plugin-storage.ts";
 
 function memory(files: Record<string, string>) {
   const calls: { event: string; args: unknown[] }[] = [];

@@ -18,12 +18,12 @@ const h = vi.hoisted(() => {
   };
 });
 
-vi.mock("$lib/config/icon-files", () => ({
+vi.mock("#lib/config/icon-files.ts", () => ({
   readLibraryFile: h.readLibraryFile,
   writeLibraryFile: h.writeLibraryFile,
 }));
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
   ioBroker: {
     namespace: "ihome.42",
     connected: true,

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, it, expect, vi } from "vitest";
-import { createLongPress } from "$lib/utils/long-press";
+import { createLongPress } from "#lib/utils/long-press.ts";
 
 let fired: Array<[number, number]>;
 

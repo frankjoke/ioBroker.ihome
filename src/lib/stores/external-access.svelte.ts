@@ -2,19 +2,19 @@
 // never sees a password or a hash: the plugin owns the file and answers with
 // the public user rows.
 
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { callPlugin } from "$lib/config/plugin-call";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { callPlugin } from "#lib/config/plugin-call.ts";
 import {
   endpointArray,
   normalizeHttpInPath,
   parseHttpInSettings,
   type HttpInEndpoint,
-} from "$lib/config/http-in-endpoints";
+} from "#lib/config/http-in-endpoints.ts";
 import {
   getPlugins,
   loadPlugins,
   savePlugin,
-} from "$lib/stores/plugins.svelte";
+} from "#lib/stores/plugins.svelte.ts";
 
 export interface ExternalUserView {
   user: string;

@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { durationMs, seriesPoints } from "$lib/config/history-ops";
-  import { splitReading } from "$lib/config/format";
-  import type { ChartSeries } from "$lib/config/tile-parts";
+  import { durationMs, seriesPoints } from "#lib/config/history-ops.ts";
+  import { splitReading } from "#lib/config/format.ts";
+  import type { ChartSeries } from "#lib/config/tile-parts.ts";
   import {
     ensureHistory,
     noteLive,
     readHistory,
-  } from "$lib/stores/history.svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+  } from "#lib/stores/history.svelte.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 
   let {
     series,

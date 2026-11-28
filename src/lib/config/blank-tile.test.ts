@@ -3,7 +3,7 @@ import {
   BLANK_DEVICE_ID,
   blankDevice,
   isBlankPlacement,
-} from "$lib/config/blank-tile";
+} from "#lib/config/blank-tile.ts";
 
 it("names the reserved id and a device with nothing on it", () => {
   expect(BLANK_DEVICE_ID).toBe("@blank");

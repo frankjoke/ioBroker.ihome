@@ -1,16 +1,16 @@
-import type { Device, DeviceType } from "$lib/types/device";
-import { newId } from "$lib/utils/ids";
+import type { Device, DeviceType } from "#lib/types/device.ts";
+import { newId } from "#lib/utils/ids.ts";
 import type {
   Group,
   Member,
   Page,
   PageRegistry,
   Placement,
-} from "$lib/types/display";
-import { enumsOfState } from "$lib/config/rooms";
-import { num, parseDoc, unwrapDoc } from "$lib/config/doc-parse";
-import { slugify, uniqueSlug } from "$lib/config/slug";
-import { SIZE_UNIT, scaleSize } from "$lib/config/size-ops";
+} from "#lib/types/display.ts";
+import { enumsOfState } from "#lib/config/rooms.ts";
+import { num, parseDoc, unwrapDoc } from "#lib/config/doc-parse.ts";
+import { slugify, uniqueSlug } from "#lib/config/slug.ts";
+import { SIZE_UNIT, scaleSize } from "#lib/config/size-ops.ts";
 
 /** A device reduced to what filtering needs. */
 export interface FilterableDevice {

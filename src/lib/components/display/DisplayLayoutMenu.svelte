@@ -1,15 +1,15 @@
 <script lang="ts">
-  import ContextMenu from "$lib/components/common/ContextMenu.svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import NameModal from "$lib/components/common/NameModal.svelte";
-  import SaveTemplateModal from "$lib/components/templates/SaveTemplateModal.svelte";
-  import MoveTileModal from "$lib/components/layout/MoveTileModal.svelte";
-  import MoveSectionModal from "$lib/components/layout/MoveSectionModal.svelte";
+  import ContextMenu from "#lib/components/common/ContextMenu.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import NameModal from "#lib/components/common/NameModal.svelte";
+  import SaveTemplateModal from "#lib/components/templates/SaveTemplateModal.svelte";
+  import MoveTileModal from "#lib/components/layout/MoveTileModal.svelte";
+  import MoveSectionModal from "#lib/components/layout/MoveSectionModal.svelte";
   import {
     displayMenuItems,
     layoutMenuTargetKind,
     type LayoutMenuId,
-  } from "$lib/config/layout-menu";
+  } from "#lib/config/layout-menu.ts";
   import {
     addSection,
     deletePlacement,
@@ -19,36 +19,36 @@
     moveSectionToPage,
     sectionTitleTaken,
     type LayoutSelection,
-  } from "$lib/config/layout-ops";
-  import { inferTemplateType } from "$lib/config/tile-template";
-  import { planSaveTileTemplate } from "$lib/config/tile-template-save";
-  import type { SourceLook } from "$lib/config/slot-source";
-  import { requestLayoutConfig } from "$lib/pages.js";
+  } from "#lib/config/layout-ops.ts";
+  import { inferTemplateType } from "#lib/config/tile-template.ts";
+  import { planSaveTileTemplate } from "#lib/config/tile-template-save.ts";
+  import type { SourceLook } from "#lib/config/slot-source.ts";
+  import { requestLayoutConfig } from "#lib/pages.js";
   import {
     commitLayout,
     getPageRegistry,
     isLayoutWritable,
-  } from "$lib/stores/pages.svelte.js";
+  } from "#lib/stores/pages.svelte.js";
   import {
     commitTemplates,
     getTemplateRegistry,
     isTemplatesWritable,
-  } from "$lib/stores/templates.svelte.js";
-  import { getVariables } from "$lib/stores/variables.svelte";
+  } from "#lib/stores/templates.svelte.js";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
   import {
     getDerived,
     getOverrideRegistry,
-  } from "$lib/stores/overrides.svelte";
+  } from "#lib/stores/overrides.svelte.ts";
   import {
     openSheetForNewTile,
     openSheetGated,
     runSheetGated,
-  } from "$lib/stores/sheet.svelte.js";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { newId } from "$lib/utils/ids";
-  import { deleteTitle } from "$lib/utils/delete-title";
-  import { toast } from "$lib/stores/toasts.svelte";
-  import type { DeviceType } from "$lib/types/device";
+  } from "#lib/stores/sheet.svelte.js";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { newId } from "#lib/utils/ids.ts";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
+  import { toast } from "#lib/stores/toasts.svelte.ts";
+  import type { DeviceType } from "#lib/types/device.ts";
 
   let {
     x,

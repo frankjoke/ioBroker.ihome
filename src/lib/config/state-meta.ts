@@ -3,9 +3,9 @@ import type {
   ControlMeta,
   SlotControl,
   Widget,
-} from "$lib/types/device";
-import { localizeName } from "$lib/config/format";
-import { enumsOfState } from "$lib/config/rooms";
+} from "#lib/types/device.ts";
+import { localizeName } from "#lib/config/format.ts";
+import { enumsOfState } from "#lib/config/rooms.ts";
 
 /**
  * The one place a control's correction meets the broker object (spec §3):

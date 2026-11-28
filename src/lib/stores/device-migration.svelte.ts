@@ -1,34 +1,37 @@
 // The one-time device → source-override migration. The pure conversion lives
-// in `$lib/config/migrate-overrides`; this module owns the documents: it backs
+// in `#lib/config/migrate-overrides.ts`; this module owns the documents: it backs
 // up the three registries, then writes overrides, pages, templates and finally
 // the marker. Nothing calls the write path automatically — the user confirms
 // it; `dryRunDeviceMigration()` only reads and logs.
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { configId } from "$lib/config/config-id";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { configId } from "#lib/config/config-id.ts";
 import {
   migrateDevices,
   type DeviceMigrationInput,
-} from "$lib/config/migrate-overrides";
-import { isRegistryWritable } from "$lib/registry.svelte.js";
-import { getCanonicalRegistry, deviceListId } from "$lib/stores/devices.svelte";
+} from "#lib/config/migrate-overrides.ts";
+import { isRegistryWritable } from "#lib/registry.svelte.js";
+import {
+  getCanonicalRegistry,
+  deviceListId,
+} from "#lib/stores/devices.svelte.ts";
 import {
   commitLayoutNow,
   getPageRegistry,
   isLayoutWritable,
   pageListId,
-} from "$lib/stores/pages.svelte";
+} from "#lib/stores/pages.svelte.ts";
 import {
   commitTemplatesNow,
   getTemplateRegistry,
   isTemplatesWritable,
-} from "$lib/stores/templates.svelte";
+} from "#lib/stores/templates.svelte.ts";
 import {
   commitOverrides,
   getOverrideRegistry,
   isOverridesWritable,
-} from "$lib/stores/overrides.svelte";
-import { getVariableLibrary } from "$lib/stores/variables.svelte";
-import { toast } from "$lib/stores/toasts.svelte";
+} from "#lib/stores/overrides.svelte.ts";
+import { getVariableLibrary } from "#lib/stores/variables.svelte.ts";
+import { toast } from "#lib/stores/toasts.svelte.ts";
 
 /** The three pre-migration documents, kept once (never overwritten). */
 export const deviceBackupId = () =>

@@ -1,10 +1,10 @@
 <script lang="ts">
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import OptionTabs from "$lib/components/common/OptionTabs.svelte";
-  import SchemaSettingsEditor from "$lib/components/settings/SchemaSettingsEditor.svelte";
-  import HelpSection from "$lib/components/templates/HelpSection.svelte";
-  import { deleteTitle } from "$lib/utils/delete-title";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
+  import SchemaSettingsEditor from "#lib/components/settings/SchemaSettingsEditor.svelte";
+  import HelpSection from "#lib/components/templates/HelpSection.svelte";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
   import {
     addExternalService,
     addExternalUser,
@@ -28,27 +28,27 @@
     writeExternalSnippet,
     type ExternalServiceView,
     type SitePairing,
-  } from "$lib/stores/external-access.svelte";
+  } from "#lib/stores/external-access.svelte.ts";
   import {
     endpointToken,
     parseHttpInSettings,
-  } from "$lib/config/http-in-endpoints";
+  } from "#lib/config/http-in-endpoints.ts";
   import {
     getPlugins,
     loadPlugins,
     savePlugin,
-  } from "$lib/stores/plugins.svelte";
-  import type { PluginView } from "$adapter/plugin-admin";
-  import { externalSessionSettings } from "$lib/config/locality";
-  import { servicesSchema } from "$lib/config/caddy-services-schema";
-  import type { ArrayHooks } from "$lib/config/schema-values";
+  } from "#lib/stores/plugins.svelte.ts";
+  import type { PluginView } from "#adapter/plugin-admin.ts";
+  import { externalSessionSettings } from "#lib/config/locality.ts";
+  import { servicesSchema } from "#lib/config/caddy-services-schema.ts";
+  import type { ArrayHooks } from "#lib/config/schema-values.ts";
   import {
     getSettings,
     initSettings,
     updateSettings,
-  } from "$lib/stores/settings.svelte";
+  } from "#lib/stores/settings.svelte.ts";
   import { onMount } from "svelte";
-  import { base } from "$app/paths";
+  import { appBase } from "#lib/config/app-base.ts";
 
   let name = $state("");
   let password = $state("");
@@ -147,24 +147,37 @@
       getPlugins().find((plugin) => plugin.id === "http.in")?.settings,
     ),
   );
-
   const folder = $derived(
     (status?.folder as { path?: string; writable?: boolean } | undefined) ?? {},
   );
+
   const snippetState = $derived(
     (status?.snippet as
       { exists?: boolean; current?: boolean; path?: string } | undefined) ?? {},
   );
+
   const servicesSnippet = $derived(
     (status?.servicesSnippet as
-      | { exists?: boolean; current?: boolean; path?: string; blocks?: number }
+      | {
+          exists?: boolean;
+          current?: boolean;
+          path?: string;
+          blocks?: number;
+        }
       | undefined) ?? {},
   );
+
   const sitesSnippet = $derived(
     (status?.sitesSnippet as
-      | { exists?: boolean; current?: boolean; path?: string; blocks?: number }
+      | {
+          exists?: boolean;
+          current?: boolean;
+          path?: string;
+          blocks?: number;
+        }
       | undefined) ?? {},
   );
+
   const caddy = $derived(
     (status?.caddy as
       | {
@@ -174,6 +187,7 @@
         }
       | undefined) ?? {},
   );
+
   const publicUrl = $derived(
     (status?.publicUrl as
       | { url?: string; status?: number; ok?: boolean; error?: string }
@@ -327,6 +341,7 @@
 
   function sitePortValid(): boolean {
     const port = Number(addPort);
+
     return (
       Number.isInteger(port) &&
       port >= 1 &&
@@ -648,32 +663,38 @@
       class:badge-success={caddy.importsSnippet === true}
       class:badge-warning={caddy.importsSnippet === false}
       class:badge-secondary={caddy.importsSnippet == null}
-      >{caddy.importsSnippet === true
+    >
+      {caddy.importsSnippet === true
         ? "current"
         : caddy.importsSnippet === false
           ? "missing"
-          : "unknown"}</span
-    >
+          : "unknown"}
+    </span>
+
     <span class="label-mono">Sites import</span>
     <span
       class="badge"
       class:badge-success={caddy.importsSites === true}
       class:badge-warning={caddy.importsSites === false}
       class:badge-secondary={caddy.importsSites == null}
-      >{caddy.importsSites === true
+    >
+      {caddy.importsSites === true
         ? "current"
         : caddy.importsSites === false
           ? "missing"
-          : "unknown"}</span
-    >
+          : "unknown"}
+    </span>
+
     {#if publicUrl.url}
       <span class="label-mono">Public</span>
       <span
         class="badge"
         class:badge-success={publicUrl.ok}
         class:badge-warning={!publicUrl.ok}
-        >{publicUrl.status ?? publicUrl.error ?? "unchecked"}</span
       >
+        {publicUrl.status ?? publicUrl.error ?? "unchecked"}
+      </span>
+
       <button
         type="button"
         class="btn btn-outline btn-sm"
@@ -918,6 +939,7 @@
                 (addKind === "webhook" && !addEndpoint)}
               onclick={() => void createService()}>Add</button
             >
+
             <button
               type="button"
               class="btn btn-outline btn-sm"
@@ -965,7 +987,7 @@
     {/if}
     <p class="hint text-muted">
       Technical settings and import/export:
-      <a href="{base}/#/plugins">Advanced → Plugins → Caddy services</a>.
+      <a href="{appBase()}#/plugins">Advanced → Plugins → Caddy services</a>.
     </p>
   {/if}
 
@@ -1022,7 +1044,7 @@
   {/if}
   <p class="hint text-muted">
     Setup guide:
-    <a href="{base}/#/plugins">Advanced → Plugins → Caddy services</a>.
+    <a href="{appBase()}#/plugins">Advanced → Plugins → Caddy services</a>.
   </p>
 </section>
 

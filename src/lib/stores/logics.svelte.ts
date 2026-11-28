@@ -2,15 +2,15 @@
 // the adapter. Same registry pattern as pages/templates: a debounced
 // whole-document write, a load kind that refuses to overwrite an unreadable
 // document, and an echo guard for our own write.
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { configId } from "$lib/config/config-id";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { configId } from "#lib/config/config-id.ts";
 import {
   parseLogicDocument,
   validateLogicDocument,
   type Issue,
-} from "$logic/validate";
-import type { LogicDocument } from "$logic/types";
-import { toStatementBodies } from "$logic/function-bodies";
+} from "#logic/validate.ts";
+import type { LogicDocument } from "#logic/types.ts";
+import { toStatementBodies } from "#logic/function-bodies.ts";
 
 export const logicListId = () => configId("logicList", ioBroker.namespace);
 

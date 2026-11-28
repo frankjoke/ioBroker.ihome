@@ -7,7 +7,7 @@ import {
   computeVirtual,
   type PoolEntry,
   type LocalControl,
-} from "$lib/config/virtual-ops";
+} from "#lib/config/virtual-ops.ts";
 
 describe("sanitizeLabel", () => {
   it("lowercases and replaces non-identifier characters", () => {

@@ -2,15 +2,15 @@ import type {
   EnrichedControl,
   EnrichedDevice,
   Widget,
-} from "$lib/types/device";
-import type { Slot, SlotKind, TileConfig } from "$lib/types/display";
+} from "#lib/types/device.ts";
+import type { Slot, SlotKind, TileConfig } from "#lib/types/display.ts";
 import {
   resolveSlotSource,
   type ResolvedSource,
   type SourceLook,
-} from "$lib/config/slot-source";
-import { effectiveCommon } from "$lib/config/state-meta";
-import type { SourceOverride } from "$lib/types/overrides";
+} from "#lib/config/slot-source.ts";
+import { effectiveCommon } from "#lib/config/state-meta.ts";
+import type { SourceOverride } from "#lib/types/overrides.ts";
 
 /** What a tile's slots resolve to: a control bag shaped like a device, the
  *  tile with pseudo-id sources, and the live sources behind each id. */

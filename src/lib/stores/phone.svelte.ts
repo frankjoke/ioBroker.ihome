@@ -1,5 +1,5 @@
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { isLocalBroker } from "$lib/stores/connection.svelte";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { isLocalBroker } from "#lib/stores/connection.svelte.ts";
 import {
   distanceMeters,
   homeFromSystemConfig,
@@ -13,7 +13,7 @@ import {
   type PhoneConnection,
   type PhoneHome,
   type PhoneLocation,
-} from "$logic/phone-ops";
+} from "#logic/phone-ops.ts";
 
 const STORAGE_KEY = "__VISUAL__:phone";
 const HEARTBEAT_MS = 60_000;

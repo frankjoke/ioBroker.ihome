@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { SettingsObjectSchema } from "$adapter/settings-schema";
+import type { SettingsObjectSchema } from "#adapter/settings-schema.ts";
 import { servicesSchema } from "./caddy-services-schema";
 
 it("maps the endpoint options and kind-specific fields", () => {

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import SourcePicker from "$lib/components/discovery/SourcePicker.svelte";
-  import { timerLabel } from "$logic/timer-ops";
-  import type { LogicDef, TimerSpec } from "$logic/types";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
+  import { timerLabel } from "#logic/timer-ops.ts";
+  import type { LogicDef, TimerSpec } from "#logic/types.ts";
 
   /** Several states bound to one input name: a button in the corridor and one
    *  by the door both arrive as the same local event. */

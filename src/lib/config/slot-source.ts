@@ -5,16 +5,16 @@ import type {
   HistorySpec,
   Transform,
   Widget,
-} from "$lib/types/device";
-import type { SlotSource } from "$lib/types/display";
-import type { SourceOverride } from "$lib/types/overrides";
+} from "#lib/types/device.ts";
+import type { SlotSource } from "#lib/types/display.ts";
+import type { SourceOverride } from "#lib/types/overrides.ts";
 import {
   convertValue,
   stateIdFor,
   type GlobalVariable,
-} from "$lib/config/variables";
-import { applyRead } from "$lib/utils/transform";
-import { effectiveCommon, widgetForMeta } from "$lib/config/state-meta";
+} from "#lib/config/variables.ts";
+import { applyRead } from "#lib/utils/transform.ts";
+import { effectiveCommon, widgetForMeta } from "#lib/config/state-meta.ts";
 
 /** What the resolver reads: the broker caches and the source overrides a raw
  *  state can bind to. */

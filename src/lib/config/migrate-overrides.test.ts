@@ -9,14 +9,14 @@ import {
   tileSourceControls,
 } from "./tile-parts";
 import { resolveBadges } from "./rule-ops";
-import type { Control, Device } from "$lib/types/device";
+import type { Control, Device } from "#lib/types/device.ts";
 import type {
   PageRegistry,
   Placement,
   Slot,
   Template,
   TemplateRegistry,
-} from "$lib/types/display";
+} from "#lib/types/display.ts";
 import type { GlobalVariable } from "./variables";
 
 const emptyTemplates = (): TemplateRegistry => ({

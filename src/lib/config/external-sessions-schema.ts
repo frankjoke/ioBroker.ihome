@@ -1,7 +1,7 @@
 // External-session policy as a schema: the card renders it with the shared
 // settings editor. Storage stays `settings.externalSession`.
 
-import type { SettingsField } from "$adapter/settings-schema";
+import type { SettingsField } from "#adapter/settings-schema.ts";
 
 export const externalSessionsSchema: SettingsField[] = [
   {

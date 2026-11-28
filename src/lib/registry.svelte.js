@@ -3,17 +3,17 @@
 // pattern: create the state if missing, load it once
 // on connect, keep it in sync via onUpdate (with echo suppression) and debounce
 // writes back to ioBroker.
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import {
   deviceListId,
   getCanonicalRegistry,
   setCanonicalRegistry,
-} from "$lib/stores/devices.svelte";
-import { loadUsedStates } from "$lib/states.svelte.js";
-import { migrateRegistry } from "$lib/config/transform-ops";
-import { backfillEnumFields } from "$lib/config/pages-ops";
-import { SIZE_UNIT } from "$lib/config/size-ops";
-import { getSettings } from "$lib/stores/settings.svelte";
+} from "#lib/stores/devices.svelte.ts";
+import { loadUsedStates } from "#lib/states.svelte.js";
+import { migrateRegistry } from "#lib/config/transform-ops.ts";
+import { backfillEnumFields } from "#lib/config/pages-ops.ts";
+import { SIZE_UNIT } from "#lib/config/size-ops.ts";
+import { getSettings } from "#lib/stores/settings.svelte.ts";
 
 let initPromise = null;
 let saveTimer = null;

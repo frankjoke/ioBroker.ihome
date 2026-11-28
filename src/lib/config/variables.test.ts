@@ -20,7 +20,7 @@ import {
   variableNameFor,
   variableStateSpec,
   type GlobalVariable,
-} from "$lib/config/variables";
+} from "#lib/config/variables.ts";
 
 describe("buildStateId", () => {
   it("joins a namespace and a relative path", () => {

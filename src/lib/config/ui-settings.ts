@@ -3,9 +3,9 @@
 // module at a scale. One home, so the page, the shell and the display cannot
 // disagree about a value.
 
-import { isHexColor } from "$lib/config/appearance";
-import type { Settings } from "$lib/config/settings-ops";
-import type { BreakpointDef } from "$lib/config/size-ops";
+import { isHexColor } from "#lib/config/appearance.ts";
+import type { Settings } from "#lib/config/settings-ops.ts";
+import type { BreakpointDef } from "#lib/config/size-ops.ts";
 
 export const UI_DEFAULTS = {
   primary: 0.99,

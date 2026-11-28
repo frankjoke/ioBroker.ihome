@@ -1,13 +1,16 @@
 <script lang="ts">
-  import { codeTemplateChoices, type SnippetMode } from "$lib/config/snippets";
-  import { getFunctions } from "$lib/stores/functions.svelte";
-  import { getFormulas } from "$lib/stores/formulas.svelte";
+  import {
+    codeTemplateChoices,
+    type SnippetMode,
+  } from "#lib/config/snippets.ts";
+  import { getFunctions } from "#lib/stores/functions.svelte.ts";
+  import { getFormulas } from "#lib/stores/formulas.svelte.ts";
   import {
     ensurePluginContributions,
     getPluginContributions,
     pluginContributionsProblem,
-  } from "$lib/stores/plugin-contributions.svelte";
-  import { getPluginsVersion } from "$lib/stores/plugins.svelte";
+  } from "#lib/stores/plugin-contributions.svelte.ts";
+  import { getPluginsVersion } from "#lib/stores/plugins.svelte.ts";
 
   let {
     mode = "both",

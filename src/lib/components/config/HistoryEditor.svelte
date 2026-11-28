@@ -4,22 +4,22 @@
     HistoryAggregate,
     HistoryDurationUnit,
     HistorySpec,
-  } from "$lib/types/device";
+  } from "#lib/types/device.ts";
   import { untrack } from "svelte";
   import {
     durationLabel,
     granularityLabel,
     summarize,
     sparklinePoints,
-  } from "$lib/config/history-ops";
+  } from "#lib/config/history-ops.ts";
   import {
     ensureHistory,
     readHistory,
     refreshHistory,
     noteLive,
-  } from "$lib/stores/history.svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { debounce } from "$lib/utils/debounce";
+  } from "#lib/stores/history.svelte.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { debounce } from "#lib/utils/debounce.ts";
 
   let {
     control,

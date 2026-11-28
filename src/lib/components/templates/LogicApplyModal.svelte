@@ -3,18 +3,18 @@
     logicApplyDefaults,
     planLogicApply,
     resolveTemplateParams,
-  } from "$lib/config/template-apply";
-  import { stateIdFor } from "$lib/config/variables";
+  } from "#lib/config/template-apply.ts";
+  import { stateIdFor } from "#lib/config/variables.ts";
   import {
     commitLogics,
     getLogicDocument,
     isLogicsWritable,
     logicBlocked,
-  } from "$lib/stores/logics.svelte";
-  import { getVariables } from "$lib/stores/variables.svelte";
+  } from "#lib/stores/logics.svelte.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
   import HelpSection from "./HelpSection.svelte";
   import TemplateParamForm from "./TemplateParamForm.svelte";
-  import type { LogicTemplate } from "$logic/types";
+  import type { LogicTemplate } from "#logic/types.ts";
 
   let {
     template,

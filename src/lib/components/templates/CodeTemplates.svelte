@@ -1,43 +1,43 @@
 <script lang="ts">
-  import { newId } from "$lib/utils/ids";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import Icon from "$lib/components/common/Icon.svelte";
-  import { deleteTitle } from "$lib/utils/delete-title";
-  import { nextAfterRemoval } from "$lib/utils/list-selection";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import { BUILTIN_FUNCTIONS } from "$lib/config/function-presets";
-  import { BUILTIN_FORMULAS } from "$lib/config/formulas";
+  import { newId } from "#lib/utils/ids.ts";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
+  import { nextAfterRemoval } from "#lib/utils/list-selection.ts";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import { BUILTIN_FUNCTIONS } from "#lib/config/function-presets.ts";
+  import { BUILTIN_FORMULAS } from "#lib/config/formulas.ts";
   import {
     codeEntries,
     filterCodeEntries,
     type CodeEntry,
-  } from "$lib/config/code-entries";
+  } from "#lib/config/code-entries.ts";
   import {
     deleteFormula,
     formulaSaveFailed,
     getFormulas,
     isFormulasWritable,
     upsertFormula,
-  } from "$lib/stores/formulas.svelte";
-  import { saveFormulas } from "$lib/formulas.svelte.js";
+  } from "#lib/stores/formulas.svelte.ts";
+  import { saveFormulas } from "#lib/formulas.svelte.js";
   import {
     deleteFunction,
     functionSaveFailed,
     getFunctions,
     isFunctionsWritable,
     upsertFunction,
-  } from "$lib/stores/functions.svelte";
-  import { saveFunctions } from "$lib/functions.svelte.js";
+  } from "#lib/stores/functions.svelte.ts";
+  import { saveFunctions } from "#lib/functions.svelte.js";
   import {
     ensurePluginContributions,
     getPluginContribution,
     getPluginContributions,
-  } from "$lib/stores/plugin-contributions.svelte";
-  import { getPluginsVersion } from "$lib/stores/plugins.svelte";
+  } from "#lib/stores/plugin-contributions.svelte.ts";
+  import { getPluginsVersion } from "#lib/stores/plugins.svelte.ts";
   import FormulaEditor from "./FormulaEditor.svelte";
   import FunctionEditor from "./FunctionEditor.svelte";
-  import { exportTemplate } from "$lib/template-export";
-  import type { FormulaTemplate, FunctionTemplate } from "$lib/types/device";
+  import { exportTemplate } from "#lib/template-export.ts";
+  import type { FormulaTemplate, FunctionTemplate } from "#lib/types/device.ts";
 
   let {
     formulaOnly = false,

@@ -1,15 +1,15 @@
-import { featureCatalog } from "$lib/config/features";
-import { resolveSlotSource, type SourceLook } from "$lib/config/slot-source";
-import { featureMatchRank } from "$lib/config/template-suggest";
-import { sanitizeLabel } from "$lib/config/virtual-ops";
-import type { DeviceType } from "$lib/types/device";
+import { featureCatalog } from "#lib/config/features.ts";
+import { resolveSlotSource, type SourceLook } from "#lib/config/slot-source.ts";
+import { featureMatchRank } from "#lib/config/template-suggest.ts";
+import { sanitizeLabel } from "#lib/config/virtual-ops.ts";
+import type { DeviceType } from "#lib/types/device.ts";
 import type {
   Rule,
   Slot,
   Template,
   TemplateRepair,
   TileConfig,
-} from "$lib/types/display";
+} from "#lib/types/display.ts";
 
 export interface TileTemplateOptions {
   id: string;

@@ -1,10 +1,10 @@
 <script lang="ts">
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import Icon from "$lib/components/common/Icon.svelte";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import IconImporter from "$lib/components/icons/IconImporter.svelte";
-  import IconDefaults from "$lib/components/icons/IconDefaults.svelte";
-  import OptionTabs from "$lib/components/common/OptionTabs.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import IconImporter from "#lib/components/icons/IconImporter.svelte";
+  import IconDefaults from "#lib/components/icons/IconDefaults.svelte";
+  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
   import {
     POOL_CAP,
     emptyIconPool,
@@ -20,7 +20,7 @@
     type IconPool,
     type LibraryIcon,
     type TwinSuggestion,
-  } from "$lib/config/icon-library";
+  } from "#lib/config/icon-library.ts";
   import {
     commitIconPool,
     getIconPool,
@@ -30,10 +30,10 @@
     initIconPool,
     isIconPoolWritable,
     reloadIconPool,
-  } from "$lib/stores/icon-pool.svelte";
-  import { deleteTitle } from "$lib/utils/delete-title";
-  import { newId } from "$lib/utils/ids";
-  import { deleteIconFile, isMetaIconValue } from "$lib/config/icon-files";
+  } from "#lib/stores/icon-pool.svelte.ts";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
+  import { newId } from "#lib/utils/ids.ts";
+  import { deleteIconFile, isMetaIconValue } from "#lib/config/icon-files.ts";
 
   let {
     dirty = $bindable(false),

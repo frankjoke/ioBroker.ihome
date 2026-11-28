@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from "$lib/components/common/Icon.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
   import {
     filterLibrary,
     libraryKeywordCounts,
@@ -7,19 +7,19 @@
     pairChoices,
     splitTwins,
     addLibraryValue,
-  } from "$lib/config/icon-library";
-  import { getIconPool, initIconPool } from "$lib/stores/icon-pool.svelte";
-  import { getPageRegistry } from "$lib/stores/pages.svelte.js";
-  import { getTemplateRegistry } from "$lib/stores/templates.svelte.js";
-  import { collectDocumentIcons, isImageIcon } from "$lib/utils/icon-url";
-  import { isHtmlIcon } from "$lib/config/icon-html";
-  import { writeIconFile } from "$lib/config/icon-files";
-  import IconImporter from "$lib/components/icons/IconImporter.svelte";
-  import IconPoolManager from "$lib/components/icons/IconPoolManager.svelte";
+  } from "#lib/config/icon-library.ts";
+  import { getIconPool, initIconPool } from "#lib/stores/icon-pool.svelte.ts";
+  import { getPageRegistry } from "#lib/stores/pages.svelte.js";
+  import { getTemplateRegistry } from "#lib/stores/templates.svelte.js";
+  import { collectDocumentIcons, isImageIcon } from "#lib/utils/icon-url.ts";
+  import { isHtmlIcon } from "#lib/config/icon-html.ts";
+  import { writeIconFile } from "#lib/config/icon-files.ts";
+  import IconImporter from "#lib/components/icons/IconImporter.svelte";
+  import IconPoolManager from "#lib/components/icons/IconPoolManager.svelte";
   import {
     commitIconPool,
     isIconPoolWritable,
-  } from "$lib/stores/icon-pool.svelte";
+  } from "#lib/stores/icon-pool.svelte.ts";
 
   /** The one editor picker: the library, narrowed by keywords. The main tile
    *  icon may pick an on/off pair; every other consumer sees the same grid. */

@@ -4,8 +4,8 @@ import {
   readHistory,
   noteLive,
   type HistoryClient,
-} from "$lib/stores/history.svelte";
-import type { HistorySpec } from "$lib/types/device";
+} from "#lib/stores/history.svelte.ts";
+import type { HistorySpec } from "#lib/types/device.ts";
 
 const spec: HistorySpec = { duration: 24, durationUnit: "hours", count: 200 };
 

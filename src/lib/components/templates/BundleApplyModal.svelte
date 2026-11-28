@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { slugify, uniqueSlug } from "$lib/config/slug";
+  import { slugify, uniqueSlug } from "#lib/config/slug.ts";
   import {
     applyPartLabel,
     bundleApplyParts,
@@ -9,34 +9,34 @@
     planLogicApply,
     resolveTemplateParams,
     runApplyParts,
-  } from "$lib/config/template-apply";
+  } from "#lib/config/template-apply.ts";
   import {
     bundleApiSource,
     evaluateBundleApi,
     templateBundleProblem,
-  } from "$lib/config/template-bundles";
-  import { stateIdFor, validStateId } from "$lib/config/variables";
+  } from "#lib/config/template-bundles.ts";
+  import { stateIdFor, validStateId } from "#lib/config/variables.ts";
   import {
     createTemplateStates,
     planDeviceTemplate,
-  } from "$lib/device-template-apply";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+  } from "#lib/device-template-apply.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import {
     commitLogics,
     getLogicDocument,
     isLogicsWritable,
     logicBlocked,
-  } from "$lib/stores/logics.svelte";
-  import { getTemplateBundles } from "$lib/stores/template-bundles.svelte";
+  } from "#lib/stores/logics.svelte.ts";
+  import { getTemplateBundles } from "#lib/stores/template-bundles.svelte.ts";
   import {
     commitTemplates,
     getTemplateRegistry,
-  } from "$lib/stores/templates.svelte";
-  import { getVariables } from "$lib/stores/variables.svelte";
-  import { validateDeviceTemplate } from "$logic/device-templates";
-  import { validateLogicDocument } from "$logic/validate";
-  import type { TemplateBundle } from "$lib/types/templates";
-  import type { DeviceTemplateShape, LogicTemplate } from "$logic/types";
+  } from "#lib/stores/templates.svelte.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import { validateDeviceTemplate } from "#logic/device-templates.ts";
+  import { validateLogicDocument } from "#logic/validate.ts";
+  import type { TemplateBundle } from "#lib/types/templates.ts";
+  import type { DeviceTemplateShape, LogicTemplate } from "#logic/types.ts";
   import HelpSection from "./HelpSection.svelte";
   import TemplateParamForm from "./TemplateParamForm.svelte";
 

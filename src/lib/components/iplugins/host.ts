@@ -3,8 +3,11 @@ import {
   sortIPlugins,
   type IPluginIndex,
   type IPluginManifest,
-} from "$lib/iplugin/manifest";
-import { isIPluginMessage, type IPluginMessage } from "$lib/iplugin/messages";
+} from "#lib/iplugin/manifest.ts";
+import {
+  isIPluginMessage,
+  type IPluginMessage,
+} from "#lib/iplugin/messages.ts";
 
 export function hubEntries(index: IPluginIndex | null): IPluginManifest[] {
   return sortIPlugins(index?.plugins ?? []);

@@ -1,14 +1,14 @@
-import { deviceTemplateProblem } from "$lib/config/device-templates";
-import { formulaTemplateProblem } from "$lib/config/formulas";
-import { functionTemplateProblem } from "$lib/config/functions";
-import { logicTemplateProblem } from "$lib/config/logic-templates";
-import { slugify } from "$lib/config/slug";
-import { templateBundleProblem } from "$lib/config/template-bundles";
-import { visualTemplateProblem } from "$lib/config/visual-templates";
-import { scaleSize } from "$lib/config/size-ops";
-import { newId } from "$lib/utils/ids";
-import type { Size } from "$lib/types/display";
-import type { FunctionTemplate } from "$lib/types/device";
+import { deviceTemplateProblem } from "#lib/config/device-templates.ts";
+import { formulaTemplateProblem } from "#lib/config/formulas.ts";
+import { functionTemplateProblem } from "#lib/config/functions.ts";
+import { logicTemplateProblem } from "#lib/config/logic-templates.ts";
+import { slugify } from "#lib/config/slug.ts";
+import { templateBundleProblem } from "#lib/config/template-bundles.ts";
+import { visualTemplateProblem } from "#lib/config/visual-templates.ts";
+import { scaleSize } from "#lib/config/size-ops.ts";
+import { newId } from "#lib/utils/ids.ts";
+import type { Size } from "#lib/types/display.ts";
+import type { FunctionTemplate } from "#lib/types/device.ts";
 
 /** Template files before 2 carry sizes in the old coarse module. */
 export const TEMPLATE_FILE_VERSION = 2;

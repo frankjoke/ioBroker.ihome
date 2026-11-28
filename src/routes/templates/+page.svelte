@@ -1,22 +1,22 @@
 <script lang="ts">
   import { page } from "$app/state";
   import { goto } from "$app/navigation";
-  import OptionTabs from "$lib/components/common/OptionTabs.svelte";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import CodeTemplates from "$lib/components/templates/CodeTemplates.svelte";
-  import TemplateBrowser from "$lib/components/templates/TemplateBrowser.svelte";
-  import ImportTemplateModal from "$lib/components/templates/ImportTemplateModal.svelte";
-  import HelpSection from "$lib/components/templates/HelpSection.svelte";
-  import { templateKind } from "$lib/config/config-nav";
-  import { TEMPLATES_GUIDE } from "$lib/config/page-guides";
+  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import CodeTemplates from "#lib/components/templates/CodeTemplates.svelte";
+  import TemplateBrowser from "#lib/components/templates/TemplateBrowser.svelte";
+  import ImportTemplateModal from "#lib/components/templates/ImportTemplateModal.svelte";
+  import HelpSection from "#lib/components/templates/HelpSection.svelte";
+  import { templateKind } from "#lib/config/config-nav.ts";
+  import { TEMPLATES_GUIDE } from "#lib/config/page-guides.ts";
   import {
     templateGroup,
     type TemplateFile,
     type TemplateKind,
-  } from "$lib/config/template-file";
-  import { installTemplateFile } from "$lib/template-import";
-  import { patchView, readView } from "$lib/stores/page-view";
+  } from "#lib/config/template-file.ts";
+  import { installTemplateFile } from "#lib/template-import.ts";
+  import { patchView, readView } from "#lib/stores/page-view.ts";
 
   type Group = "code" | "templates" | "icons" | "help";
 
@@ -278,7 +278,7 @@
       <HelpSection help={TEMPLATES_GUIDE} static plain />
     </div>
   {:else if group === "icons"}
-    {#await import("$lib/components/icons/IconPoolManager.svelte") then { default: IconPoolManager }}
+    {#await import("#lib/components/icons/IconPoolManager.svelte") then { default: IconPoolManager }}
       <IconPoolManager mode="defaults" embedded bind:dirty />
     {:catch error}
       <p class="text-danger hint">

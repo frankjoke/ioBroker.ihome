@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { backgroundCss } from "$lib/config/appearance";
-  import type { Group } from "$lib/types/display";
-  import type { ResolvedTile } from "$lib/config/pages-ops";
-  import type { Breakpoint } from "$lib/config/size-ops";
-  import { requestLayoutConfig, wantsTileConfig } from "$lib/pages.js";
-  import { openSheetGated, sheet } from "$lib/stores/sheet.svelte.js";
+  import { backgroundCss } from "#lib/config/appearance.ts";
+  import type { Group } from "#lib/types/display.ts";
+  import type { ResolvedTile } from "#lib/config/pages-ops.ts";
+  import type { Breakpoint } from "#lib/config/size-ops.ts";
+  import { requestLayoutConfig, wantsTileConfig } from "#lib/pages.js";
+  import { openSheetGated, sheet } from "#lib/stores/sheet.svelte.js";
   import EditingOutline from "./EditingOutline.svelte";
-  import Icon from "$lib/components/common/Icon.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
   import Tile from "./Tile.svelte";
 
   let {

@@ -7,13 +7,13 @@ import {
 import {
   materializeTemplateTileFromFills,
   materializeTemplateTileFromState,
-} from "$lib/config/slot-create";
-import { tileSourceControls } from "$lib/config/tile-parts";
-import { ruleScope } from "$lib/config/rule-ops";
-import { evaluateVirtual } from "$lib/config/virtual-ops";
-import type { SourceLook } from "$lib/config/slot-source";
-import type { TemplateReference } from "$lib/config/template-reference";
-import type { SlotSource, Template, TileConfig } from "$lib/types/display";
+} from "#lib/config/slot-create.ts";
+import { tileSourceControls } from "#lib/config/tile-parts.ts";
+import { ruleScope } from "#lib/config/rule-ops.ts";
+import { evaluateVirtual } from "#lib/config/virtual-ops.ts";
+import type { SourceLook } from "#lib/config/slot-source.ts";
+import type { TemplateReference } from "#lib/config/template-reference.ts";
+import type { SlotSource, Template, TileConfig } from "#lib/types/display.ts";
 
 const object = (common: Record<string, unknown>) => ({ type: "state", common });
 

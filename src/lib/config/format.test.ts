@@ -8,7 +8,7 @@ import {
   formatValue,
   splitReading,
   splitValueUnit,
-} from "$lib/config/format";
+} from "#lib/config/format.ts";
 
 it("returns dark text for light colors", () => {
   expect(contrastColor("#ffcc00")).toBe("#1a1a1a");

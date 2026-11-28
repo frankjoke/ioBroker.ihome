@@ -1,6 +1,6 @@
 import { it, expect, vi } from "vitest";
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
   ioBroker: { emitAsync: vi.fn(async () => undefined) },
 }));
 import {
@@ -11,7 +11,7 @@ import {
   setMetaTransport,
   verifiedWrite,
   writeMetaText,
-} from "$lib/config/meta-files";
+} from "#lib/config/meta-files.ts";
 
 function transport(handler: (event: string, args: unknown[]) => unknown) {
   const calls: { event: string; args: unknown[] }[] = [];

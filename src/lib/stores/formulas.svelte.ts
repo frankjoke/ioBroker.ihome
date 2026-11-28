@@ -1,5 +1,5 @@
-import { configId } from "$lib/config/config-id";
-import type { FormulaLibrary, FormulaTemplate } from "$lib/types/device";
+import { configId } from "#lib/config/config-id.ts";
+import type { FormulaLibrary, FormulaTemplate } from "#lib/types/device.ts";
 
 export const formulaListId = (instance: string) =>
   configId("formulaList", instance);

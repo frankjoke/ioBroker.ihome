@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { connectPlan, loadIo2Client } from "$lib/socket-client";
+import { connectPlan, loadIo2Client } from "#lib/socket-client.ts";
 
 it("the io2 transport connects with the session key and reconnection on", () => {
   expect(

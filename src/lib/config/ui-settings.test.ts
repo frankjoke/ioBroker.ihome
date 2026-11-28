@@ -1,11 +1,11 @@
 import { it, expect } from "vitest";
-import { BREAKPOINTS } from "$lib/config/size-ops";
+import { BREAKPOINTS } from "#lib/config/size-ops.ts";
 import {
   UI_DEFAULTS,
   effectiveUi,
   scaledTile,
   uiCss,
-} from "$lib/config/ui-settings";
+} from "#lib/config/ui-settings.ts";
 
 it("effectiveUi returns the shipped defaults for an empty document", () => {
   expect(effectiveUi({})).toEqual({

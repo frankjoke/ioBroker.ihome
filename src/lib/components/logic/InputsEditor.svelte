@@ -1,22 +1,27 @@
 <script lang="ts">
-  import type { Input, InputSource, LogicDef, TimerSpec } from "$logic/types";
+  import type {
+    Input,
+    InputSource,
+    LogicDef,
+    TimerSpec,
+  } from "#logic/types.ts";
   import { onMount } from "svelte";
-  import { getVariables } from "$lib/stores/variables.svelte";
-  import { stateIdFor, variableNameFor } from "$lib/config/variables";
-  import { formatValue } from "$lib/config/format";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import { stateIdFor, variableNameFor } from "#lib/config/variables.ts";
+  import { formatValue } from "#lib/config/format.ts";
   import {
     fetchPickerValues,
     getPickerValue,
-  } from "$lib/picker-values.svelte.js";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import { deleteTitle } from "$lib/utils/delete-title";
+  } from "#lib/picker-values.svelte.js";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
   import MultiStateField from "./MultiStateField.svelte";
   import TimerModal from "./TimerModal.svelte";
-  import SourcePicker from "$lib/components/discovery/SourcePicker.svelte";
-  import { timerInputName, timerLabel } from "$logic/timer-ops";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { roomList, roomsOf as roomsOfEnum } from "$lib/config/rooms";
+  import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
+  import { timerInputName, timerLabel } from "#logic/timer-ops.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { roomList, roomsOf as roomsOfEnum } from "#lib/config/rooms.ts";
 
   let {
     inputs,

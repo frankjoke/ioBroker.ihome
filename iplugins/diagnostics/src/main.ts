@@ -1,6 +1,6 @@
 import { mount } from "svelte";
 import App from "./App.svelte";
-import { startIPlugin } from "$lib/iplugin/context";
+import { startIPlugin } from "#lib/iplugin/context.ts";
 import "../../../src/app.css";
 
 async function boot(): Promise<void> {

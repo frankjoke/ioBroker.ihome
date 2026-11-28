@@ -1,6 +1,6 @@
 /* global sessionStorage */
 
-import { parseLayoutRef } from "$lib/config/layout-ops";
+import { parseLayoutRef } from "#lib/config/layout-ops.ts";
 
 /**
  * Programmatic page registry — the header tab bar is rendered from this

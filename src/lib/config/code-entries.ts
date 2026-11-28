@@ -1,4 +1,4 @@
-import type { FormulaTemplate, FunctionTemplate } from "$lib/types/device";
+import type { FormulaTemplate, FunctionTemplate } from "#lib/types/device.ts";
 import type { PluginRef, Sourced } from "./plugin-contributions";
 
 export interface CodeEntry {

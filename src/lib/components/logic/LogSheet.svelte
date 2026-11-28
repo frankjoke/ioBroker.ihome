@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 
   let { onClose }: { onClose: () => void } = $props();
 

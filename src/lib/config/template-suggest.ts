@@ -1,5 +1,5 @@
-import type { FeatureDef } from "$lib/config/features";
-import type { Template } from "$lib/types/display";
+import type { FeatureDef } from "#lib/config/features.ts";
+import type { Template } from "#lib/types/display.ts";
 import { primaryFeature, templateFeatures } from "./template-ops";
 import type { TemplateReference } from "./template-reference";
 

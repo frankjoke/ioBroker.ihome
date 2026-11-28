@@ -1,8 +1,8 @@
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { appBaseUrl, appOrigin } from "$lib/config/frame-url";
-import { placeholderKeys } from "$lib/config/html-template";
-import { getVariables } from "$lib/stores/variables.svelte";
-import { registerProgramStateId } from "$lib/stores/program-states.svelte";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { appBaseUrl, appOrigin } from "#lib/config/frame-url.ts";
+import { placeholderKeys } from "#lib/config/html-template.ts";
+import { getVariables } from "#lib/stores/variables.svelte.ts";
+import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
 
 /**
  * One `{{name}}` value for HTML and frame slots: `{{base}}` / `{{origin}}`,

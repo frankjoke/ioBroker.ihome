@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { pagePlaceholder } from "$lib/config/pages-ops";
+import { pagePlaceholder } from "#lib/config/pages-ops.ts";
 import {
   backfillEnumFields,
   filterDevices,
@@ -15,10 +15,10 @@ import {
   seedPages,
   toFilterable,
   type FilterableDevice,
-} from "$lib/config/pages-ops";
-import type { Page, PageRegistry } from "$lib/types/display";
-import { PRESETS } from "$lib/config/presets";
-import { DEVICE_TYPES } from "$lib/config/features";
+} from "#lib/config/pages-ops.ts";
+import type { Page, PageRegistry } from "#lib/types/display.ts";
+import { PRESETS } from "#lib/config/presets.ts";
+import { DEVICE_TYPES } from "#lib/config/features.ts";
 const dev = (over: Partial<FilterableDevice>): FilterableDevice => ({
   id: "x",
   name: "X",

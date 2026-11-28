@@ -1,5 +1,5 @@
 import { it, expect, vi } from "vitest";
-import type { Device } from "$lib/types/device";
+import type { Device } from "#lib/types/device.ts";
 
 const h = vi.hoisted(() => {
   const pageList = "ihome.42.config.pageList";
@@ -26,7 +26,7 @@ const h = vi.hoisted(() => {
   return { state, getState, setState, pageList, pageBackup };
 });
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
   ioBroker: {
     namespace: "ihome.42",
     connected: true,

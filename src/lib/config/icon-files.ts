@@ -8,8 +8,8 @@ import {
   readMetaText,
   writeMetaBinary,
   writeMetaText,
-} from "$lib/config/meta-files";
-import { iconSrc } from "$lib/utils/icon-url";
+} from "#lib/config/meta-files.ts";
+import { iconSrc } from "#lib/utils/icon-url.ts";
 
 export { META_ADAPTER };
 

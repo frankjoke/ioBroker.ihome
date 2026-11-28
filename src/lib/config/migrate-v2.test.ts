@@ -1,12 +1,12 @@
 import { it, expect } from "vitest";
-import { migratePagesV2 } from "$lib/config/migrate-v2";
-import type { Control, Device } from "$lib/types/device";
+import { migratePagesV2 } from "#lib/config/migrate-v2.ts";
+import type { Control, Device } from "#lib/types/device.ts";
 import type {
   PageRegistry,
   Placement,
   SlotSource,
   TileConfig,
-} from "$lib/types/display";
+} from "#lib/types/display.ts";
 
 const ctl = (
   id: string,

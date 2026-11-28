@@ -1,14 +1,14 @@
 <script lang="ts">
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { frameUrl, safeFrameUrl } from "$lib/config/frame-url";
-  import { renderHtmlTemplate } from "$lib/config/html-template";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { frameUrl, safeFrameUrl } from "#lib/config/frame-url.ts";
+  import { renderHtmlTemplate } from "#lib/config/html-template.ts";
   import {
     placeholderValue,
     subscribePlaceholders,
-  } from "$lib/slot-placeholders";
-  import { stateIdFor } from "$lib/config/variables";
-  import { getVariables } from "$lib/stores/variables.svelte";
-  import type { Slot } from "$lib/types/display";
+  } from "#lib/slot-placeholders.ts";
+  import { stateIdFor } from "#lib/config/variables.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import type { Slot } from "#lib/types/display.ts";
 
   /**
    * A frame is a window onto another page (A38): an ioBroker web-adapter page

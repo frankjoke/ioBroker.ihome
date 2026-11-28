@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { bundleApplyParts } from "$lib/config/template-apply";
-import { templateBundleProblem } from "$lib/config/template-bundles";
+import { bundleApplyParts } from "#lib/config/template-apply.ts";
+import { templateBundleProblem } from "#lib/config/template-bundles.ts";
 import { BUILTIN_BUNDLES } from "./builtin-bundles";
 import { evaluateBundleApi } from "./template-bundles";
-import { validateDeviceTemplate } from "$logic/device-templates";
+import { validateDeviceTemplate } from "#logic/device-templates.ts";
 
 describe("built-in bundles", () => {
   it("are valid and self-contained", () => {

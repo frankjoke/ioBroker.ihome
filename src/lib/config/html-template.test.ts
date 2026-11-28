@@ -4,7 +4,7 @@ import {
   placeholderKeys,
   renderHtmlDocument,
   renderHtmlTemplate,
-} from "$lib/config/html-template";
+} from "#lib/config/html-template.ts";
 
 it("replaces placeholders and leaves unknown ones visible", () => {
   const values: Record<string, unknown> = { TV_IP: "192.168.1.5", empty: "" };

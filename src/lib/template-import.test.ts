@@ -8,7 +8,7 @@ const logicState = vi.hoisted(() => ({
 
 // The installer imports the persistence modules, which import the socket
 // client. The tests never persist, so a minimal client keeps the node env.
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
   ioBroker: {
     connected: 0,
     namespace: "ihome.0",
@@ -20,7 +20,7 @@ vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
   },
 }));
 
-vi.mock("$lib/stores/logics.svelte", () => ({
+vi.mock("#lib/stores/logics.svelte.ts", () => ({
   getLogicDocument: () => ({
     version: 3,
     logics: [],

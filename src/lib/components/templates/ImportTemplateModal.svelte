@@ -1,9 +1,9 @@
 <script lang="ts">
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import {
     parseTemplateFile,
     type TemplateFile,
-  } from "$lib/config/template-file";
+  } from "#lib/config/template-file.ts";
 
   let {
     onImport,

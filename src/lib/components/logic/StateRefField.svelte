@@ -1,10 +1,10 @@
 <script lang="ts">
-  import SourcePicker from "$lib/components/discovery/SourcePicker.svelte";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import Icon from "$lib/components/common/Icon.svelte";
-  import { variableNameFor } from "$lib/config/variables";
-  import { getVariables } from "$lib/stores/variables.svelte";
-  import type { LogicDef } from "$logic/types";
+  import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import { variableNameFor } from "#lib/config/variables.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import type { LogicDef } from "#logic/types.ts";
 
   let {
     value,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUILTIN_TEMPLATES } from "$logic/templates";
+import { BUILTIN_TEMPLATES } from "#logic/templates.ts";
 import { logicTemplateProblem } from "./logic-templates";
 
 const valid = {

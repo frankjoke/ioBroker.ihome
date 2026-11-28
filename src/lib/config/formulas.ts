@@ -1,9 +1,9 @@
-import { checkExpression } from "$logic/expr-code";
+import { checkExpression } from "#logic/expr-code.ts";
 import type {
   Control,
   FormulaLibrary,
   FormulaTemplate,
-} from "$lib/types/device";
+} from "#lib/types/device.ts";
 
 /** The first problem with a formula template, or null. */
 export function formulaTemplateProblem(value: unknown): string | null {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GlobalVariable } from "./variables";
-import type { OverrideRegistry, SourceOverride } from "$lib/types/overrides";
+import type { OverrideRegistry, SourceOverride } from "#lib/types/overrides.ts";
 import {
   emptyOverrideRegistry,
   ensureRepairOverride,

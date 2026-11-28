@@ -1,13 +1,13 @@
 import { SvelteMap } from "svelte/reactivity";
 import { untrack } from "svelte";
-import type { HistorySpec } from "$lib/types/device";
+import type { HistorySpec } from "#lib/types/device.ts";
 import {
   buildHistoryOptions,
   historyKey,
   toSeries,
   appendLive,
   type HistoryPoint,
-} from "$lib/config/history-ops";
+} from "#lib/config/history-ops.ts";
 
 export interface HistoryEntry {
   status: "loading" | "ready" | "empty" | "error";

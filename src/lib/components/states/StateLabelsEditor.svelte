@@ -4,7 +4,7 @@
     renameStateLabel,
     setStateLabel,
     type StateLabels,
-  } from "$lib/config/state-labels";
+  } from "#lib/config/state-labels.ts";
 
   let {
     value,

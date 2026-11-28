@@ -1,18 +1,18 @@
-import type { EnrichedDevice, SlotControl } from "$lib/types/device";
+import type { EnrichedDevice, SlotControl } from "#lib/types/device.ts";
 import type {
   Slot,
   SlotKind,
   Template,
   TileConfig,
   TileChartConfig,
-} from "$lib/types/display";
-import type { Rule, StateLook } from "$lib/types/display";
+} from "#lib/types/display.ts";
+import type { Rule, StateLook } from "#lib/types/display.ts";
 import {
   pickSlotControls,
   resolveControl,
   slotVisible,
-} from "$lib/config/template-ops";
-import { inDetail, slotTileMode } from "$lib/config/tile-ops";
+} from "#lib/config/template-ops.ts";
+import { inDetail, slotTileMode } from "#lib/config/tile-ops.ts";
 import {
   resolveBadges,
   resolveStyle,
@@ -20,22 +20,22 @@ import {
   type ResolvedBadge,
   type ResolvedStyle,
   type TimeSource,
-} from "$lib/config/rule-ops";
+} from "#lib/config/rule-ops.ts";
 import {
   resolveSlotSource,
   type ResolvedSource,
   type SourceLook,
-} from "$lib/config/slot-source";
+} from "#lib/config/slot-source.ts";
 import type {
   LocalControl,
   PoolEntry,
   ScopeExtras,
-} from "$lib/config/virtual-ops";
-import type { GlobalVariable } from "$lib/config/variables";
-import { sourceRuleName } from "$lib/config/source-overrides";
-import type { HistorySpec } from "$lib/types/device";
-import type { SourceOverride } from "$lib/types/overrides";
-import { offTwin, onTwin } from "$lib/config/icon-library";
+} from "#lib/config/virtual-ops.ts";
+import type { GlobalVariable } from "#lib/config/variables.ts";
+import { sourceRuleName } from "#lib/config/source-overrides.ts";
+import type { HistorySpec } from "#lib/types/device.ts";
+import type { SourceOverride } from "#lib/types/overrides.ts";
+import { offTwin, onTwin } from "#lib/config/icon-library.ts";
 
 /** One slot of a tile, resolved: what it shows and how it looks right now. */
 export interface SlotRow {

@@ -7,8 +7,8 @@ import {
   detachTemplate,
   migrateLibrary,
   formulaTemplateProblem,
-} from "$lib/config/formulas";
-import type { Control } from "$lib/types/device";
+} from "#lib/config/formulas.ts";
+import type { Control } from "#lib/types/device.ts";
 
 describe("SEED_TEMPLATES", () => {
   it("ships five examples", () => {

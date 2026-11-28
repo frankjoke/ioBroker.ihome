@@ -1,25 +1,25 @@
 <script lang="ts">
   import PluginEditor from "./PluginEditor.svelte";
   import { untrack } from "svelte";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import Icon from "$lib/components/common/Icon.svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import {
     exportPlugin,
     removePlugin,
     restoreCollection,
-  } from "$lib/stores/plugins.svelte";
-  import { toast } from "$lib/stores/toasts.svelte";
-  import { removePluginFolder } from "$lib/config/plugin-storage";
-  import { pluginFile, serializePluginFile } from "$adapter/plugin-file";
-  import { downloadJson } from "$lib/utils/download";
-  import { slugify } from "$lib/config/slug";
-  import { deleteTitle } from "$lib/utils/delete-title";
-  import { nextAfterRemoval } from "$lib/utils/list-selection";
-  import { adapterIcon } from "$lib/config/icon-ops";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+  } from "#lib/stores/plugins.svelte.ts";
+  import { toast } from "#lib/stores/toasts.svelte.ts";
+  import { removePluginFolder } from "#lib/config/plugin-storage.ts";
+  import { pluginFile, serializePluginFile } from "#adapter/plugin-file.ts";
+  import { downloadJson } from "#lib/utils/download.ts";
+  import { slugify } from "#lib/config/slug.ts";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
+  import { nextAfterRemoval } from "#lib/utils/list-selection.ts";
+  import { adapterIcon } from "#lib/config/icon-ops.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import ioPackage from "../../../../io-package.json";
-  import type { PluginView } from "$adapter/plugin-admin";
+  import type { PluginView } from "#adapter/plugin-admin.ts";
 
   let {
     plugins,

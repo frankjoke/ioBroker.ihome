@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { FormulaTemplate, FunctionTemplate } from "$lib/types/device";
-import type { Template } from "$lib/types/display";
-import type { TemplateBundle } from "$lib/types/templates";
-import { BUILTIN_TEMPLATES } from "$logic/templates";
+import type { FormulaTemplate, FunctionTemplate } from "#lib/types/device.ts";
+import type { Template } from "#lib/types/display.ts";
+import type { TemplateBundle } from "#lib/types/templates.ts";
+import { BUILTIN_TEMPLATES } from "#logic/templates.ts";
 import catalog from "../../../static/plugins/external-access.json";
 import pvCatalog from "../../../static/plugins/pvforecast.json";
 import { logicTemplateProblem } from "./logic-templates";

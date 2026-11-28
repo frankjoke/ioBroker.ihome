@@ -1,4 +1,4 @@
-import type { LayoutSelection } from "$lib/config/layout-ops";
+import type { LayoutSelection } from "#lib/config/layout-ops.ts";
 
 /** Actions the edit-mode context menu can offer. */
 export type LayoutMenuId =

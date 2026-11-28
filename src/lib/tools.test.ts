@@ -12,7 +12,7 @@ const {
   onEditorPage,
   reloadOnReturn,
   routePath,
-} = await import("$lib/tools.svelte.js");
+} = await import("#lib/tools.svelte.js");
 
 it("reads the hash route over the pathname", () => {
   expect(routePath("/ihome/", "#/logic")).toBe("/logic");

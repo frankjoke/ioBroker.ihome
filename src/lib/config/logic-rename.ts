@@ -1,5 +1,5 @@
-import type { Expr, LogicDef, OnRow } from "$logic/types";
-import { renameCodeRefs, renameGotoRefs } from "$logic/expr-code";
+import type { Expr, LogicDef, OnRow } from "#logic/types.ts";
+import { renameCodeRefs, renameGotoRefs } from "#logic/expr-code.ts";
 
 /**
  * Rewrite every memory reference to `from` as `to` in one logic. A memory is

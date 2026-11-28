@@ -1,15 +1,15 @@
 <script lang="ts">
-  import type { SettingsField } from "$adapter/settings-schema";
+  import type { SettingsField } from "#adapter/settings-schema.ts";
   import {
     structuredValue,
     valueProblem,
     visibleFields,
     type ArrayHooks,
-  } from "$lib/config/schema-values";
+  } from "#lib/config/schema-values.ts";
   import SchemaFields from "./SchemaFields.svelte";
   import SchemaRows from "./SchemaRows.svelte";
-  import { lookupMac } from "$lib/stores/plugins.svelte";
-  import IconButton from "$lib/components/common/IconButton.svelte";
+  import { lookupMac } from "#lib/stores/plugins.svelte.ts";
+  import IconButton from "#lib/components/common/IconButton.svelte";
 
   let {
     schema,

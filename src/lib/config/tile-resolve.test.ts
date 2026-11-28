@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
-import { resolveTile } from "$lib/config/tile-resolve";
-import { writeControl } from "$lib/utils/control-write";
+import { resolveTile } from "#lib/config/tile-resolve.ts";
+import { writeControl } from "#lib/utils/control-write.ts";
 
 it("builds a raw state's meta from its object, range included", () => {
   const res = resolveTile(

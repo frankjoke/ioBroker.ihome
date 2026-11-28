@@ -5,10 +5,10 @@
  * sheet opens on still travels as a handoff, because it crosses a navigation —
  * from the devices page, say — and must survive it.)
  */
-import { isUnlocked } from "$lib/config/pin.svelte";
-import { layoutNeedsPin } from "$lib/config/settings-ops";
-import { getSettings, isSettingsLoaded } from "$lib/stores/settings.svelte";
-import type { LayoutSelection } from "$lib/config/layout-ops";
+import { isUnlocked } from "#lib/config/pin.svelte.ts";
+import { layoutNeedsPin } from "#lib/config/settings-ops.ts";
+import { getSettings, isSettingsLoaded } from "#lib/stores/settings.svelte.ts";
+import type { LayoutSelection } from "#lib/config/layout-ops.ts";
 
 export const sheet = $state<{
   open: boolean;

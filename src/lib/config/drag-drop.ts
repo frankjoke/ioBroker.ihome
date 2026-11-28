@@ -2,8 +2,8 @@ import {
   dropIndex,
   movePlacement,
   type PlacementAnchor,
-} from "$lib/config/layout-ops";
-import type { PageRegistry } from "$lib/types/display";
+} from "#lib/config/layout-ops.ts";
+import type { PageRegistry } from "#lib/types/display.ts";
 
 export interface DragRect {
   left: number;

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { page as route } from "$app/state";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { getStorage } from "$lib/tools.svelte";
-  import { adminPageUrl } from "$lib/transport";
-  import { isLocalUi } from "$lib/config/session-locality.svelte";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { getStorage } from "#lib/tools.svelte.js";
+  import { adminPageUrl } from "#lib/transport.ts";
+  import { isLocalUi } from "#lib/config/session-locality.svelte.ts";
 
   const storage = getStorage();
   /** The ioBroker Admin tabs are local-only (see builtin-pages.ts). */

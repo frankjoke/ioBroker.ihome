@@ -1,6 +1,6 @@
 <script lang="ts">
-  import StateRefField from "$lib/components/logic/StateRefField.svelte";
-  import type { ApplyParam } from "$lib/config/template-apply";
+  import StateRefField from "#lib/components/logic/StateRefField.svelte";
+  import type { ApplyParam } from "#lib/config/template-apply.ts";
 
   let {
     params,

@@ -1,15 +1,15 @@
-import { newId } from "$lib/utils/ids";
-import { deepCopy } from "$lib/utils/json";
-import { slugify, uniqueSlug } from "$lib/config/slug";
-import { resolveControl } from "$lib/config/template-ops";
+import { newId } from "#lib/utils/ids.ts";
+import { deepCopy } from "#lib/utils/json.ts";
+import { slugify, uniqueSlug } from "#lib/config/slug.ts";
+import { resolveControl } from "#lib/config/template-ops.ts";
 import type {
   Group,
   Page,
   PageRegistry,
   Placement,
   Slot,
-} from "$lib/types/display";
-import type { Device } from "$lib/types/device";
+} from "#lib/types/display.ts";
+import type { Device } from "#lib/types/device.ts";
 
 /**
  * Every mutation the layout editor can make, as a pure function.

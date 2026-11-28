@@ -1,28 +1,31 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import Icon from "$lib/components/common/Icon.svelte";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import NameModal from "$lib/components/common/NameModal.svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import { deleteTitle } from "$lib/utils/delete-title";
-  import { nextAfterRemoval } from "$lib/utils/list-selection";
-  import { newId } from "$lib/utils/ids";
-  import { adapterIcon, pluginPageIcon } from "$lib/config/icon-ops";
-  import { isLocalUi } from "$lib/config/session-locality.svelte";
-  import { withoutSecured } from "$lib/config/secured";
-  import { BUILTIN_PAGES, type BuiltinPage } from "$lib/config/builtin-pages";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import NameModal from "#lib/components/common/NameModal.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
+  import { nextAfterRemoval } from "#lib/utils/list-selection.ts";
+  import { newId } from "#lib/utils/ids.ts";
+  import { adapterIcon, pluginPageIcon } from "#lib/config/icon-ops.ts";
+  import { isLocalUi } from "#lib/config/session-locality.svelte.ts";
+  import { withoutSecured } from "#lib/config/secured.ts";
+  import {
+    BUILTIN_PAGES,
+    type BuiltinPage,
+  } from "#lib/config/builtin-pages.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import {
     commitPluginPages,
     getPluginPages,
     initPluginPages,
     isPluginPagesWritable,
     pluginPagesSaveFailed,
-  } from "$lib/stores/plugin-pages.svelte";
+  } from "#lib/stores/plugin-pages.svelte.ts";
   import {
     validPluginPageUrl,
     type PluginPageEntry,
-  } from "$lib/config/plugin-pages";
+  } from "#lib/config/plugin-pages.ts";
 
   let {
     canCreate = $bindable(false),

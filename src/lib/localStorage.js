@@ -1,7 +1,8 @@
 import { createSubscriber } from "svelte/reactivity";
 
 /**
- * @param {string []} values
+ * @param {Array<string | [string, Record<string, unknown>]>} values
+ * @param {{ prefix?: string, storage?: "local" | "session" }} [config]
  */
 export function createReactiveStorage(values = [], config = {}) {
   const globalConfig = {

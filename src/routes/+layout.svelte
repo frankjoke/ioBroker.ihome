@@ -1,73 +1,73 @@
 <script>
   import "../app.css";
   import { onMount, tick } from "svelte";
-  import { base } from "$app/paths";
+  import { appBase } from "#lib/config/app-base.ts";
   import { afterNavigate, beforeNavigate, goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { building, dev } from "$app/environment";
+  import { building, dev } from "$app/env";
   import {
     DEFAULT_NAMESPACE,
     ioBrokerStart,
-  } from "$lib/ioBrokerConnect.svelte.js";
-  import { FALLBACK_BROKER } from "$lib/broker-config";
-  import { cloudPageUrl, shouldJumpToCloud } from "$lib/transport";
-  import { resolveNamespace } from "$lib/config/namespace-profile";
-  import { pinCacheFor, withPinCache } from "$lib/config/pin-cache";
-  import { SIZE_UNIT } from "$lib/config/size-ops";
-  import { defineStorage, canReload } from "$lib/tools.svelte";
-  import { loadUsedStates, reloadUsedStates } from "$lib/states.svelte.js";
+  } from "#lib/ioBrokerConnect.svelte.js";
+  import { FALLBACK_BROKER } from "#lib/broker-config.ts";
+  import { cloudPageUrl, shouldJumpToCloud } from "#lib/transport.ts";
+  import { resolveNamespace } from "#lib/config/namespace-profile.ts";
+  import { pinCacheFor, withPinCache } from "#lib/config/pin-cache.ts";
+  import { SIZE_UNIT } from "#lib/config/size-ops.ts";
+  import { defineStorage, canReload } from "#lib/tools.svelte.js";
+  import { loadUsedStates, reloadUsedStates } from "#lib/states.svelte.js";
   import {
     getCanonicalRegistry,
     getUsedStateIds,
-  } from "$lib/stores/devices.svelte";
-  import { backfillDeviceEnums, initRegistry } from "$lib/registry.svelte.js";
-  import { initFormulas } from "$lib/formulas.svelte.js";
-  import { initFunctions } from "$lib/functions.svelte.js";
-  import { initTemplateBundles } from "$lib/template-bundles.svelte.js";
-  import { initVariables } from "$lib/variables.svelte.js";
+  } from "#lib/stores/devices.svelte.ts";
+  import { backfillDeviceEnums, initRegistry } from "#lib/registry.svelte.js";
+  import { initFormulas } from "#lib/formulas.svelte.js";
+  import { initFunctions } from "#lib/functions.svelte.js";
+  import { initTemplateBundles } from "#lib/template-bundles.svelte.js";
+  import { initVariables } from "#lib/variables.svelte.js";
   import {
     getPageRegistry,
     initPages,
     loadViewState,
     migrateLayout,
     waitForEnumCache,
-  } from "$lib/stores/pages.svelte.js";
-  import { initTemplates } from "$lib/stores/templates.svelte.js";
-  import { initLogics } from "$lib/stores/logics.svelte";
-  import { initOverrides } from "$lib/stores/overrides.svelte";
+  } from "#lib/stores/pages.svelte.js";
+  import { initTemplates } from "#lib/stores/templates.svelte.js";
+  import { initLogics } from "#lib/stores/logics.svelte.ts";
+  import { initOverrides } from "#lib/stores/overrides.svelte.ts";
   import {
     applyDeviceMigration,
     dryRunDeviceMigration,
-  } from "$lib/stores/device-migration.svelte";
-  import { initPhone } from "$lib/stores/phone.svelte";
-  import { getTemplateRegistry } from "$lib/stores/templates.svelte.js";
-  import { seedPages } from "$lib/config/pages-ops";
-  import { applyTheme, getTheme, themeStorage } from "$lib/theme.svelte.js";
+  } from "#lib/stores/device-migration.svelte.ts";
+  import { initPhone } from "#lib/stores/phone.svelte.ts";
+  import { getTemplateRegistry } from "#lib/stores/templates.svelte.js";
+  import { seedPages } from "#lib/config/pages-ops.ts";
+  import { applyTheme, getTheme, themeStorage } from "#lib/theme.svelte.js";
   import {
     configNeedsPin,
     effectivePin,
     isUnlocked,
     isValidPin,
     unlock,
-  } from "$lib/config/pin.svelte";
-  import { effectiveUi, uiCss } from "$lib/config/ui-settings";
+  } from "#lib/config/pin.svelte.ts";
+  import { effectiveUi, uiCss } from "#lib/config/ui-settings.ts";
   import {
     getSettings,
     initSettings,
     updateSettings,
-  } from "$lib/stores/settings.svelte";
-  import AppBar from "$lib/components/AppBar.svelte";
-  import PinModal from "$lib/components/common/PinModal.svelte";
-  import ToastHost from "$lib/components/common/ToastHost.svelte";
-  import MessageToasts from "$lib/components/common/MessageToasts.svelte";
+  } from "#lib/stores/settings.svelte.ts";
+  import AppBar from "#lib/components/AppBar.svelte";
+  import PinModal from "#lib/components/common/PinModal.svelte";
+  import ToastHost from "#lib/components/common/ToastHost.svelte";
+  import MessageToasts from "#lib/components/common/MessageToasts.svelte";
   import {
     connectionState,
     registerAliveState,
-  } from "$lib/stores/connection.svelte";
-  import { toast } from "$lib/stores/toasts.svelte";
-  import { initIconPool } from "$lib/stores/icon-pool.svelte";
-  import { initHistoryDerived } from "$lib/stores/history-derived.svelte";
-  import { flushViews, patchView, readView } from "$lib/stores/page-view";
+  } from "#lib/stores/connection.svelte.ts";
+  import { toast } from "#lib/stores/toasts.svelte.ts";
+  import { initIconPool } from "#lib/stores/icon-pool.svelte.ts";
+  import { initHistoryDerived } from "#lib/stores/history-derived.svelte.ts";
+  import { flushViews, patchView, readView } from "#lib/stores/page-view.ts";
 
   let { children } = $props();
 
@@ -84,7 +84,9 @@
     if (remembersPosition(id)) patchView(id, { scrollY: window.scrollY });
   };
 
-  beforeNavigate(() => {
+  beforeNavigate(({ shallow, type }) => {
+    if (shallow && type === "goto") return;
+
     flushViews();
   });
 
@@ -198,7 +200,11 @@
     history.replaceState(history.state, "", url);
   }
 
-  afterNavigate(() => pinNamespaceInUrl());
+  afterNavigate(({ shallow, type }) => {
+    if (shallow && type === "goto") return;
+
+    return pinNamespaceInUrl();
+  });
 
   $effect(() => {
     page.url.href;
@@ -232,11 +238,12 @@
     namespace,
     explicit,
     hostPort,
-    fetchInfo: () =>
+    fetchInfo: (
       // The web adapter writes it inside the app's own directory (iqontrol
       // loads `_socket/info.js`), not next to it. The timeout matters: a broker
       // host that is down while the network is up must not leave the app
       // socket-less forever — after 2 s the rule table's fallback takes over.
+    ) =>
       fetch(new URL("_socket/info.js", document.baseURI).href, {
         signal: AbortSignal.timeout(2000),
       })
@@ -286,7 +293,7 @@
     return () => clearTimeout(timer);
   });
 
-  const current = $derived(page.route?.id ?? "/");
+  const current = $derived(String(page.route?.id ?? "/"));
   const isConnected = $derived(!!ioBroker.connected);
   // The display routes own the whole viewport: no config header, no page
   // padding, no max width (spec §3). Their own slim bar is inside the page.
@@ -503,7 +510,7 @@
     // check could sit on a cached copy for 100 minutes and a deployed build
     // looked like it never arrived. `none` re-fetches the worker every time.
     if (!dev && !building && "serviceWorker" in navigator) {
-      void navigator.serviceWorker.register(`${base}/service-worker.js`, {
+      void navigator.serviceWorker.register(`${appBase()}service-worker.js`, {
         updateViaCache: "none",
       });
     }
@@ -568,7 +575,7 @@
           <!-- The connection fields live on Server & Security only: a display
                that is offline must not be a second, ungated way to repoint the
                broker. That page asks for the PIN, like every config route. -->
-          <a class="btn btn-primary" href={`${base}/#/server`}
+          <a class="btn btn-primary" href={`${appBase()}#/server`}
             >Configure connection</a
           >
         </div>

@@ -1,4 +1,4 @@
-import type { PlacementAnchor } from "$lib/config/layout-ops";
+import type { PlacementAnchor } from "#lib/config/layout-ops.ts";
 
 /** The attribute a tile's root carries to say where it sits (A48). */
 const PLACEMENT = "data-placement-id";

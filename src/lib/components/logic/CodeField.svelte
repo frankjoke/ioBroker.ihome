@@ -5,11 +5,11 @@
     checkExpression,
     checkStatement,
     highlightCode,
-  } from "$logic/expr-code";
-  import type { Input, LogicDef } from "$logic/types";
-  import SourcePicker from "$lib/components/discovery/SourcePicker.svelte";
-  import Icon from "$lib/components/common/Icon.svelte";
-  import SnippetSelect from "$lib/components/templates/SnippetSelect.svelte";
+  } from "#logic/expr-code.ts";
+  import type { Input, LogicDef } from "#logic/types.ts";
+  import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import SnippetSelect from "#lib/components/templates/SnippetSelect.svelte";
   import {
     gotoInsertAt,
     insertAtCaret,

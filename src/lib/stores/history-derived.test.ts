@@ -7,7 +7,7 @@ const h = vi.hoisted(() => ({
   failWrites: false,
 }));
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
   ioBroker: {
     namespace: "ihome.42",
     connected: true,
@@ -22,7 +22,7 @@ vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
     }),
   },
 }));
-vi.mock("$lib/stores/program-states.svelte", () => ({
+vi.mock("#lib/stores/program-states.svelte.ts", () => ({
   registerProgramStateId: (id: string) => h.registered.push(id),
 }));
 

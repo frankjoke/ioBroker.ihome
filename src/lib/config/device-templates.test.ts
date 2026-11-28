@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateDeviceTemplate } from "$logic/device-templates";
+import { validateDeviceTemplate } from "#logic/device-templates.ts";
 import {
   BUILTIN_DEVICE_TEMPLATES,
   deviceTemplateProblem,

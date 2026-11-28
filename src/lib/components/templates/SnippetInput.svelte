@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { insertAtCaret } from "$lib/components/logic/code-field";
+  import { insertAtCaret } from "#lib/components/logic/code-field.ts";
   import SnippetSelect from "./SnippetSelect.svelte";
 
   let {

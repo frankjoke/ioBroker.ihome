@@ -1,4 +1,4 @@
-import { localizeName } from "$lib/config/format";
+import { localizeName } from "#lib/config/format.ts";
 
 /** Drop the `enum.<type>.` prefix from an enum id (e.g. enum.rooms.X → X). */
 export function enumShortId(id: string): string {

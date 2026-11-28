@@ -3,7 +3,7 @@
 // live state cache (only used states live there): it fetches raw states over the
 // socket via emitAsync("getState") — NOT ioBroker.getState(), which would insert
 // the id into the shared StateMap — and keeps its own small value map.
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 
 const values = new SvelteMap();

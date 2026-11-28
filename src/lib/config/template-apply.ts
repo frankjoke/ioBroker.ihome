@@ -1,10 +1,10 @@
-import { uniqueSlug } from "$lib/config/slug";
-import { parseDuration } from "$logic/duration";
-import { instantiateTemplate } from "$logic/templates";
-import { validateLogicDocument } from "$logic/validate";
-import type { Template } from "$lib/types/display";
-import type { TemplateBundle } from "$lib/types/templates";
-import type { LogicDef, LogicTemplate, TemplateParam } from "$logic/types";
+import { uniqueSlug } from "#lib/config/slug.ts";
+import { parseDuration } from "#logic/duration.ts";
+import { instantiateTemplate } from "#logic/templates.ts";
+import { validateLogicDocument } from "#logic/validate.ts";
+import type { Template } from "#lib/types/display.ts";
+import type { TemplateBundle } from "#lib/types/templates.ts";
+import type { LogicDef, LogicTemplate, TemplateParam } from "#logic/types.ts";
 
 export type ApplyParam = {
   name: string;

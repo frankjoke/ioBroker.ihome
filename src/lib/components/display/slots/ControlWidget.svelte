@@ -1,16 +1,16 @@
 <script lang="ts">
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { writeControl } from "$lib/utils/control-write";
-  import { splitReading } from "$lib/config/format";
-  import { time } from "$lib/time.svelte.js";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { writeControl } from "#lib/utils/control-write.ts";
+  import { splitReading } from "#lib/config/format.ts";
+  import { time } from "#lib/time.svelte.js";
   import {
     effectiveWidget,
     normalizeStates,
     unitFor,
-  } from "$lib/config/state-meta";
-  import { levelRange } from "$lib/config/features";
-  import { valueShown } from "$lib/config/tile-parts";
-  import type { EnrichedControl, Widget } from "$lib/types/device";
+  } from "#lib/config/state-meta.ts";
+  import { levelRange } from "#lib/config/features.ts";
+  import { valueShown } from "#lib/config/tile-parts.ts";
+  import type { EnrichedControl, Widget } from "#lib/types/device.ts";
 
   let {
     control,

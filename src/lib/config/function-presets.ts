@@ -1,4 +1,4 @@
-import type { FunctionTemplate } from "$lib/types/device";
+import type { FunctionTemplate } from "#lib/types/device.ts";
 
 /** Built-in snippets; read-only, duplicate to edit. */
 export const BUILTIN_FUNCTIONS: FunctionTemplate[] = [

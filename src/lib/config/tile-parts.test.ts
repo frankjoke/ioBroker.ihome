@@ -20,17 +20,22 @@ import {
   tileSourceControls,
   valueShown,
   type SlotRow,
-} from "$lib/config/tile-parts";
+} from "#lib/config/tile-parts.ts";
 import type {
   EnrichedControl,
   EnrichedDevice,
   SlotControl,
-} from "$lib/types/device";
-import type { Slot, Template, TileConfig, TileLook } from "$lib/types/display";
-import { blankDevice } from "$lib/config/blank-tile";
-import { resolveTile } from "$lib/config/tile-resolve";
-import { ruleScope } from "$lib/config/rule-ops";
-import type { SourceOverride } from "$lib/types/overrides";
+} from "#lib/types/device.ts";
+import type {
+  Slot,
+  Template,
+  TileConfig,
+  TileLook,
+} from "#lib/types/display.ts";
+import { blankDevice } from "#lib/config/blank-tile.ts";
+import { resolveTile } from "#lib/config/tile-resolve.ts";
+import { ruleScope } from "#lib/config/rule-ops.ts";
+import type { SourceOverride } from "#lib/types/overrides.ts";
 
 const control = (
   id: string,

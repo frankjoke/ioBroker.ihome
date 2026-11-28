@@ -18,7 +18,7 @@ const h = vi.hoisted(() => {
   return { sent, store, ioBroker };
 });
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({ ioBroker: h.ioBroker }));
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({ ioBroker: h.ioBroker }));
 
 async function load() {
   vi.resetModules();

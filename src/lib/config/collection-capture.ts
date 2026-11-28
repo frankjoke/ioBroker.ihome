@@ -1,6 +1,6 @@
-import { extractRefCalls } from "$logic/expr-code";
-import type { LogicDef } from "$logic/types";
-import type { Template } from "$lib/types/display";
+import { extractRefCalls } from "#logic/expr-code.ts";
+import type { LogicDef } from "#logic/types.ts";
+import type { Template } from "#lib/types/display.ts";
 
 export interface StateSuggestion {
   id: string;
@@ -10,7 +10,7 @@ export interface StateSuggestion {
   ownedByDefault: boolean;
 }
 
-/** Local copy: `$logic/subscriptions` pulls the node-only runtime into the SPA. */
+/** Local copy: `#logic/subscriptions` pulls the node-only runtime into the SPA. */
 function collectRefs(value: unknown, out: string[]): void {
   if (Array.isArray(value)) {
     for (const item of value) collectRefs(item, out);

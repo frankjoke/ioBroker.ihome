@@ -1,13 +1,13 @@
 <script lang="ts">
   import { page as route } from "$app/state";
-  import { base } from "$app/paths";
+  import { appBase } from "#lib/config/app-base.ts";
   import { onMount } from "svelte";
-  import { frameUrl } from "$lib/config/frame-url";
+  import { frameUrl } from "#lib/config/frame-url.ts";
   import {
     getPluginPages,
     initPluginPages,
     pluginPagesLoadKind,
-  } from "$lib/stores/plugin-pages.svelte";
+  } from "#lib/stores/plugin-pages.svelte.ts";
 
   const id = $derived(route.params?.id ?? "");
   const entry = $derived(getPluginPages().pages.find((page) => page.id === id));
@@ -21,7 +21,7 @@
       dev: import.meta.env.DEV,
       origin: import.meta.env.VITE_IOBROKER_ORIGIN || "http://localhost:8082",
       pageOrigin: typeof location === "undefined" ? "" : location.origin,
-      base: base ? `${base}/` : "/",
+      base: appBase(),
     });
   });
 

@@ -10,8 +10,8 @@ import {
   runApplyParts,
   type ApplyParam,
 } from "./template-apply";
-import type { TemplateBundle } from "$lib/types/templates";
-import type { LogicTemplate, TemplateParam } from "$logic/types";
+import type { TemplateBundle } from "#lib/types/templates.ts";
+import type { LogicTemplate, TemplateParam } from "#logic/types.ts";
 
 describe("logicApplyDefaults", () => {
   it("uses defaults and per-type fallbacks", () => {

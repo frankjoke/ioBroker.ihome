@@ -1,26 +1,26 @@
 <script lang="ts">
-  import SourcePicker from "$lib/components/discovery/SourcePicker.svelte";
-  import IconButton from "$lib/components/common/IconButton.svelte";
+  import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
+  import IconButton from "#lib/components/common/IconButton.svelte";
   import { untrack } from "svelte";
   import { SvelteMap, SvelteSet } from "svelte/reactivity";
-  import { localizeName } from "$lib/config/format";
+  import { localizeName } from "#lib/config/format.ts";
   import {
     autoFillRoles,
     boundFills,
     originFills,
     templateBindingRows,
-  } from "$lib/config/slot-create";
-  import { matchingOverride } from "$lib/config/source-overrides";
-  import { autoFillTemplate } from "$lib/config/template-suggest";
+  } from "#lib/config/slot-create.ts";
+  import { matchingOverride } from "#lib/config/source-overrides.ts";
+  import { autoFillTemplate } from "#lib/config/template-suggest.ts";
   import {
     resolveTemplateReference,
     type TemplateReference,
-  } from "$lib/config/template-reference";
-  import { getVariables } from "$lib/stores/variables.svelte";
-  import { getOverrideRegistry } from "$lib/stores/overrides.svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import type { Template } from "$lib/types/display";
-  import type { LogicDef } from "$logic/types";
+  } from "#lib/config/template-reference.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import { getOverrideRegistry } from "#lib/stores/overrides.svelte.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import type { Template } from "#lib/types/display.ts";
+  import type { LogicDef } from "#logic/types.ts";
 
   /** Bind a tile template's roles to states: the main role first, the rest
    *  auto-filled from the same device/parent when the match is clear. Unbound

@@ -1,6 +1,6 @@
-import { newLocalTaken } from "$lib/config/virtual-ops";
-import { nameText } from "$lib/config/format";
-import type { StateSpec } from "$logic/state-common";
+import { newLocalTaken } from "#lib/config/virtual-ops.ts";
+import { nameText } from "#lib/config/format.ts";
+import type { StateSpec } from "#logic/state-common.ts";
 
 /** A global variable: either a constant kept inside iHome, or a named
  *  reference to an ioBroker state (inside ihome.0 or anywhere else). */

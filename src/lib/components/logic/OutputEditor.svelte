@@ -1,11 +1,11 @@
 <script lang="ts">
-  import type { Output, OutputType } from "$logic/types";
-  import type { LogicDef } from "$logic/types";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { getVariables } from "$lib/stores/variables.svelte";
-  import { variableNameFor } from "$lib/config/variables";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import SourcePicker from "$lib/components/discovery/SourcePicker.svelte";
+  import type { Output, OutputType } from "#logic/types.ts";
+  import type { LogicDef } from "#logic/types.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import { variableNameFor } from "#lib/config/variables.ts";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
 
   let {
     output,

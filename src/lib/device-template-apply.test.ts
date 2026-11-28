@@ -19,15 +19,15 @@ const mock = vi.hoisted(() => {
   return { objects, ioBroker };
 });
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({ ioBroker: mock.ioBroker }));
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({ ioBroker: mock.ioBroker }));
 
-import { validateLogicDocument } from "$logic/validate";
+import { validateLogicDocument } from "#logic/validate.ts";
 import {
   createTemplateStates,
   isGeneratedForBase,
   planDeviceTemplate,
 } from "./device-template-apply";
-import type { LogicDef } from "$logic/types";
+import type { LogicDef } from "#logic/types.ts";
 
 const SOURCE = `({
   itemList: [{ name: "power", type: "boolean", source: "data.power", foreignWriteName: "power" }],

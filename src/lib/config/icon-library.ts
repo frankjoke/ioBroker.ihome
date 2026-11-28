@@ -2,9 +2,9 @@
 // library lists single icons, and a pairing is one relation between two values.
 // Every reader that cares about on/off reads `twins`; nothing else does.
 
-import { DEVICE_TYPES } from "$lib/config/features";
-import { ROLE_GLYPH_DEFAULTS, presetGlyph } from "$lib/config/icon-ops";
-import { newId } from "$lib/utils/ids";
+import { DEVICE_TYPES } from "#lib/config/features.ts";
+import { ROLE_GLYPH_DEFAULTS, presetGlyph } from "#lib/config/icon-ops.ts";
+import { newId } from "#lib/utils/ids.ts";
 
 /** One curated icon: a symbol name, an image path or HTML/SVG markup. */
 export interface LibraryIcon {

@@ -3,7 +3,7 @@ import {
   referenceFromSource,
   resolveTemplateReference,
 } from "./template-reference";
-import type { Device } from "$lib/types/device";
+import type { Device } from "#lib/types/device.ts";
 import type { GlobalVariable } from "./variables";
 
 function state(role: string, type: string) {

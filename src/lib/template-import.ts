@@ -1,45 +1,45 @@
-import { BUILTIN_BUNDLES } from "$lib/config/builtin-bundles";
-import { BUILTIN_DEVICE_TEMPLATES } from "$lib/config/device-templates";
-import { BUILTIN_FUNCTIONS } from "$lib/config/function-presets";
-import { PRESETS } from "$lib/config/presets";
+import { BUILTIN_BUNDLES } from "#lib/config/builtin-bundles.ts";
+import { BUILTIN_DEVICE_TEMPLATES } from "#lib/config/device-templates.ts";
+import { BUILTIN_FUNCTIONS } from "#lib/config/function-presets.ts";
+import { PRESETS } from "#lib/config/presets.ts";
 import {
   prepareTemplateImport,
   type TemplateFile,
-} from "$lib/config/template-file";
-import { saveFormulas } from "$lib/formulas.svelte.js";
-import { saveFunctions } from "$lib/functions.svelte.js";
+} from "#lib/config/template-file.ts";
+import { saveFormulas } from "#lib/formulas.svelte.js";
+import { saveFunctions } from "#lib/functions.svelte.js";
 import {
   getFormulas,
   isFormulasWritable,
   upsertFormula,
-} from "$lib/stores/formulas.svelte";
+} from "#lib/stores/formulas.svelte.ts";
 import {
   getFunctions,
   isFunctionsWritable,
   upsertFunction,
-} from "$lib/stores/functions.svelte";
+} from "#lib/stores/functions.svelte.ts";
 import {
   commitLogics,
   getLogicDocument,
   isLogicsWritable,
   logicBlocked,
-} from "$lib/stores/logics.svelte";
-import { saveTemplateBundles } from "$lib/template-bundles.svelte.js";
+} from "#lib/stores/logics.svelte.ts";
+import { saveTemplateBundles } from "#lib/template-bundles.svelte.js";
 import {
   getTemplateBundles,
   isTemplateBundlesWritable,
   upsertTemplateBundle,
-} from "$lib/stores/template-bundles.svelte";
+} from "#lib/stores/template-bundles.svelte.ts";
 import {
   commitTemplates,
   getTemplateRegistry,
   isTemplatesWritable,
-} from "$lib/stores/templates.svelte.js";
-import { BUILTIN_TEMPLATES } from "$logic/templates";
-import type { FormulaTemplate, FunctionTemplate } from "$lib/types/device";
-import type { Template } from "$lib/types/display";
-import type { DeviceTemplate, LogicTemplate } from "$logic/types";
-import type { TemplateBundle } from "$lib/types/templates";
+} from "#lib/stores/templates.svelte.js";
+import { BUILTIN_TEMPLATES } from "#logic/templates.ts";
+import type { FormulaTemplate, FunctionTemplate } from "#lib/types/device.ts";
+import type { Template } from "#lib/types/display.ts";
+import type { DeviceTemplate, LogicTemplate } from "#logic/types.ts";
+import type { TemplateBundle } from "#lib/types/templates.ts";
 
 export function installTemplateFile(
   file: TemplateFile,

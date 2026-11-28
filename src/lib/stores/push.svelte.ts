@@ -1,7 +1,7 @@
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { registerProgramStateId } from "$lib/stores/program-states.svelte";
-import { phone } from "$lib/stores/phone.svelte";
-import { base64ToUint8Array, pushKeyMatches } from "$lib/push-ops";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
+import { phone } from "#lib/stores/phone.svelte.ts";
+import { base64ToUint8Array, pushKeyMatches } from "#lib/push-ops.ts";
 
 const PUBLIC_KEY_STATE = "info.pushPublicKey";
 

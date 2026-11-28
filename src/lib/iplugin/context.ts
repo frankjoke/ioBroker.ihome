@@ -1,6 +1,6 @@
-import { ioBroker, startUp } from "$lib/ioBrokerConnect.svelte.js";
-import { initSettings } from "$lib/stores/settings.svelte";
-import { effectiveTheme } from "$lib/theme.svelte.js";
+import { ioBroker, startUp } from "#lib/ioBrokerConnect.svelte.js";
+import { initSettings } from "#lib/stores/settings.svelte.ts";
+import { effectiveTheme } from "#lib/theme.svelte.js";
 import { isHostMessage } from "./messages";
 import { parseIPluginQuery, resolveAppBase } from "./boot";
 

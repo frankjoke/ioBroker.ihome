@@ -7,7 +7,7 @@ import {
   listMetaDir,
   readMetaText,
   verifiedWrite,
-} from "$lib/config/meta-files";
+} from "#lib/config/meta-files.ts";
 import {
   TEMPLATE_KINDS,
   parseTemplateFile,
@@ -15,7 +15,7 @@ import {
   templateFile,
   type TemplateFile,
   type TemplateKind,
-} from "$lib/config/template-file";
+} from "#lib/config/template-file.ts";
 
 const ADAPTER = "ihome.meta";
 const DIR = "templates";

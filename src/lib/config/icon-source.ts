@@ -2,7 +2,7 @@
 // picker pages some icon adapters ship: fetch a base path, take its links, and
 // treat slash-terminated ones as folders and image ones as icons.
 
-import { keywordWords } from "$lib/config/icon-library";
+import { keywordWords } from "#lib/config/icon-library.ts";
 
 export interface SourceEntry {
   /** Site-absolute path (`/icons-freepic/gadgets/`). */

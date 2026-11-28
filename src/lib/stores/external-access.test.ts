@@ -21,11 +21,11 @@ const h = vi.hoisted(() => {
   return { replies, errors, pluginViews, savePlugin, send };
 });
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
   ioBroker: { namespace: "ihome.0", sendTo: h.send },
 }));
 
-vi.mock("$lib/stores/plugins.svelte", () => ({
+vi.mock("#lib/stores/plugins.svelte.ts", () => ({
   getPlugins: () => h.pluginViews,
   loadPlugins: async () => {},
   savePlugin: h.savePlugin,

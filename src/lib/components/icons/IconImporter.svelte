@@ -1,18 +1,18 @@
 <script lang="ts">
-  import Icon from "$lib/components/common/Icon.svelte";
-  import OptionTabs from "$lib/components/common/OptionTabs.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
   import { onMount, untrack } from "svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { getIconPool } from "$lib/stores/icon-pool.svelte";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { getIconPool } from "#lib/stores/icon-pool.svelte.ts";
   import {
     readIconSourcePrefs,
     writeIconSourcePrefs,
-  } from "$lib/stores/icon-source-prefs";
+  } from "#lib/stores/icon-source-prefs.ts";
   import {
     keywordWords,
     mdiIconValue,
     type LibraryIcon,
-  } from "$lib/config/icon-library";
+  } from "#lib/config/icon-library.ts";
   import {
     iconSourceChoices,
     importValue,
@@ -20,10 +20,10 @@
     parseListing,
     sourceEntriesFromDir,
     type SourceEntry,
-  } from "$lib/config/icon-source";
-  import { listMetaDir } from "$lib/config/meta-files";
-  import { brokerIconPath } from "$lib/config/icon-ops";
-  import { copyIconFile, writeIconFile } from "$lib/config/icon-files";
+  } from "#lib/config/icon-source.ts";
+  import { listMetaDir } from "#lib/config/meta-files.ts";
+  import { brokerIconPath } from "#lib/config/icon-ops.ts";
+  import { copyIconFile, writeIconFile } from "#lib/config/icon-files.ts";
 
   /** Pick one icon and close. The values are already in stored form;
    *  keywords/name are suggestions. */

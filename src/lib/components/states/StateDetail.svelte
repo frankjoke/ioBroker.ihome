@@ -1,30 +1,30 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import OptionTabs from "$lib/components/common/OptionTabs.svelte";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import SourceOverrideModal from "$lib/components/overrides/SourceOverrideModal.svelte";
+  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import SourceOverrideModal from "#lib/components/overrides/SourceOverrideModal.svelte";
   import HistoryData from "./HistoryData.svelte";
   import StateGeneral from "./StateGeneral.svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { localizeName } from "$lib/config/format";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { localizeName } from "#lib/config/format.ts";
   import {
     defaultHistoryAdapter,
     historyKeys as historyKeysOf,
     isHistoryCustom,
-  } from "$lib/config/state-settings";
-  import { writeStateCustom } from "$lib/config/state-write";
+  } from "#lib/config/state-settings.ts";
+  import { writeStateCustom } from "#lib/config/state-write.ts";
   import {
     commitOverrides,
     getOverrideRegistry,
-  } from "$lib/stores/overrides.svelte";
+  } from "#lib/stores/overrides.svelte.ts";
   import {
     overridesForState,
     removeOverride as removeOverrideEntry,
     upsertOverride,
-  } from "$lib/config/source-overrides";
-  import type { SourceOverride } from "$lib/types/overrides";
-  import type { GlobalVariable } from "$lib/config/variables";
+  } from "#lib/config/source-overrides.ts";
+  import type { SourceOverride } from "#lib/types/overrides.ts";
+  import type { GlobalVariable } from "#lib/config/variables.ts";
 
   let {
     id,

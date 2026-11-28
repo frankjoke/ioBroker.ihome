@@ -1,10 +1,10 @@
 import { it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
   ioBroker: { emitAsync: vi.fn(async () => undefined) },
 }));
 
-import { setMetaTransport } from "$lib/config/meta-files";
+import { setMetaTransport } from "#lib/config/meta-files.ts";
 import {
   deleteTemplate,
   listTemplates,
@@ -13,9 +13,12 @@ import {
   templateIdFromFile,
   templateMetaPath,
   writeTemplate,
-} from "$lib/config/template-files";
-import { PRESETS } from "$lib/config/presets";
-import { serializeTemplateFile, templateFile } from "$lib/config/template-file";
+} from "#lib/config/template-files.ts";
+import { PRESETS } from "#lib/config/presets.ts";
+import {
+  serializeTemplateFile,
+  templateFile,
+} from "#lib/config/template-file.ts";
 
 const deviceFile = templateFile("device", PRESETS.Light);
 const validText = serializeTemplateFile(deviceFile);

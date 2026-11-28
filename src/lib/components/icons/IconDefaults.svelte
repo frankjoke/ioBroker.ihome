@@ -1,17 +1,17 @@
 <script lang="ts">
-  import Icon from "$lib/components/common/Icon.svelte";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import IconImporter from "$lib/components/icons/IconImporter.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import IconImporter from "#lib/components/icons/IconImporter.svelte";
   import {
     effectiveDefault,
     roleChoicesFromObjects,
     type IconPool,
-  } from "$lib/config/icon-library";
-  import { glyphForRole, presetGlyph } from "$lib/config/icon-ops";
-  import { PRESETS } from "$lib/config/presets";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { getTemplateRegistry } from "$lib/stores/templates.svelte.js";
-  import type { DeviceType } from "$lib/types/device";
+  } from "#lib/config/icon-library.ts";
+  import { glyphForRole, presetGlyph } from "#lib/config/icon-ops.ts";
+  import { PRESETS } from "#lib/config/presets.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { getTemplateRegistry } from "#lib/stores/templates.svelte.js";
+  import type { DeviceType } from "#lib/types/device.ts";
 
   /** The role/template defaults: a small map, edited through the same draft the
    *  library uses. Value pairs, never references. */

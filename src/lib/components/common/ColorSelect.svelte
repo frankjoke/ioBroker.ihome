@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { isHexColor } from "$lib/config/appearance";
-  import { BADGE_COLORS, resolveColorToken } from "$lib/config/rule-ops";
+  import { isHexColor } from "#lib/config/appearance.ts";
+  import { BADGE_COLORS, resolveColorToken } from "#lib/config/rule-ops.ts";
 
   /** One colour control for every editor: a default/none entry, the theme
    *  palette with a swatch per entry, and a custom value (colour input plus a

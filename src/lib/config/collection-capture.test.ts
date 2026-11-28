@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import type { LogicDef } from "$logic/types";
-import type { Template } from "$lib/types/display";
+import type { LogicDef } from "#logic/types.ts";
+import type { Template } from "#lib/types/display.ts";
 import {
   collectionTileDefinition,
   suggestCollectionStates,

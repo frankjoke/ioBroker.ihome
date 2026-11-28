@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { homeFromSystemConfig } from "$logic/phone-ops";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { homeFromSystemConfig } from "#logic/phone-ops.ts";
   import {
     getPhoneFix,
     homePoint,
@@ -12,13 +12,13 @@
     setPhoneEnabled,
     setPhoneHome,
     setPhoneName,
-  } from "$lib/stores/phone.svelte";
+  } from "#lib/stores/phone.svelte.ts";
   import {
     disablePush,
     enablePush,
     initPush,
     push,
-  } from "$lib/stores/push.svelte";
+  } from "#lib/stores/push.svelte.ts";
 
   let message = $state("");
   let pushMessage = $state("");

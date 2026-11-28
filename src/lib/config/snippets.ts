@@ -1,4 +1,4 @@
-import type { FormulaTemplate, FunctionTemplate } from "$lib/types/device";
+import type { FormulaTemplate, FunctionTemplate } from "#lib/types/device.ts";
 import { BUILTIN_FUNCTIONS } from "./function-presets";
 import type { Sourced } from "./plugin-contributions";
 

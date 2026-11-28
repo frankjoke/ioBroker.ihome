@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { sortDevices } from "$lib/config/sort";
+import { sortDevices } from "#lib/config/sort.ts";
 
 const mk = (name: string, room: string, type: string) =>
   ({ id: name, name, type, room, controls: [] }) as any;

@@ -1,4 +1,4 @@
-import type { Size } from "$lib/types/display";
+import type { Size } from "#lib/types/display.ts";
 
 export type Breakpoint = "phone" | "tablet" | "desktop";
 

@@ -1,6 +1,10 @@
-import type { DeviceType, Transform, TransformStep } from "$lib/types/device";
-import { DEVICE_FEATURES, featureForType } from "$lib/config/features";
-import { SIZE_UNIT, scaleSize } from "$lib/config/size-ops";
+import type {
+  DeviceType,
+  Transform,
+  TransformStep,
+} from "#lib/types/device.ts";
+import { DEVICE_FEATURES, featureForType } from "#lib/config/features.ts";
+import { SIZE_UNIT, scaleSize } from "#lib/config/size-ops.ts";
 
 export interface StepResult {
   value: unknown;

@@ -1,6 +1,6 @@
 <script>
-  import { ageString } from "$lib/tools.svelte.js";
-  import { time } from "$lib/time.svelte.js";
+  import { ageString } from "#lib/tools.svelte.js";
+  import { time } from "#lib/time.svelte.js";
 
   let { ts, st } = $props();
 

@@ -1,30 +1,30 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import TransformEditor from "$lib/components/config/TransformEditor.svelte";
-  import HistoryEditor from "$lib/components/config/HistoryEditor.svelte";
-  import CodeField from "$lib/components/logic/CodeField.svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import StateLabelsEditor from "$lib/components/states/StateLabelsEditor.svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { getVariables } from "$lib/stores/variables.svelte";
-  import { getOverrideRegistry } from "$lib/stores/overrides.svelte";
-  import { registerProgramStateId } from "$lib/stores/program-states.svelte";
-  import { getLogicDocument } from "$lib/stores/logics.svelte";
+  import TransformEditor from "#lib/components/config/TransformEditor.svelte";
+  import HistoryEditor from "#lib/components/config/HistoryEditor.svelte";
+  import CodeField from "#lib/components/logic/CodeField.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import StateLabelsEditor from "#lib/components/states/StateLabelsEditor.svelte";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import { getOverrideRegistry } from "#lib/stores/overrides.svelte.ts";
+  import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
+  import { getLogicDocument } from "#lib/stores/logics.svelte.ts";
   import {
     evaluateOverride,
     overrideGroup,
     overrideNameTaken,
     seedOverrideName,
-  } from "$lib/config/source-overrides";
-  import { normalizeStates } from "$lib/config/state-meta";
-  import { statesForOverride } from "$lib/config/override-states";
-  import { isInfrastructure } from "$lib/config/template-suggest";
-  import { formatValue, localizeName } from "$lib/config/format";
-  import { stateIdFor } from "$lib/config/variables";
-  import { applyRead } from "$lib/utils/transform";
-  import { newId } from "$lib/utils/ids";
-  import type { Control } from "$lib/types/device";
-  import type { SourceOverride } from "$lib/types/overrides";
+  } from "#lib/config/source-overrides.ts";
+  import { normalizeStates } from "#lib/config/state-meta.ts";
+  import { statesForOverride } from "#lib/config/override-states.ts";
+  import { isInfrastructure } from "#lib/config/template-suggest.ts";
+  import { formatValue, localizeName } from "#lib/config/format.ts";
+  import { stateIdFor } from "#lib/config/variables.ts";
+  import { applyRead } from "#lib/utils/transform.ts";
+  import { newId } from "#lib/utils/ids.ts";
+  import type { Control } from "#lib/types/device.ts";
+  import type { SourceOverride } from "#lib/types/overrides.ts";
 
   /**
    * One state override: a repair of the broker object's metadata, or a value

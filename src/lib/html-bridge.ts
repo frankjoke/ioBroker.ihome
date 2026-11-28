@@ -1,12 +1,12 @@
 /* global location */
 
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { callPlugin } from "$lib/config/plugin-call";
-import { appBaseUrl, appOrigin } from "$lib/config/frame-url";
-import { getVariables, upsertVariable } from "$lib/stores/variables.svelte";
-import { registerProgramStateId } from "$lib/stores/program-states.svelte";
-import { saveVariables } from "$lib/variables.svelte.js";
-import type { GlobalVariable } from "$lib/config/variables";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { callPlugin } from "#lib/config/plugin-call.ts";
+import { appBaseUrl, appOrigin } from "#lib/config/frame-url.ts";
+import { getVariables, upsertVariable } from "#lib/stores/variables.svelte.ts";
+import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
+import { saveVariables } from "#lib/variables.svelte.js";
+import type { GlobalVariable } from "#lib/config/variables.ts";
 
 function findVariable(name: string): GlobalVariable | undefined {
   return getVariables().find((v) => v.name === name);

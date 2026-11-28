@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FormulaTemplate, FunctionTemplate } from "$lib/types/device";
+import type { FormulaTemplate, FunctionTemplate } from "#lib/types/device.ts";
 import { codeEntries } from "./code-entries";
 
 const plugin = { id: "ext", name: "Ext", enabled: true };

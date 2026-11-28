@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { splitReading } from "$lib/config/format";
-  import { normalizeStates, unitFor } from "$lib/config/state-meta";
-  import { valueShown } from "$lib/config/tile-parts";
-  import { time } from "$lib/time.svelte.js";
-  import type { Slot } from "$lib/types/display";
-  import type { SlotControl } from "$lib/types/device";
+  import { splitReading } from "#lib/config/format.ts";
+  import { normalizeStates, unitFor } from "#lib/config/state-meta.ts";
+  import { valueShown } from "#lib/config/tile-parts.ts";
+  import { time } from "#lib/time.svelte.js";
+  import type { Slot } from "#lib/types/display.ts";
+  import type { SlotControl } from "#lib/types/device.ts";
 
   let {
     slot,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TemplateBundle } from "$lib/types/templates";
+import type { TemplateBundle } from "#lib/types/templates.ts";
 import { evaluateDeviceTemplate } from "./device-templates";
 import { NETWORK_DEVICE_BUNDLE } from "./builtin-bundles";
 import {

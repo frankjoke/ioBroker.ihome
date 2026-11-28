@@ -5,7 +5,7 @@ import {
   layoutMenuTargetKind,
   type DisplayMenuContext,
   type LayoutMenuContext,
-} from "$lib/config/layout-menu";
+} from "#lib/config/layout-menu.ts";
 
 const editable: LayoutMenuContext = {
   writable: true,

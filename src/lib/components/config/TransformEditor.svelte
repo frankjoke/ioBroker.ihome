@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Transform, TransformStep } from "$lib/types/device";
-  import { previewTransform } from "$lib/config/transform-ops";
+  import type { Transform, TransformStep } from "#lib/types/device.ts";
+  import { previewTransform } from "#lib/config/transform-ops.ts";
   import { untrack } from "svelte";
 
   let {

@@ -1,17 +1,20 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import IPluginShell from "$lib/iplugin/IPluginShell.svelte";
-  import { loadIconLibrary, type MdiCategory } from "$lib/iplugin/boot";
-  import type { IPluginContext } from "$lib/iplugin/context";
-  import { registerProgramStateId } from "$lib/stores/program-states.svelte";
-  import { toast } from "$lib/stores/toasts.svelte";
-  import { BUILTIN_ICONS } from "$lib/config/icon-library";
-  import { formatValue } from "$lib/config/format";
-  import { listTemplates } from "$lib/config/template-files";
-  import { TEMPLATE_KINDS, type TemplateKind } from "$lib/config/template-file";
-  import Icon from "$lib/components/common/Icon.svelte";
-  import ThemeToggle from "$lib/ThemeToggle.svelte";
-  import { applyTheme, getTheme } from "$lib/theme.svelte.js";
+  import IPluginShell from "#lib/iplugin/IPluginShell.svelte";
+  import { loadIconLibrary, type MdiCategory } from "#lib/iplugin/boot.ts";
+  import type { IPluginContext } from "#lib/iplugin/context.ts";
+  import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
+  import { toast } from "#lib/stores/toasts.svelte.ts";
+  import { BUILTIN_ICONS } from "#lib/config/icon-library.ts";
+  import { formatValue } from "#lib/config/format.ts";
+  import { listTemplates } from "#lib/config/template-files.ts";
+  import {
+    TEMPLATE_KINDS,
+    type TemplateKind,
+  } from "#lib/config/template-file.ts";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import ThemeToggle from "#lib/ThemeToggle.svelte";
+  import { applyTheme, getTheme } from "#lib/theme.svelte.js";
 
   let { context }: { context: IPluginContext } = $props();
 

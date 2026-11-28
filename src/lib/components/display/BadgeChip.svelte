@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from "$lib/components/common/Icon.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
 
   /**
    * One badge chip — the tile's corner badge (BadgeRow) and the modal's badge

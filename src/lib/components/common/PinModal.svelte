@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isDefaultPin, isValidPin } from "$lib/config/pin.svelte";
+  import { isDefaultPin, isValidPin } from "#lib/config/pin.svelte.ts";
 
   let {
     title,

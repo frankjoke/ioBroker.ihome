@@ -1,5 +1,5 @@
-import type { Rule, Slot } from "$lib/types/display";
-import { isHexColor } from "$lib/config/appearance";
+import type { Rule, Slot } from "#lib/types/display.ts";
+import { isHexColor } from "#lib/config/appearance.ts";
 import {
   buildScope,
   newLocalTaken,
@@ -9,11 +9,11 @@ import {
   type PoolEntry,
   type Scope,
   type ScopeExtras,
-} from "$lib/config/virtual-ops";
-import { formatAge, splitReading } from "$lib/config/format";
-import { normalizeStates, unitFor } from "$lib/config/state-meta";
-import { pickControl } from "$lib/config/template-ops";
-import type { ControlMeta } from "$lib/types/device";
+} from "#lib/config/virtual-ops.ts";
+import { formatAge, splitReading } from "#lib/config/format.ts";
+import { normalizeStates, unitFor } from "#lib/config/state-meta.ts";
+import { pickControl } from "#lib/config/template-ops.ts";
+import type { ControlMeta } from "#lib/types/device.ts";
 
 export type BadgeTone = "info" | "ok" | "warn" | "danger";
 

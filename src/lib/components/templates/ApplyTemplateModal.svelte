@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Template } from "$lib/types/display";
-  import { helpLine } from "$lib/config/template-entries";
+  import type { Template } from "#lib/types/display.ts";
+  import { helpLine } from "#lib/config/template-entries.ts";
 
   let {
     templates,

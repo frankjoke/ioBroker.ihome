@@ -1,17 +1,17 @@
 <script lang="ts">
-  import Icon from "$lib/components/common/Icon.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
   import ControlWidget from "./slots/ControlWidget.svelte";
   import ValueSlot from "./slots/ValueSlot.svelte";
   import HistoryListSlot from "./slots/HistoryListSlot.svelte";
   import FrameSlot from "./slots/FrameSlot.svelte";
   import HtmlSlot from "./slots/HtmlSlot.svelte";
-  import type { Slot } from "$lib/types/display";
-  import { labelShown } from "$lib/config/tile-parts";
+  import type { Slot } from "#lib/types/display.ts";
+  import { labelShown } from "#lib/config/tile-parts.ts";
   import type {
     EnrichedControl,
     EnrichedDevice,
     SlotControl,
-  } from "$lib/types/device";
+  } from "#lib/types/device.ts";
 
   let {
     slot,

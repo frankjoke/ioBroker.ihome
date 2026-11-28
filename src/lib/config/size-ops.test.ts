@@ -7,7 +7,7 @@ import {
   breakpointFor,
   clampSpan,
   tileColumns,
-} from "$lib/config/size-ops";
+} from "#lib/config/size-ops.ts";
 
 it("clamps hints per breakpoint", () => {
   expect(breakpointFor(599)).toBe("phone");

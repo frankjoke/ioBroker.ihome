@@ -1,6 +1,6 @@
-import { instantiateTemplate } from "$logic/templates";
-import { validateLogicDocument } from "$logic/validate";
-import type { LogicTemplate, TemplateParam } from "$logic/types";
+import { instantiateTemplate } from "#logic/templates.ts";
+import { validateLogicDocument } from "#logic/validate.ts";
+import type { LogicTemplate, TemplateParam } from "#logic/types.ts";
 
 const PARAM_TYPES = new Set([
   "state",

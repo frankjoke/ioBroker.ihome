@@ -12,11 +12,11 @@ import {
   slotKindForWidget,
   templateBindingRows,
   templateTileSeed,
-} from "$lib/config/slot-create";
-import { PRESETS } from "$lib/config/presets";
-import { labelShown } from "$lib/config/tile-parts";
-import type { Control, Device } from "$lib/types/device";
-import type { Template, TileConfig } from "$lib/types/display";
+} from "#lib/config/slot-create.ts";
+import { PRESETS } from "#lib/config/presets.ts";
+import { labelShown } from "#lib/config/tile-parts.ts";
+import type { Control, Device } from "#lib/types/device.ts";
+import type { Template, TileConfig } from "#lib/types/display.ts";
 
 const ctl = (
   id: string,

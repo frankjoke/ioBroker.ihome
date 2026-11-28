@@ -2,19 +2,19 @@
 // Persists the global-variable list to its own ioBroker state and creates the
 // states a state variable names (never for constants). Mirrors the formula
 // library: one JSON document, onUpdate with echo suppression, debounced writes.
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import {
   variableListId,
   getVariableLibrary,
   setVariableLibrary,
-} from "$lib/stores/variables.svelte.ts";
+} from "#lib/stores/variables.svelte.ts";
 import {
   VARIABLES_FOLDER_ID,
   migrateVariables,
   variableStateSpec,
-} from "$lib/config/variables";
-import { ensureStateObject } from "$lib/state-create";
-import { registerProgramStateId } from "$lib/stores/program-states.svelte";
+} from "#lib/config/variables.ts";
+import { ensureStateObject } from "#lib/state-create.ts";
+import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
 
 let initPromise = null;
 let saveTimer = null;

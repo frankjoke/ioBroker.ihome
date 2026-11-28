@@ -1,5 +1,5 @@
-import type { Transform } from "$lib/types/device";
-import { runStep } from "$lib/config/transform-ops";
+import type { Transform } from "#lib/types/device.ts";
+import { runStep } from "#lib/config/transform-ops.ts";
 
 /** Apply the read (input) step of a control transform. Never throws. */
 export function applyRead(v: unknown, transform?: Transform): unknown {

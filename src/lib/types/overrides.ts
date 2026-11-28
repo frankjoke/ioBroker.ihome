@@ -1,4 +1,4 @@
-import type { HistorySpec, Transform } from "$lib/types/device";
+import type { HistorySpec, Transform } from "#lib/types/device.ts";
 
 /**
  * A UI-only correction attached to a state (spec §3.1): either a repair of the

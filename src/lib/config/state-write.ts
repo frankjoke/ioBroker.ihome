@@ -1,4 +1,4 @@
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 
 function record(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value);

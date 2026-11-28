@@ -1,5 +1,5 @@
-import { classifySession, type SessionClass } from "$lib/config/locality";
-import { getSettings } from "$lib/stores/settings.svelte";
+import { classifySession, type SessionClass } from "#lib/config/locality.ts";
+import { getSettings } from "#lib/stores/settings.svelte.ts";
 
 type LocalPage = { protocol: string; hostname: string };
 

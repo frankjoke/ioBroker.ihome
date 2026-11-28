@@ -1,6 +1,6 @@
-import type { EnrichedDevice } from "$lib/types/device";
-import type { Placement } from "$lib/types/display";
-import type { FilterableDevice } from "$lib/config/pages-ops";
+import type { EnrichedDevice } from "#lib/types/device.ts";
+import type { Placement } from "#lib/types/display.ts";
+import type { FilterableDevice } from "#lib/config/pages-ops.ts";
 
 /** The reserved device id a placement without a device carries (B1). */
 export const BLANK_DEVICE_ID = "@blank";

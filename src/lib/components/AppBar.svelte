@@ -1,13 +1,14 @@
 <script lang="ts">
-  import { base } from "$app/paths";
+  import { appBase } from "#lib/config/app-base.ts";
   import { goto } from "$app/navigation";
   import { page as route } from "$app/state";
-  import { DEFAULT_NAMESPACE, ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+  import { DEFAULT_NAMESPACE, ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import {
     getPageRegistry,
     setLastPage,
     view,
-  } from "$lib/stores/pages.svelte.js";
+  } from "#lib/stores/pages.svelte.js";
+
   import {
     closeSheet,
     isPinAsked,
@@ -15,36 +16,42 @@
     pinAskTitle,
     resolvePinAsk,
     sheet,
-  } from "$lib/stores/sheet.svelte.js";
+  } from "#lib/stores/sheet.svelte.js";
   import {
     clearRequestedLayout,
     pages as configPages,
     pageHref,
     requestLayoutConfig,
     wantsTileConfig,
-  } from "$lib/pages.js";
-  import Icon from "$lib/components/common/Icon.svelte";
-  import { adapterIcon, pluginPageIcon } from "$lib/config/icon-ops";
-  import PinModal from "$lib/components/common/PinModal.svelte";
-  import { contrastColor } from "$lib/config/format";
-  import { inspectGradient, isHexColor } from "$lib/config/appearance";
-  import { pluginPageHref } from "$lib/config/plugin-pages";
-  import { BUILTIN_PAGES, adminPageHref } from "$lib/config/builtin-pages";
-  import { isLocalUi, sessionClass } from "$lib/config/session-locality.svelte";
-  import { withoutSecured } from "$lib/config/secured";
+  } from "#lib/pages.js";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import { adapterIcon, pluginPageIcon } from "#lib/config/icon-ops.ts";
+  import PinModal from "#lib/components/common/PinModal.svelte";
+  import { contrastColor } from "#lib/config/format.ts";
+  import { inspectGradient, isHexColor } from "#lib/config/appearance.ts";
+  import { pluginPageHref } from "#lib/config/plugin-pages.ts";
+  import { BUILTIN_PAGES, adminPageHref } from "#lib/config/builtin-pages.ts";
+  import {
+    isLocalUi,
+    sessionClass,
+  } from "#lib/config/session-locality.svelte.ts";
+  import { withoutSecured } from "#lib/config/secured.ts";
   import {
     getPluginPages,
     initPluginPages,
-  } from "$lib/stores/plugin-pages.svelte";
-  import { getStorage } from "$lib/tools.svelte";
-  import { pinCacheFor } from "$lib/config/pin-cache";
-  import { effectivePin, unlock } from "$lib/config/pin.svelte";
-  import { getSettings, isSettingsLoaded } from "$lib/stores/settings.svelte";
-  import { effectiveHidePencil } from "$lib/config/settings-ops";
+  } from "#lib/stores/plugin-pages.svelte.ts";
+  import { getStorage } from "#lib/tools.svelte.js";
+  import { pinCacheFor } from "#lib/config/pin-cache.ts";
+  import { effectivePin, unlock } from "#lib/config/pin.svelte.ts";
+  import {
+    getSettings,
+    isSettingsLoaded,
+  } from "#lib/stores/settings.svelte.ts";
+  import { effectiveHidePencil } from "#lib/config/settings-ops.ts";
   import {
     connectionState,
     registerAliveState,
-  } from "$lib/stores/connection.svelte";
+  } from "#lib/stores/connection.svelte.ts";
 
   /**
    * One bar for the whole app, in two states. The left half follows the state:
@@ -53,6 +60,7 @@
    * right half — theme, connection, system settings — never moves.
    */
   const routeId = $derived(route.route?.id ?? "/");
+  const appBasePath = $derived(appBase().replace(/\/$/, ""));
   const isDisplay = $derived(routeId === "/" || routeId.startsWith("/p/"));
   /** The ioBroker Admin tabs are local-only. */
   const builtinPages = $derived(withoutSecured(BUILTIN_PAGES, isLocalUi()));
@@ -84,12 +92,10 @@
       : currentPluginPage
         ? `Plugins › ${currentPluginPage.title}`
         : routeId === "/admin"
-          ? `Plugins › ${
-              BUILTIN_PAGES.find((page) => page.tab === adminTab)?.title ??
-              "Admin"
-            }`
+          ? `Plugins › ${BUILTIN_PAGES.find((page) => page.tab === adminTab)?.title ?? "Admin"}`
           : (currentConfig?.label ?? "Configuration"),
   );
+
   const currentIcon = $derived(
     currentPluginPage
       ? currentPluginPage.icon || "web_asset"
@@ -97,14 +103,17 @@
         ? "settings_applications"
         : (currentConfig?.icon ?? "settings"),
   );
+
   const adminIcon = $derived(
     adapterIcon(ioBroker.objects as Map<string, any>, "admin"),
   );
+
   const currentPluginIcon = $derived(
     currentPluginPage
       ? pluginPageIcon(ioBroker.objects as Map<string, any>, currentPluginPage)
       : undefined,
   );
+
   const currentIconImage = $derived(
     routeId === "/admin" ? adminIcon : currentPluginIcon,
   );
@@ -147,6 +156,7 @@
   const currentId = $derived.by(() => {
     if (!isDisplay) return "";
     const wanted = route.params?.id ?? view.lastPage ?? "";
+
     return treePages.some((p) => p.id === wanted)
       ? wanted
       : (treePages[0]?.id ?? "");
@@ -304,7 +314,7 @@
         <a
           class="tab"
           class:active={p.id === currentId}
-          href={`${base}/#/p/${p.id}`}
+          href={pageHref(`/p/${p.id}`, appBasePath)}
           style={tabTint(p)}
           aria-current={p.id === currentId ? "page" : undefined}
           onclickcapture={(e) => onPageClick(e, p.id)}
@@ -337,7 +347,7 @@
                 class:active={routeId === p.id ||
                   routeId === "/plugin/[id]" ||
                   routeId === "/admin"}
-                href={pageHref(p.id, base)}
+                href={pageHref(p.id, appBasePath)}
                 aria-current={routeId === p.id ? "page" : undefined}
               >
                 <span class="material-symbols-outlined" aria-hidden="true"
@@ -369,7 +379,7 @@
                       <a
                         class="menu-item"
                         class:active
-                        href={adminPageHref(entry.tab, base)}
+                        href={adminPageHref(entry.tab, appBasePath)}
                         aria-current={active ? "page" : undefined}
                         onclick={() => (pluginMenuOpen = false)}
                       >
@@ -420,7 +430,7 @@
                       <a
                         class="menu-item"
                         class:active
-                        href={pluginPageHref(page.id, base)}
+                        href={pluginPageHref(page.id, appBasePath)}
                         aria-current={active ? "page" : undefined}
                         onclick={() => (pluginMenuOpen = false)}
                       >
@@ -440,7 +450,7 @@
             <a
               class="tab"
               class:active={routeId === p.id}
-              href={pageHref(p.id, base)}
+              href={pageHref(p.id, appBasePath)}
               aria-current={routeId === p.id ? "page" : undefined}
             >
               <span class="material-symbols-outlined" aria-hidden="true"
@@ -479,7 +489,7 @@
             <a
               class="menu-item"
               class:active={p.id === currentId}
-              href={`${base}/#/p/${p.id}`}
+              href={pageHref(`/p/${p.id}`, appBasePath)}
               aria-current={p.id === currentId ? "page" : undefined}
               onclickcapture={(e) => onPageClick(e, p.id)}
               onclick={() => (pageMenuOpen = false)}
@@ -507,7 +517,7 @@
       {#if !hidePencil || sheet.open}
         <a
           class="icon-btn"
-          href={`${base}/#/`}
+          href={`${appBasePath}/#/`}
           title={sheet.open ? "Back to the display" : "Edit the layout"}
           aria-label={sheet.open ? "Back to the display" : "Edit the layout"}
           onclick={onPencilClick}
@@ -522,7 +532,7 @@
     {#if !isDisplay}
       <a
         class="icon-btn"
-        href={`${base}/#/`}
+        href={`${appBasePath}/#/`}
         title="Back to the display"
         aria-label="Back to the display"
       >
@@ -567,7 +577,7 @@
           <a
             class="menu-item"
             class:active={isDisplay}
-            href={`${base}/#/`}
+            href={`${appBasePath}/#/`}
             aria-current={isDisplay ? "page" : undefined}
             onclick={() => (cogMenuOpen = false)}
           >
@@ -582,7 +592,7 @@
             <a
               class="menu-item"
               class:active={routeId === p.id}
-              href={pageHref(p.id, base)}
+              href={pageHref(p.id, appBasePath)}
               aria-current={routeId === p.id ? "page" : undefined}
               onclick={() => (cogMenuOpen = false)}
             >
@@ -596,7 +606,7 @@
           <a
             class="menu-item"
             class:active={routeId === "/plugins"}
-            href={pageHref("/plugins", base)}
+            href={pageHref("/plugins", appBasePath)}
             aria-current={routeId === "/plugins" ? "page" : undefined}
             onclick={() => (cogMenuOpen = false)}
           >
@@ -611,7 +621,7 @@
               <a
                 class="menu-item sub"
                 class:active
-                href={adminPageHref(entry.tab, base)}
+                href={adminPageHref(entry.tab, appBasePath)}
                 aria-current={active ? "page" : undefined}
                 onclick={() => (cogMenuOpen = false)}
               >
@@ -658,7 +668,7 @@
                 class="menu-item sub"
                 class:active={routeId === "/plugin/[id]" &&
                   route.params?.id === page.id}
-                href={pluginPageHref(page.id, base)}
+                href={pluginPageHref(page.id, appBasePath)}
                 aria-current={routeId === "/plugin/[id]" &&
                 route.params?.id === page.id
                   ? "page"
@@ -679,7 +689,7 @@
             <a
               class="menu-item"
               class:active={routeId === p.id}
-              href={pageHref(p.id, base)}
+              href={pageHref(p.id, appBasePath)}
               aria-current={routeId === p.id ? "page" : undefined}
               onclick={() => (cogMenuOpen = false)}
             >

@@ -1,14 +1,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { formatValue, localizeName } from "$lib/config/format";
-  import { stateRoles } from "$lib/config/state-settings";
-  import { normalizeStates } from "$lib/config/state-meta";
-  import { writeStateCommon, writeStateValue } from "$lib/config/state-write";
-  import { parseValueText, valueText } from "$lib/config/state-value";
-  import { enumLabelFromObject, enumsOf, roomList } from "$lib/config/rooms";
-  import MultiSelect from "$lib/components/common/MultiSelect.svelte";
-  import RoleSelect from "$lib/components/common/RoleSelect.svelte";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { formatValue, localizeName } from "#lib/config/format.ts";
+  import { stateRoles } from "#lib/config/state-settings.ts";
+  import { normalizeStates } from "#lib/config/state-meta.ts";
+  import {
+    writeStateCommon,
+    writeStateValue,
+  } from "#lib/config/state-write.ts";
+  import { parseValueText, valueText } from "#lib/config/state-value.ts";
+  import { enumLabelFromObject, enumsOf, roomList } from "#lib/config/rooms.ts";
+  import MultiSelect from "#lib/components/common/MultiSelect.svelte";
+  import RoleSelect from "#lib/components/common/RoleSelect.svelte";
   import StateLabelsEditor from "./StateLabelsEditor.svelte";
 
   const TYPES = [

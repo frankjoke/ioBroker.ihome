@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { findEnum, enumShortId } from "$lib/config/rooms";
-  import { localizeName, contrastColor } from "$lib/config/format";
-  import Icon from "$lib/components/common/Icon.svelte";
+  import { findEnum, enumShortId } from "#lib/config/rooms.ts";
+  import { localizeName, contrastColor } from "#lib/config/format.ts";
+  import Icon from "#lib/components/common/Icon.svelte";
 
   let { id, enums }: { id: string; enums: any } = $props();
 

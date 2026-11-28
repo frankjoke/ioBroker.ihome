@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import ToastHost from "$lib/components/common/ToastHost.svelte";
+  import ToastHost from "#lib/components/common/ToastHost.svelte";
 
   let {
     title,

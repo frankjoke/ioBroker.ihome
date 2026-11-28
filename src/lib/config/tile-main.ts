@@ -1,7 +1,7 @@
-import { setSlotSource } from "$lib/config/tile-ops";
-import { tileHeadlineSlot } from "$lib/config/tile-parts";
-import { sourceKey } from "$lib/config/slot-source";
-import type { Slot, TileConfig } from "$lib/types/display";
+import { setSlotSource } from "#lib/config/tile-ops.ts";
+import { tileHeadlineSlot } from "#lib/config/tile-parts.ts";
+import { sourceKey } from "#lib/config/slot-source.ts";
+import type { Slot, TileConfig } from "#lib/types/display.ts";
 
 /** A state id a source names, if it is a raw state (not a feature/control). */
 function stateIdOf(source: Slot["source"]): string | undefined {

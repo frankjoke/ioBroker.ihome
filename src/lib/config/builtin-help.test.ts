@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUILTIN_TEMPLATES } from "$logic/templates";
+import { BUILTIN_TEMPLATES } from "#logic/templates.ts";
 import { BUILTIN_BUNDLES } from "./builtin-bundles";
 import { BUILTIN_DEVICE_TEMPLATES } from "./device-templates";
 import { PRESETS } from "./presets";

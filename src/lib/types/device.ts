@@ -1,4 +1,4 @@
-import type { Size, Slot, Rule } from "$lib/types/display";
+import type { Size, Slot, Rule } from "#lib/types/display.ts";
 
 export type DeviceType =
   | "Switch"

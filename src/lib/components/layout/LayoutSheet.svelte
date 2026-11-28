@@ -1,16 +1,16 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import NameModal from "$lib/components/common/NameModal.svelte";
-  import Tile from "$lib/components/display/Tile.svelte";
-  import { breakpointFor, type Breakpoint } from "$lib/config/size-ops";
-  import LayoutDetails from "$lib/components/layout/LayoutDetails.svelte";
-  import MoveSectionModal from "$lib/components/layout/MoveSectionModal.svelte";
-  import MoveTileModal from "$lib/components/layout/MoveTileModal.svelte";
-  import SourcePicker from "$lib/components/discovery/SourcePicker.svelte";
-  import TemplateSuggestionModal from "$lib/components/templates/TemplateSuggestionModal.svelte";
-  import TemplateTileModal from "$lib/components/templates/TemplateTileModal.svelte";
-  import { takeRequestedLayout } from "$lib/pages.js";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import NameModal from "#lib/components/common/NameModal.svelte";
+  import Tile from "#lib/components/display/Tile.svelte";
+  import { breakpointFor, type Breakpoint } from "#lib/config/size-ops.ts";
+  import LayoutDetails from "#lib/components/layout/LayoutDetails.svelte";
+  import MoveSectionModal from "#lib/components/layout/MoveSectionModal.svelte";
+  import MoveTileModal from "#lib/components/layout/MoveTileModal.svelte";
+  import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
+  import TemplateSuggestionModal from "#lib/components/templates/TemplateSuggestionModal.svelte";
+  import TemplateTileModal from "#lib/components/templates/TemplateTileModal.svelte";
+  import { takeRequestedLayout } from "#lib/pages.js";
   import {
     addPage,
     addSection,
@@ -29,12 +29,12 @@
     sectionTitleTaken,
     type LayoutSelection,
     type PlacementAnchor,
-  } from "$lib/config/layout-ops";
+  } from "#lib/config/layout-ops.ts";
   import {
     addSlot,
     editTile,
     withPlacementDefaults,
-  } from "$lib/config/tile-ops";
+  } from "#lib/config/tile-ops.ts";
   import {
     applyTileSeed,
     autoFillRoles,
@@ -46,57 +46,57 @@
     slotKindForWidget,
     templateTileSeed,
     tileSeed,
-  } from "$lib/config/slot-create";
-  import { widgetForState } from "$lib/config/slot-source";
+  } from "#lib/config/slot-create.ts";
+  import { widgetForState } from "#lib/config/slot-source.ts";
   import {
     resolveTemplateReference,
     type TemplateReference,
-  } from "$lib/config/template-reference";
+  } from "#lib/config/template-reference.ts";
   import {
     suggestTemplatesForState,
     type TemplateSuggestion,
-  } from "$lib/config/template-suggest";
-  import { PRESETS } from "$lib/config/presets";
-  import { getLogicDocument } from "$lib/stores/logics.svelte";
-  import { getVariables } from "$lib/stores/variables.svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { newId } from "$lib/utils/ids";
-  import { nextAfterRemoval } from "$lib/utils/list-selection";
+  } from "#lib/config/template-suggest.ts";
+  import { PRESETS } from "#lib/config/presets.ts";
+  import { getLogicDocument } from "#lib/stores/logics.svelte.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { newId } from "#lib/utils/ids.ts";
+  import { nextAfterRemoval } from "#lib/utils/list-selection.ts";
   import {
     sheetCursor,
     restoreSelection,
     tileLabel,
-  } from "$lib/config/sheet-cursor";
+  } from "#lib/config/sheet-cursor.ts";
   import {
     commitLayout,
     getLayoutSaveFailed,
     getPageRegistry,
     isLayoutWritable,
-  } from "$lib/stores/pages.svelte.js";
-  import { getTemplateRegistry } from "$lib/stores/templates.svelte.js";
-  import ContextMenu from "$lib/components/common/ContextMenu.svelte";
+  } from "#lib/stores/pages.svelte.js";
+  import { getTemplateRegistry } from "#lib/stores/templates.svelte.js";
+  import ContextMenu from "#lib/components/common/ContextMenu.svelte";
   import {
     layoutMenuItems,
     layoutMenuTargetKind,
     type LayoutMenuId,
-  } from "$lib/config/layout-menu";
+  } from "#lib/config/layout-menu.ts";
   import {
     ensurePluginContributions,
     getPluginContributions,
     pluginContributionsProblem,
-  } from "$lib/stores/plugin-contributions.svelte";
-  import { getPluginsVersion } from "$lib/stores/plugins.svelte";
+  } from "#lib/stores/plugin-contributions.svelte.ts";
+  import { getPluginsVersion } from "#lib/stores/plugins.svelte.ts";
   import {
     createOverrideEnsurer,
     getOverrideRegistry,
     type OverrideEnsurer,
-  } from "$lib/stores/overrides.svelte";
-  import { isLocalUi } from "$lib/config/session-locality.svelte";
-  import { withoutSecured } from "$lib/config/secured";
-  import { sheet } from "$lib/stores/sheet.svelte";
-  import { readLastLayout, writeLastLayout } from "$lib/stores/last-layout";
-  import type { PageRegistry, Placement, Slot } from "$lib/types/display";
-  import type { Template } from "$lib/types/display";
+  } from "#lib/stores/overrides.svelte.ts";
+  import { isLocalUi } from "#lib/config/session-locality.svelte.ts";
+  import { withoutSecured } from "#lib/config/secured.ts";
+  import { sheet } from "#lib/stores/sheet.svelte.ts";
+  import { readLastLayout, writeLastLayout } from "#lib/stores/last-layout.ts";
+  import type { PageRegistry, Placement, Slot } from "#lib/types/display.ts";
+  import type { Template } from "#lib/types/display.ts";
 
   let {
     pageId = "",

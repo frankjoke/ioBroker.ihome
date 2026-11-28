@@ -9,17 +9,17 @@ beforeEach(() => {
   settingsLoaded = true;
   lockPencil = false;
   unlocked = false;
-  vi.doMock("$lib/stores/settings.svelte", () => ({
+  vi.doMock("#lib/stores/settings.svelte.ts", () => ({
     isSettingsLoaded: () => settingsLoaded,
     getSettings: () => ({ lockPencil }),
   }));
-  vi.doMock("$lib/config/pin.svelte", () => ({
+  vi.doMock("#lib/config/pin.svelte.ts", () => ({
     isUnlocked: () => unlocked,
   }));
 });
 
 async function gate() {
-  return import("$lib/stores/sheet.svelte");
+  return import("#lib/stores/sheet.svelte.ts");
 }
 
 it("opens the sheet directly while the pencil lock is off", async () => {

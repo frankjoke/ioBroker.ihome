@@ -1,6 +1,6 @@
 <script lang="ts">
   import BadgeChip from "./BadgeChip.svelte";
-  import type { BadgeAnchor, ResolvedBadge } from "$lib/config/rule-ops";
+  import type { BadgeAnchor, ResolvedBadge } from "#lib/config/rule-ops.ts";
 
   let { badges, anchor }: { badges: ResolvedBadge[]; anchor: BadgeAnchor } =
     $props();

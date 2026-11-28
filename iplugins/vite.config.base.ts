@@ -34,7 +34,7 @@ export function createIPluginConfig({
       cssCodeSplit: false,
       rollupOptions: {
         input: `${root}/${id}.html`,
-        output: { inlineDynamicImports: true },
+        output: { codeSplitting: false },
       },
     },
   });

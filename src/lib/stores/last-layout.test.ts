@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { readLastLayout, writeLastLayout } from "./last-layout";
-import type { LayoutSelection } from "$lib/config/layout-ops";
+import type { LayoutSelection } from "#lib/config/layout-ops.ts";
 
 const store = new Map<string, string>();
 

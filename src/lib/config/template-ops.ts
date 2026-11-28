@@ -1,5 +1,5 @@
-import type { Device, DeviceType } from "$lib/types/device";
-import type { FeatureDef } from "$lib/config/features";
+import type { Device, DeviceType } from "#lib/types/device.ts";
+import type { FeatureDef } from "#lib/config/features.ts";
 import type {
   ActiveCondition,
   Background,
@@ -7,9 +7,9 @@ import type {
   Slot,
   Template,
   TileLook,
-} from "$lib/types/display";
-import type { TemplateRegistry } from "$lib/types/display";
-import { PRESETS } from "$lib/config/presets";
+} from "#lib/types/display.ts";
+import type { TemplateRegistry } from "#lib/types/display.ts";
+import { PRESETS } from "#lib/config/presets.ts";
 import {
   DEFAULT_SPAN,
   SIZE_UNIT,
@@ -17,8 +17,8 @@ import {
   scaleSize,
   type Breakpoint,
   type TileSpan,
-} from "$lib/config/size-ops";
-import { num, parseDoc } from "$lib/config/doc-parse";
+} from "#lib/config/size-ops.ts";
+import { num, parseDoc } from "#lib/config/doc-parse.ts";
 
 export { PRESETS };
 

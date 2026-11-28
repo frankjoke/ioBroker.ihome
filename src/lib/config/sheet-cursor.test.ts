@@ -3,8 +3,13 @@ import {
   restoreSelection,
   sheetCursor,
   tileLabel,
-} from "$lib/config/sheet-cursor";
-import type { Group, Page, PageRegistry, Placement } from "$lib/types/display";
+} from "#lib/config/sheet-cursor.ts";
+import type {
+  Group,
+  Page,
+  PageRegistry,
+  Placement,
+} from "#lib/types/display.ts";
 
 const placement = (id: string, device = "d1"): Placement => ({
   id,

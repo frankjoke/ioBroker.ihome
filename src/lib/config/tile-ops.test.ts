@@ -4,7 +4,7 @@ import type {
   ActiveOp,
   PageRegistry,
   TileConfig,
-} from "$lib/types/display";
+} from "#lib/types/display.ts";
 import {
   addRule,
   addSlot,

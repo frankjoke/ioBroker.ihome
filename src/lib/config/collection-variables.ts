@@ -1,6 +1,6 @@
-import { getVariables, upsertVariable } from "$lib/stores/variables.svelte";
-import { saveVariables } from "$lib/variables.svelte.js";
-import { newId } from "$lib/utils/ids";
+import { getVariables, upsertVariable } from "#lib/stores/variables.svelte.ts";
+import { saveVariables } from "#lib/variables.svelte.js";
+import { newId } from "#lib/utils/ids.ts";
 import {
   nameTaken,
   restrictName,
@@ -8,7 +8,7 @@ import {
   validName,
   type GlobalVariable,
 } from "./variables";
-import type { PluginCollection } from "$adapter/plugin-collection-types";
+import type { PluginCollection } from "#adapter/plugin-collection-types.ts";
 
 /**
  * An installed collection creates broker states, but the SPA's variable list is

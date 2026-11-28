@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { formatAge, splitReading } from "$lib/config/format";
-  import { normalizeStates, unitFor } from "$lib/config/state-meta";
+  import { formatAge, splitReading } from "#lib/config/format.ts";
+  import { normalizeStates, unitFor } from "#lib/config/state-meta.ts";
   import {
     ensureHistory,
     noteLive,
     readHistory,
-  } from "$lib/stores/history.svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import type { EnrichedControl } from "$lib/types/device";
+  } from "#lib/stores/history.svelte.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import type { EnrichedControl } from "#lib/types/device.ts";
 
   let { control, count = 4 }: { control: EnrichedControl; count?: number } =
     $props();

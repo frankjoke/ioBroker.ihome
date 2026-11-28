@@ -1,12 +1,12 @@
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { unwrapPluginReply } from "$lib/config/plugin-call";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { unwrapPluginReply } from "#lib/config/plugin-call.ts";
 import {
   emptyPluginContributions,
   readPluginContributions,
   type PluginContributionSet,
   type Sourced,
-} from "$lib/config/plugin-contributions";
-import { getPluginsVersion } from "$lib/stores/plugins.svelte";
+} from "#lib/config/plugin-contributions.ts";
+import { getPluginsVersion } from "#lib/stores/plugins.svelte.ts";
 
 let all = $state<PluginContributionSet>(emptyPluginContributions());
 let loadedVersion = -1;

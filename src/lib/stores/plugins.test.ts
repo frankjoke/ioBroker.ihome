@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ sendTo: vi.fn() }));
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
   ioBroker: {
     connected: true,
     namespace: "ihome.0",

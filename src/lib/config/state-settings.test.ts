@@ -21,7 +21,7 @@ import {
   stateMatches,
 } from "./state-settings";
 import type { StateEntry } from "./state-settings";
-import type { SourceOverride } from "$lib/types/overrides";
+import type { SourceOverride } from "#lib/types/overrides.ts";
 
 const override = (stateId: string): SourceOverride => ({
   id: stateId,

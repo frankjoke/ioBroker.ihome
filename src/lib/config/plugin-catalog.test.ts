@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { expect, it } from "vitest";
-import { parsePluginFile } from "$adapter/plugin-file";
+import { parsePluginFile } from "#adapter/plugin-file.ts";
 import { parsePluginCatalog } from "./plugin-catalog";
 
 const entry = {

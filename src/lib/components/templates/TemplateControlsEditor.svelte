@@ -1,14 +1,14 @@
 <script lang="ts">
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import { featureCatalog, type FeatureDef } from "$lib/config/features";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import { featureCatalog, type FeatureDef } from "#lib/config/features.ts";
   import {
     addFeature,
     moveFeature,
     removeFeature,
     setPrimaryFeature,
     updateFeature,
-  } from "$lib/config/template-features";
-  import type { DeviceType, Widget } from "$lib/types/device";
+  } from "#lib/config/template-features.ts";
+  import type { DeviceType, Widget } from "#lib/types/device.ts";
 
   let {
     features,

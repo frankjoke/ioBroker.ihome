@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { statesForOverride } from "./override-states";
-import type { SourceOverride } from "$lib/types/overrides";
+import type { SourceOverride } from "#lib/types/overrides.ts";
 
 const common = {
   type: "multistate",

@@ -1,13 +1,13 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import Icon from "$lib/components/common/Icon.svelte";
-  import SelectField from "$lib/components/common/SelectField.svelte";
-  import { glyphForRole } from "$lib/config/icon-ops";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import SelectField from "#lib/components/common/SelectField.svelte";
+  import { glyphForRole } from "#lib/config/icon-ops.ts";
   import {
     stateDepth,
     type StateEntry,
     type StateFilters,
-  } from "$lib/config/state-settings";
+  } from "#lib/config/state-settings.ts";
 
   let {
     entries,

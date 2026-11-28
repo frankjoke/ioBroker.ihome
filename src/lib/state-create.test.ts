@@ -27,7 +27,7 @@ const mock = vi.hoisted(() => {
   return { objects, writes, states, ioBroker };
 });
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({ ioBroker: mock.ioBroker }));
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({ ioBroker: mock.ioBroker }));
 
 import { ensureStateObject, readStateObject } from "./state-create";
 

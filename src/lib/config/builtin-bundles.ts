@@ -1,6 +1,6 @@
-import type { TemplateBundle, TemplateItem } from "$lib/types/templates";
-import { SAMSUNG_REMOTE_HTML } from "$lib/config/samsung-remote";
-import { NETWORK_WAKE_HTML } from "$lib/config/network-wake";
+import type { TemplateBundle, TemplateItem } from "#lib/types/templates.ts";
+import { SAMSUNG_REMOTE_HTML } from "#lib/config/samsung-remote.ts";
+import { NETWORK_WAKE_HTML } from "#lib/config/network-wake.ts";
 
 /** What the adapter's `network.<id>.json` state holds. */
 const NETWORK_DEVICE_ITEMS: TemplateItem[] = [

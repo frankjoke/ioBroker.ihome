@@ -1,12 +1,12 @@
 import { mount } from "svelte";
 import App from "./App.svelte";
-import { startIPlugin } from "$lib/iplugin/context";
-import { initFormulas } from "$lib/formulas.svelte.js";
-import { initFunctions } from "$lib/functions.svelte.js";
-import { initTemplateBundles } from "$lib/template-bundles.svelte.js";
-import { initVariables } from "$lib/variables.svelte.js";
-import { initTemplates } from "$lib/stores/templates.svelte";
-import { initLogics } from "$lib/stores/logics.svelte";
+import { startIPlugin } from "#lib/iplugin/context.ts";
+import { initFormulas } from "#lib/formulas.svelte.js";
+import { initFunctions } from "#lib/functions.svelte.js";
+import { initTemplateBundles } from "#lib/template-bundles.svelte.js";
+import { initVariables } from "#lib/variables.svelte.js";
+import { initTemplates } from "#lib/stores/templates.svelte.ts";
+import { initLogics } from "#lib/stores/logics.svelte.ts";
 import "../../../src/app.css";
 
 async function boot(): Promise<void> {

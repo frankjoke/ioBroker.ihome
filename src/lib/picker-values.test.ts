@@ -1,15 +1,15 @@
 import { describe, it, expect, vi } from "vitest";
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
   ioBroker: { emitAsync: vi.fn(), getState: vi.fn() },
 }));
 
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import {
   fetchPickerValues,
   getPickerValue,
   isPickerFetched,
-} from "$lib/picker-values.svelte.js";
+} from "#lib/picker-values.svelte.js";
 
 describe("fetchPickerValues", () => {
   it("fetches raw via emitAsync and never touches the caching getState", async () => {

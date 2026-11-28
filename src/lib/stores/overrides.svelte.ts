@@ -1,7 +1,7 @@
 // The override document lives in one state (`instance.config.overrideList`),
 // shared by every iHome instance. Loading is fail-closed: a document that cannot
 // be read is never replaced, the store stays read-only.
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import {
   overrideListId,
   emptyOverrideRegistry,
@@ -11,15 +11,15 @@ import {
   normalizeOverrideRegistry,
   overrideById,
   overrideGroup,
-} from "$lib/config/source-overrides";
-import { registerProgramStateId } from "$lib/stores/program-states.svelte";
-import { getVariables } from "$lib/stores/variables.svelte";
-import { stateIdFor } from "$lib/config/variables";
+} from "#lib/config/source-overrides.ts";
+import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
+import { getVariables } from "#lib/stores/variables.svelte.ts";
+import { stateIdFor } from "#lib/config/variables.ts";
 import type {
   EnsuredOverride,
   OverrideRegistry,
   SourceOverride,
-} from "$lib/types/overrides";
+} from "#lib/types/overrides.ts";
 
 /** The result of a save attempt, so the editor can word the outcome. */
 export type OverrideSave = "saved" | "conflict" | "failed";

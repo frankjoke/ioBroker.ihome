@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { writeControl, resetWriteLocks } from "$lib/utils/control-write";
+import { writeControl, resetWriteLocks } from "#lib/utils/control-write.ts";
 
 function fakeClient() {
   const writes: unknown[] = [];

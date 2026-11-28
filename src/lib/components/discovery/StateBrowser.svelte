@@ -8,32 +8,35 @@
     collectVisibleLeaves,
     adapterOf,
     firstState,
-  } from "$lib/config/state-tree";
-  import { getVariables } from "$lib/stores/variables.svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { fetchPickerValues } from "$lib/picker-values.svelte.js";
+  } from "#lib/config/state-tree.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { fetchPickerValues } from "#lib/picker-values.svelte.js";
   import {
     pickerFilters,
     pickerExpanded,
     rememberPickedState,
     takePickedState,
-  } from "$lib/picker-state.svelte.js";
+  } from "#lib/picker-state.svelte.js";
   import { SvelteMap, SvelteSet } from "svelte/reactivity";
   import StateTree from "./StateTree.svelte";
-  import MultiSelect from "$lib/components/common/MultiSelect.svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import SourceOverrideModal from "$lib/components/overrides/SourceOverrideModal.svelte";
-  import { deleteTitle } from "$lib/utils/delete-title";
-  import { enumsOfState, enumLabelFromObject } from "$lib/config/rooms";
-  import { variableMatches, stateIdFor } from "$lib/config/variables";
-  import { removeOverride, upsertOverride } from "$lib/config/source-overrides";
+  import MultiSelect from "#lib/components/common/MultiSelect.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import SourceOverrideModal from "#lib/components/overrides/SourceOverrideModal.svelte";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
+  import { enumsOfState, enumLabelFromObject } from "#lib/config/rooms.ts";
+  import { variableMatches, stateIdFor } from "#lib/config/variables.ts";
+  import {
+    removeOverride,
+    upsertOverride,
+  } from "#lib/config/source-overrides.ts";
   import {
     commitOverrides,
     getOverrideRegistry,
     isOverridesWritable,
-  } from "$lib/stores/overrides.svelte";
-  import type { SourceOverride } from "$lib/types/overrides";
-  import type { LogicDef } from "$logic/types";
+  } from "#lib/stores/overrides.svelte.ts";
+  import type { SourceOverride } from "#lib/types/overrides.ts";
+  import type { LogicDef } from "#logic/types.ts";
 
   type Tab = "states" | "variables" | "logic";
 

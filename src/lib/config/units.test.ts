@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { defaultUnit } from "$lib/config/units";
+import { defaultUnit } from "#lib/config/units.ts";
 
 it("uses the state's own unit when present", () => {
   expect(defaultUnit({ common: { unit: "°C" } })).toBe("°C");

@@ -1,12 +1,12 @@
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { configId } from "$lib/config/config-id";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { configId } from "#lib/config/config-id.ts";
 import {
   derivedEntryProblem,
   parseDerivedDocument,
   type DerivedDocument,
   type DerivedEntry,
-} from "$adapter/history-derived-common";
-import { registerProgramStateId } from "$lib/stores/program-states.svelte";
+} from "#adapter/history-derived-common.ts";
+import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
 
 export const historyListId = () => configId("historyList", ioBroker.namespace);
 

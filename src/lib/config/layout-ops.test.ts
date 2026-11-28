@@ -23,9 +23,14 @@ import {
   patchSection,
   sectionTitleTaken,
   slotsReferencingDevice,
-} from "$lib/config/layout-ops";
-import type { Group, Page, PageRegistry, Placement } from "$lib/types/display";
-import type { Device } from "$lib/types/device";
+} from "#lib/config/layout-ops.ts";
+import type {
+  Group,
+  Page,
+  PageRegistry,
+  Placement,
+} from "#lib/types/display.ts";
+import type { Device } from "#lib/types/device.ts";
 
 const reg = (pages: Page[]): PageRegistry => ({
   version: 1,

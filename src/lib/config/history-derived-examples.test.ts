@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { compileDerivedFunction } from "$adapter/history-derived-runtime";
+import { compileDerivedFunction } from "#adapter/history-derived-runtime.ts";
 import {
   DEFAULT_DERIVED_FUNCTION,
   DERIVED_FUNCTION_EXAMPLES,

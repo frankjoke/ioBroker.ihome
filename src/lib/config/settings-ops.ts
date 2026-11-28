@@ -2,7 +2,7 @@
 // rules that read it (the PIN seeding predicate, the layout editor's lock).
 // The store and the layout call this module instead of restating them.
 
-import { isValidPin } from "$lib/config/pin.svelte";
+import { isValidPin } from "#lib/config/pin.svelte.ts";
 
 export type Settings = Record<string, unknown>;
 

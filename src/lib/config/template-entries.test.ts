@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { DeviceTemplate, LogicTemplate } from "$logic/types";
-import type { Template } from "$lib/types/display";
-import type { TemplateBundle } from "$lib/types/templates";
+import type { DeviceTemplate, LogicTemplate } from "#logic/types.ts";
+import type { Template } from "#lib/types/display.ts";
+import type { TemplateBundle } from "#lib/types/templates.ts";
 import {
   filterTemplateEntries,
   helpLine,

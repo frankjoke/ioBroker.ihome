@@ -4,7 +4,7 @@ import {
   placementUnder,
   sectionTitleUnder,
   type HitElement,
-} from "$lib/config/tile-hit";
+} from "#lib/config/tile-hit.ts";
 
 const box = { left: 0, top: 0, right: 10, bottom: 10 };
 

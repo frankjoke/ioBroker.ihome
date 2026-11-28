@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import {
     chartPoints,
     deleteAllPayload,
@@ -8,37 +8,37 @@
     historyRows,
     isHistoryCustom,
     newestHistoryTs,
-  } from "$lib/config/state-settings";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import OptionTabs from "$lib/components/common/OptionTabs.svelte";
+  } from "#lib/config/state-settings.ts";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
   import HistoryChart from "./HistoryChart.svelte";
   import HistoryResample from "./HistoryResample.svelte";
   import HistoryTransfer from "./HistoryTransfer.svelte";
-  import CodeField from "$lib/components/logic/CodeField.svelte";
-  import { checkStatement } from "$logic/expr-code";
-  import { parseDuration } from "$adapter/logic/duration";
+  import CodeField from "#lib/components/logic/CodeField.svelte";
+  import { checkStatement } from "#logic/expr-code.ts";
+  import { parseDuration } from "#adapter/logic/duration.ts";
   import {
     getHistoryDerived,
     isHistoryDerivedLoaded,
     saveHistoryDerived,
-  } from "$lib/stores/history-derived.svelte";
-  import type { DerivedEntry } from "$adapter/history-derived-common";
-  import { writeStateCustom } from "$lib/config/state-write";
-  import { csvText } from "$lib/config/history-resample";
-  import { jsonText, parseHistoryText } from "$lib/config/history-file";
+  } from "#lib/stores/history-derived.svelte.ts";
+  import type { DerivedEntry } from "#adapter/history-derived-common.ts";
+  import { writeStateCustom } from "#lib/config/state-write.ts";
+  import { csvText } from "#lib/config/history-resample.ts";
+  import { jsonText, parseHistoryText } from "#lib/config/history-file.ts";
   import {
     retentionDays,
     retentionLabel,
     retentionValues,
     supportsStateRetention,
-  } from "$lib/config/history-retention";
-  import { downloadText } from "$lib/utils/download";
-  import { formatValue, localizeName } from "$lib/config/format";
-  import { debounce } from "$lib/utils/debounce";
+  } from "#lib/config/history-retention.ts";
+  import { downloadText } from "#lib/utils/download.ts";
+  import { formatValue, localizeName } from "#lib/config/format.ts";
+  import { debounce } from "#lib/utils/debounce.ts";
   import {
     DEFAULT_DERIVED_FUNCTION,
     DERIVED_FUNCTION_EXAMPLES,
-  } from "$lib/config/history-derived-examples";
+  } from "#lib/config/history-derived-examples.ts";
 
   let {
     stateId,

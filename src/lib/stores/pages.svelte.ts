@@ -5,8 +5,8 @@
 // The ioBroker client is imported directly (never injected through a module
 // global): Vite HMR can hand this module two instances, and a module-global
 // client then desyncs them — see the 2026-10-13 handoff.
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { configId } from "$lib/config/config-id";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { configId } from "#lib/config/config-id.ts";
 import {
   loadPages,
   mayWritePages,
@@ -17,8 +17,8 @@ import {
   PAGE_REGISTRY_VERSION,
   type FilterableDevice,
   type LoadedPages,
-} from "$lib/config/pages-ops";
-import { migratePagesV2 } from "$lib/config/migrate-v2";
+} from "#lib/config/pages-ops.ts";
+import { migratePagesV2 } from "#lib/config/migrate-v2.ts";
 
 /**
  * Wait for the enum cache: `connected` flips before objects/enums are in, and
@@ -32,14 +32,14 @@ export async function waitForEnumCache(ms = 8000): Promise<void> {
     await ioBroker.wait(200);
   }
 }
-import { registerProgramStateId } from "$lib/stores/program-states.svelte";
-import { stateIdFor } from "$lib/config/variables";
-import { getVariableLibrary } from "$lib/stores/variables.svelte";
-import { stateIdsInExpression } from "$lib/config/rule-ops";
-import { getSettings } from "$lib/stores/settings.svelte";
-import { SIZE_UNIT } from "$lib/config/size-ops";
-import type { Device } from "$lib/types/device";
-import type { PageRegistry, Template } from "$lib/types/display";
+import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
+import { stateIdFor } from "#lib/config/variables.ts";
+import { getVariableLibrary } from "#lib/stores/variables.svelte.ts";
+import { stateIdsInExpression } from "#lib/config/rule-ops.ts";
+import { getSettings } from "#lib/stores/settings.svelte.ts";
+import { SIZE_UNIT } from "#lib/config/size-ops.ts";
+import type { Device } from "#lib/types/device.ts";
+import type { PageRegistry, Template } from "#lib/types/display.ts";
 
 export const pageListId = () => configId("pageList", ioBroker.namespace);
 /** The one-time v1 document, kept before the first v2 write. */

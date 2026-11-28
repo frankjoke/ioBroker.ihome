@@ -8,8 +8,8 @@ import {
   type DragSection,
   type DragTile,
   type DropTarget,
-} from "$lib/config/drag-drop";
-import type { PageRegistry, Placement } from "$lib/types/display";
+} from "#lib/config/drag-drop.ts";
+import type { PageRegistry, Placement } from "#lib/types/display.ts";
 
 const rect = (
   left: number,

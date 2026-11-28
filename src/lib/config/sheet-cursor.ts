@@ -1,5 +1,10 @@
-import type { Group, Page, PageRegistry, Placement } from "$lib/types/display";
-import type { LayoutSelection } from "$lib/config/layout-ops";
+import type {
+  Group,
+  Page,
+  PageRegistry,
+  Placement,
+} from "#lib/types/display.ts";
+import type { LayoutSelection } from "#lib/config/layout-ops.ts";
 
 /**
  * Where the layout sheet is pointing, derived from the selection it holds.

@@ -17,11 +17,11 @@ import {
   sourceForControl,
   tileActionControl,
   tileTitle,
-} from "$lib/config/template-ops";
-import { DEVICE_TYPES } from "$lib/config/features";
-import type { FeatureDef } from "$lib/config/features";
-import { TEMPERATURE_ICON } from "$lib/config/presets";
-import type { Slot, Template, TemplateRegistry } from "$lib/types/display";
+} from "#lib/config/template-ops.ts";
+import { DEVICE_TYPES } from "#lib/config/features.ts";
+import type { FeatureDef } from "#lib/config/features.ts";
+import { TEMPERATURE_ICON } from "#lib/config/presets.ts";
+import type { Slot, Template, TemplateRegistry } from "#lib/types/display.ts";
 
 it("merges slots by kind+source with later winning and rules concatenated", () => {
   const merged = mergeSlots([

@@ -3,17 +3,17 @@
 // into source overrides, and until that marker is set an un-migrated
 // installation still needs its state ids subscribed, so this store keeps the
 // document and contributes them to `getUsedStateIds`.
-import type { DeviceRegistry } from "$lib/types/device";
-import { stateIdsInExpression } from "$lib/config/rule-ops";
-import { stateIdFor } from "$lib/config/variables";
-import { getVariableLibrary } from "$lib/stores/variables.svelte";
+import type { DeviceRegistry } from "#lib/types/device.ts";
+import { stateIdsInExpression } from "#lib/config/rule-ops.ts";
+import { stateIdFor } from "#lib/config/variables.ts";
+import { getVariableLibrary } from "#lib/stores/variables.svelte.ts";
 import {
   programStateIds,
   programStateVersion,
-} from "$lib/stores/program-states.svelte";
+} from "#lib/stores/program-states.svelte.ts";
 import { SvelteSet } from "svelte/reactivity";
 
-export { deviceListId } from "$lib/stores/program-states.svelte";
+export { deviceListId } from "#lib/stores/program-states.svelte.ts";
 
 const defaultRegistry: DeviceRegistry = {
   version: 0,

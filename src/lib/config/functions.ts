@@ -1,5 +1,5 @@
-import { checkExpression, checkStatement } from "$logic/expr-code";
-import type { FunctionLibrary, FunctionTemplate } from "$lib/types/device";
+import { checkExpression, checkStatement } from "#logic/expr-code.ts";
+import type { FunctionLibrary, FunctionTemplate } from "#lib/types/device.ts";
 
 /** Normalise arbitrary persisted data into a FunctionLibrary; never throws. */
 export function migrateFunctionLibrary(raw: unknown): FunctionLibrary {

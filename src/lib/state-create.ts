@@ -1,10 +1,10 @@
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import {
   isOwnedState,
   stateCommonDiff,
   stateObjectWithDiff,
   type StateSpec,
-} from "$logic/state-common";
+} from "#logic/state-common.ts";
 
 export type EnsureStateResult =
   "created" | "updated" | "unchanged" | "foreign-skipped";

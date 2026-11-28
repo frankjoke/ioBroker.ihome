@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { DEVICE_TYPES } from "$lib/config/features";
-  import type { DeviceType } from "$lib/types/device";
+  import { DEVICE_TYPES } from "#lib/config/features.ts";
+  import type { DeviceType } from "#lib/types/device.ts";
 
   let {
     suggestedName = "",

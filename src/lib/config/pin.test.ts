@@ -9,7 +9,7 @@ import {
   lock,
   tileNeedsPin,
   unlock,
-} from "$lib/config/pin.svelte";
+} from "#lib/config/pin.svelte.ts";
 
 it("isValidPin takes digits-only 4-6 and nothing else", () => {
   expect(isValidPin("4321")).toBe(true);
@@ -81,7 +81,7 @@ it("a fresh module instance is locked again (a reload re-locks)", async () => {
   unlock();
   expect(isUnlocked()).toBe(true);
   vi.resetModules();
-  const fresh = await import("$lib/config/pin.svelte");
+  const fresh = await import("#lib/config/pin.svelte.ts");
   expect(fresh.isUnlocked()).toBe(false);
 });
 

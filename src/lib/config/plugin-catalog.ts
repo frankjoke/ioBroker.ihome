@@ -1,4 +1,4 @@
-import { validPluginId } from "$adapter/plugin-ops";
+import { validPluginId } from "#adapter/plugin-ops.ts";
 
 /** One curated, same-origin plugin offered on the Plugins page. */
 export interface PluginCatalogEntry {

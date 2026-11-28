@@ -1,21 +1,21 @@
 <script lang="ts">
-  import type { Input, LogicDef, Output } from "$logic/types";
-  import type { Issue } from "$logic/validate";
-  import { renameCodeRefs } from "$logic/expr-code";
+  import type { Input, LogicDef, Output } from "#logic/types.ts";
+  import type { Issue } from "#logic/validate.ts";
+  import { renameCodeRefs } from "#logic/expr-code.ts";
   import InputsEditor from "./InputsEditor.svelte";
   import OutputEditor from "./OutputEditor.svelte";
   import CodeField from "./CodeField.svelte";
   import MachineEditor from "./MachineEditor.svelte";
-  import MultiSelect from "$lib/components/common/MultiSelect.svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+  import MultiSelect from "#lib/components/common/MultiSelect.svelte";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import {
     roomList,
     enumLabelFromObject,
     roomsOf,
     functionsOf,
-  } from "$lib/config/rooms";
-  import { stateIdFor } from "$lib/config/variables";
-  import { getVariables } from "$lib/stores/variables.svelte";
+  } from "#lib/config/rooms.ts";
+  import { stateIdFor } from "#lib/config/variables.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
 
   /** The logic's body only. Its identity, save and close live on the list line
    *  that opened it, so nothing is shown twice (UI-DESIGN §5.3). */

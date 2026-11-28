@@ -9,7 +9,7 @@ import {
   parentName,
   nodeKey,
   firstState,
-} from "$lib/config/state-tree";
+} from "#lib/config/state-tree.ts";
 
 it("gives a state and a folder with the same path distinct keys", () => {
   const objs = new Map<string, any>([

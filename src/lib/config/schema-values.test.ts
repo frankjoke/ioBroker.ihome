@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import type {
   SettingsField,
   SettingsObjectSchema,
-} from "$adapter/settings-schema";
+} from "#adapter/settings-schema.ts";
 import {
   itemDefaults,
   objectProblem,

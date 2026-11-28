@@ -14,7 +14,7 @@ const h = vi.hoisted(() => {
   return { state, states, objects, registered, link, docObject, setState };
 });
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
   ioBroker: {
     namespace: "ihome.42",
     get connected() {
@@ -36,15 +36,15 @@ vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
   },
 }));
 
-vi.mock("$lib/stores/program-states.svelte", () => ({
+vi.mock("#lib/stores/program-states.svelte.ts", () => ({
   registerProgramStateId: vi.fn((id: string) => h.registered.push(id)),
 }));
 
 import {
   overrideListId,
   emptyOverrideRegistry,
-} from "$lib/config/source-overrides";
-import type { SourceOverride } from "$lib/types/overrides";
+} from "#lib/config/source-overrides.ts";
+import type { SourceOverride } from "#lib/types/overrides.ts";
 
 const doc = (updatedAt: number, overrides: unknown[]): string =>
   JSON.stringify({ version: 1, updatedAt, overrides });

@@ -1,14 +1,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import {
     deleteRangePayload,
     hasHistoryFeature,
     historyRows,
     type HistoryRow,
-  } from "$lib/config/state-settings";
-  import { newId } from "$lib/utils/ids";
+  } from "#lib/config/state-settings.ts";
+  import { newId } from "#lib/utils/ids.ts";
 
   let {
     adapter,

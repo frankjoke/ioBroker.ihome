@@ -1,28 +1,31 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import { SvelteMap } from "svelte/reactivity";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { getLogicDocument, initLogics } from "$lib/stores/logics.svelte";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { getLogicDocument, initLogics } from "#lib/stores/logics.svelte.ts";
   import {
     getTemplateRegistry,
     initTemplates,
-  } from "$lib/stores/templates.svelte";
-  import { getVariables } from "$lib/stores/variables.svelte";
-  import { resolveVariable } from "$lib/config/variables";
-  import { readMetaText } from "$lib/config/meta-files";
-  import { unwrapPluginReply } from "$lib/config/plugin-call";
-  import { installPlugin, applyCollection } from "$lib/stores/plugins.svelte";
+  } from "#lib/stores/templates.svelte.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import { resolveVariable } from "#lib/config/variables.ts";
+  import { readMetaText } from "#lib/config/meta-files.ts";
+  import { unwrapPluginReply } from "#lib/config/plugin-call.ts";
+  import {
+    installPlugin,
+    applyCollection,
+  } from "#lib/stores/plugins.svelte.ts";
   import CollectionConflicts from "./CollectionConflicts.svelte";
-  import SourcePicker from "$lib/components/discovery/SourcePicker.svelte";
-  import { validPluginId } from "$adapter/plugin-ops";
+  import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
+  import { validPluginId } from "#adapter/plugin-ops.ts";
   import {
     collectionTileDefinition,
     suggestCollectionStates,
-  } from "$lib/config/collection-capture";
-  import type { PluginView } from "$adapter/plugin-admin";
-  import type { CollectionConflict } from "$adapter/plugin-collection-types";
-  import type { Template } from "$lib/types/display";
-  import type { LogicDef } from "$logic/types";
+  } from "#lib/config/collection-capture.ts";
+  import type { PluginView } from "#adapter/plugin-admin.ts";
+  import type { CollectionConflict } from "#adapter/plugin-collection-types.ts";
+  import type { Template } from "#lib/types/display.ts";
+  import type { LogicDef } from "#logic/types.ts";
 
   let {
     plugin = undefined,

@@ -3,26 +3,26 @@
   import {
     logicPartFromTemplate,
     templateBundleProblem,
-  } from "$lib/config/template-bundles";
-  import { insertAtCaret } from "$lib/components/logic/code-field";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import { isLocalUi } from "$lib/config/session-locality.svelte";
-  import { withoutSecured } from "$lib/config/secured";
-  import SnippetInput from "$lib/components/templates/SnippetInput.svelte";
-  import SnippetSelect from "$lib/components/templates/SnippetSelect.svelte";
+  } from "#lib/config/template-bundles.ts";
+  import { insertAtCaret } from "#lib/components/logic/code-field.ts";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import { isLocalUi } from "#lib/config/session-locality.svelte.ts";
+  import { withoutSecured } from "#lib/config/secured.ts";
+  import SnippetInput from "#lib/components/templates/SnippetInput.svelte";
+  import SnippetSelect from "#lib/components/templates/SnippetSelect.svelte";
   import {
     getTemplateBundles,
     isTemplateBundlesWritable,
     templateBundleSaveFailed,
-  } from "$lib/stores/template-bundles.svelte";
-  import { getLogicDocument } from "$lib/stores/logics.svelte";
-  import { BUILTIN_TEMPLATES } from "$logic/templates";
-  import type { LogicTemplate } from "$logic/types";
+  } from "#lib/stores/template-bundles.svelte.ts";
+  import { getLogicDocument } from "#lib/stores/logics.svelte.ts";
+  import { BUILTIN_TEMPLATES } from "#logic/templates.ts";
+  import type { LogicTemplate } from "#logic/types.ts";
   import type {
     TemplateBundle,
     TemplateItem,
     TemplateParameter,
-  } from "$lib/types/templates";
+  } from "#lib/types/templates.ts";
 
   let {
     bundle,

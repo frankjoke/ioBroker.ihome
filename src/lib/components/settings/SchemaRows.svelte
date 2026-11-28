@@ -1,14 +1,14 @@
 <script lang="ts">
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import type { SettingsField } from "$adapter/settings-schema";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import type { SettingsField } from "#adapter/settings-schema.ts";
   import {
     itemDefaults,
     objectProblem,
     rowSummary,
     structuredValue,
     type ArrayHooks,
-  } from "$lib/config/schema-values";
+  } from "#lib/config/schema-values.ts";
   import SchemaFields from "./SchemaFields.svelte";
 
   let {

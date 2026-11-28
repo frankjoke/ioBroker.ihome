@@ -1,19 +1,19 @@
 <script lang="ts">
-  import { BREAKPOINTS } from "$lib/config/size-ops";
+  import { BREAKPOINTS } from "#lib/config/size-ops.ts";
   import {
     FONTS,
     UI_DEFAULTS,
     UI_LIMITS,
     effectiveUi,
     scaledTile,
-  } from "$lib/config/ui-settings";
+  } from "#lib/config/ui-settings.ts";
   import {
     getSettings,
     settingsSaveFailed,
     updateSettings,
-  } from "$lib/stores/settings.svelte";
-  import Icon from "$lib/components/common/Icon.svelte";
-  import ThemeToggle from "$lib/ThemeToggle.svelte";
+  } from "#lib/stores/settings.svelte.ts";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import ThemeToggle from "#lib/ThemeToggle.svelte";
 
   const ui = $derived(effectiveUi(getSettings()));
   const hidePencil = $derived(getSettings().hidePencil === true);

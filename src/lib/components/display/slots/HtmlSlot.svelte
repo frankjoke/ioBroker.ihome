@@ -1,14 +1,14 @@
 <script lang="ts">
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { stateIdFor } from "$lib/config/variables";
-  import { getVariables } from "$lib/stores/variables.svelte";
-  import { renderHtmlDocument } from "$lib/config/html-template";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { stateIdFor } from "#lib/config/variables.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import { renderHtmlDocument } from "#lib/config/html-template.ts";
   import {
     placeholderValue,
     subscribePlaceholders,
-  } from "$lib/slot-placeholders";
-  import { installHtmlBridge } from "$lib/html-bridge";
-  import type { Slot } from "$lib/types/display";
+  } from "#lib/slot-placeholders.ts";
+  import { installHtmlBridge } from "#lib/html-bridge.ts";
+  import type { Slot } from "#lib/types/display.ts";
 
   /**
    * An HTML slot is a local document, not a URL: the markup is stored in the

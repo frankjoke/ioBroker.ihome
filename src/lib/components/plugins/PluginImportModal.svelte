@@ -5,16 +5,19 @@
     applyCollection,
     loadPlugins,
     savePlugin,
-  } from "$lib/stores/plugins.svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
+  } from "#lib/stores/plugins.svelte.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import CollectionConflicts from "./CollectionConflicts.svelte";
-  import type { CollectionConflict } from "$adapter/plugin-collection-types";
-  import { writePluginFiles } from "$lib/config/plugin-storage";
-  import { importCollectionVariables } from "$lib/config/collection-variables";
-  import { reloadLogics } from "$lib/stores/logics.svelte";
-  import { parsePluginFile, type ImportedPlugin } from "$adapter/plugin-file";
-  import { NUT_EXAMPLE } from "$lib/config/plugin-examples";
+  import type { CollectionConflict } from "#adapter/plugin-collection-types.ts";
+  import { writePluginFiles } from "#lib/config/plugin-storage.ts";
+  import { importCollectionVariables } from "#lib/config/collection-variables.ts";
+  import { reloadLogics } from "#lib/stores/logics.svelte.ts";
+  import {
+    parsePluginFile,
+    type ImportedPlugin,
+  } from "#adapter/plugin-file.ts";
+  import { NUT_EXAMPLE } from "#lib/config/plugin-examples.ts";
 
   let {
     onClose,

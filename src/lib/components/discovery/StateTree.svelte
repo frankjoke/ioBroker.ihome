@@ -1,15 +1,15 @@
 <script lang="ts">
-  import { nodeKey, type StateNode } from "$lib/config/state-tree";
+  import { nodeKey, type StateNode } from "#lib/config/state-tree.ts";
   import {
     getPickerValue,
     isPickerFetched,
-  } from "$lib/picker-values.svelte.js";
-  import { formatAge, formatValue } from "$lib/config/format";
-  import { pickerExpanded } from "$lib/picker-state.svelte.js";
-  import { enumsOfState, enumLabel } from "$lib/config/rooms";
-  import { aliasBaseIds } from "$lib/config/template-suggest";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import type { SourceOverride } from "$lib/types/overrides";
+  } from "#lib/picker-values.svelte.js";
+  import { formatAge, formatValue } from "#lib/config/format.ts";
+  import { pickerExpanded } from "#lib/picker-state.svelte.js";
+  import { enumsOfState, enumLabel } from "#lib/config/rooms.ts";
+  import { aliasBaseIds } from "#lib/config/template-suggest.ts";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import type { SourceOverride } from "#lib/types/overrides.ts";
 
   let {
     nodes,

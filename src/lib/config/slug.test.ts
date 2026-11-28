@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { slugify, uniqueSlug } from "$lib/config/slug";
+import { slugify, uniqueSlug } from "#lib/config/slug.ts";
 
 it("slugifies a page title into a readable id", () => {
   expect(slugify("Wohnzimmer")).toBe("wohnzimmer");

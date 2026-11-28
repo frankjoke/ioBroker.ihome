@@ -1,8 +1,8 @@
-import { localizeName } from "$lib/config/format";
-import { stateIdFor, type GlobalVariable } from "$lib/config/variables";
-import { stateRowIcon } from "$lib/config/icon-ops";
-import { enumsOfState } from "$lib/config/rooms";
-import type { SourceOverride } from "$lib/types/overrides";
+import { localizeName } from "#lib/config/format.ts";
+import { stateIdFor, type GlobalVariable } from "#lib/config/variables.ts";
+import { stateRowIcon } from "#lib/config/icon-ops.ts";
+import { enumsOfState } from "#lib/config/rooms.ts";
+import type { SourceOverride } from "#lib/types/overrides.ts";
 
 /** One row of the state list. */
 export interface StateEntry {

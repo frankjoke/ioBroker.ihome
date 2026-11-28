@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
-import { csvText } from "$lib/config/history-resample";
-import { jsonText, parseHistoryText } from "$lib/config/history-file";
+import { csvText } from "#lib/config/history-resample.ts";
+import { jsonText, parseHistoryText } from "#lib/config/history-file.ts";
 
 it("round-trips CSV values of every basic type", () => {
   const rows = [

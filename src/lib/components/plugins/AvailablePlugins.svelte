@@ -1,27 +1,30 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import Icon from "$lib/components/common/Icon.svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import CollectionConflicts from "./CollectionConflicts.svelte";
-  import { parsePluginFile, type ImportedPlugin } from "$adapter/plugin-file";
-  import { BUILTIN_PLUGINS } from "$adapter/plugin-ops";
-  import { writePluginFiles } from "$lib/config/plugin-storage";
-  import { importCollectionVariables } from "$lib/config/collection-variables";
-  import { reloadLogics } from "$lib/stores/logics.svelte";
-  import type { PluginCollection } from "$adapter/plugin-collection-types";
+  import {
+    parsePluginFile,
+    type ImportedPlugin,
+  } from "#adapter/plugin-file.ts";
+  import { BUILTIN_PLUGINS } from "#adapter/plugin-ops.ts";
+  import { writePluginFiles } from "#lib/config/plugin-storage.ts";
+  import { importCollectionVariables } from "#lib/config/collection-variables.ts";
+  import { reloadLogics } from "#lib/stores/logics.svelte.ts";
+  import type { PluginCollection } from "#adapter/plugin-collection-types.ts";
   import {
     parsePluginCatalog,
     type PluginCatalogEntry,
-  } from "$lib/config/plugin-catalog";
+  } from "#lib/config/plugin-catalog.ts";
   import {
     getPlugins,
     installPlugin,
     applyCollection,
     loadPlugins,
     savePlugin,
-  } from "$lib/stores/plugins.svelte";
-  import type { CollectionConflict } from "$adapter/plugin-collection-types";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+  } from "#lib/stores/plugins.svelte.ts";
+  import type { CollectionConflict } from "#adapter/plugin-collection-types.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 
   let { baseUrl }: { baseUrl: string } = $props();
   const catalogBase = $derived(String(baseUrl).replace(/\/+$/, ""));

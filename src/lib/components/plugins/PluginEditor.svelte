@@ -1,34 +1,34 @@
 <script lang="ts">
-  import HelpSection from "$lib/components/templates/HelpSection.svelte";
-  import OptionTabs from "$lib/components/common/OptionTabs.svelte";
-  import SchemaSettingsEditor from "$lib/components/settings/SchemaSettingsEditor.svelte";
+  import HelpSection from "#lib/components/templates/HelpSection.svelte";
+  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
+  import SchemaSettingsEditor from "#lib/components/settings/SchemaSettingsEditor.svelte";
   import {
     getPluginsVersion,
     reloadPlugin,
     savePlugin,
-  } from "$lib/stores/plugins.svelte";
+  } from "#lib/stores/plugins.svelte.ts";
   import {
     ensurePluginContributions,
     getPluginContributions,
     pluginContributionsProblem,
-  } from "$lib/stores/plugin-contributions.svelte";
+  } from "#lib/stores/plugin-contributions.svelte.ts";
   import {
     pluginEditorTabs,
     pluginShowsTimeout,
-  } from "$lib/config/plugin-editor";
-  import { savePluginManifest } from "$lib/config/plugin-storage";
-  import { isLocalUi } from "$lib/config/session-locality.svelte";
-  import { objectProblem } from "$lib/config/schema-values";
+  } from "#lib/config/plugin-editor.ts";
+  import { savePluginManifest } from "#lib/config/plugin-storage.ts";
+  import { isLocalUi } from "#lib/config/session-locality.svelte.ts";
+  import { objectProblem } from "#lib/config/schema-values.ts";
   import {
     META_ADAPTER,
     readMetaText,
     verifiedWrite,
-  } from "$lib/config/meta-files";
-  import type { PluginPatch, PluginView } from "$adapter/plugin-admin";
+  } from "#lib/config/meta-files.ts";
+  import type { PluginPatch, PluginView } from "#adapter/plugin-admin.ts";
   import {
     pluginContributionsOf,
     type PluginContributions,
-  } from "$adapter/plugin-ops";
+  } from "#adapter/plugin-ops.ts";
 
   let {
     plugin,

@@ -1,9 +1,9 @@
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { registerProgramStateId } from "$lib/stores/program-states.svelte";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
 import {
   connectionStatus,
   type ConnectionStatus,
-} from "$lib/connection-status";
+} from "#lib/connection-status.ts";
 
 /** `system.adapter.<namespace>.alive` — the instance's heartbeat. */
 export function aliveId(): string {

@@ -15,7 +15,7 @@ import { setContext, getContext } from "svelte";
 import { createDeferredPromise } from "./utils";
 import { setIconBrokerBase } from "./utils/icon-url";
 
-// import { toasts } from "$lib/ToastsClass.svelte.js";
+// import { toasts } from "#lib/ToastsClass.svelte.js";
 // import { setContext } from 'svelte';
 
 /** The client the live socket was created with (`io2` or `ws`), so a switch

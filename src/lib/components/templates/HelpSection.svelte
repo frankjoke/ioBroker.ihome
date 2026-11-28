@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { renderHelp } from "$lib/markdown";
+  import { renderHelp } from "#lib/markdown.ts";
 
   let {
     help,

@@ -1,32 +1,35 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { getLogicDocument, commitLogics } from "$lib/stores/logics.svelte";
-  import { nextAfterRemoval } from "$lib/utils/list-selection";
-  import { isLocalUi } from "$lib/config/session-locality.svelte";
-  import { withoutSecured } from "$lib/config/secured";
+  import { getLogicDocument, commitLogics } from "#lib/stores/logics.svelte.ts";
+  import { nextAfterRemoval } from "#lib/utils/list-selection.ts";
+  import { isLocalUi } from "#lib/config/session-locality.svelte.ts";
+  import { withoutSecured } from "#lib/config/secured.ts";
   import {
     BUILTIN_DEVICE_TEMPLATES,
     evaluateDeviceTemplate,
-  } from "$lib/config/device-templates";
+  } from "#lib/config/device-templates.ts";
   import {
     templateStateSpecs,
     validateDeviceTemplate,
-  } from "$logic/device-templates";
-  import { validateLogicDocument } from "$logic/validate";
+  } from "#logic/device-templates.ts";
+  import { validateLogicDocument } from "#logic/validate.ts";
   import {
     planDeviceTemplate,
     createTemplateStates,
     isGeneratedForBase,
-  } from "$lib/device-template-apply";
-  import { requestLogicConfig } from "$lib/pages.js";
-  import { parseDuration } from "$logic/duration";
-  import { stateIdFor, validStateId } from "$lib/config/variables";
-  import { getVariables } from "$lib/stores/variables.svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+  } from "#lib/device-template-apply.ts";
+  import { requestLogicConfig } from "#lib/pages.js";
+  import { parseDuration } from "#logic/duration.ts";
+  import { stateIdFor, validStateId } from "#lib/config/variables.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import StateRefField from "../logic/StateRefField.svelte";
-  import SnippetSelect from "$lib/components/templates/SnippetSelect.svelte";
-  import { insertAtCaret, insertRange } from "$lib/components/logic/code-field";
-  import type { DeviceTemplate, DeviceTemplateShape } from "$logic/types";
+  import SnippetSelect from "#lib/components/templates/SnippetSelect.svelte";
+  import {
+    insertAtCaret,
+    insertRange,
+  } from "#lib/components/logic/code-field.ts";
+  import type { DeviceTemplate, DeviceTemplateShape } from "#logic/types.ts";
 
   let {
     open,

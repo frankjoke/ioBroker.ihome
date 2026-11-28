@@ -1,6 +1,6 @@
-import { widgetFor } from "$lib/config/features";
-import { PAGE_REGISTRY_VERSION } from "$lib/config/pages-ops";
-import { slotFromControl, slotKindForWidget } from "$lib/config/slot-create";
+import { widgetFor } from "#lib/config/features.ts";
+import { PAGE_REGISTRY_VERSION } from "#lib/config/pages-ops.ts";
+import { slotFromControl, slotKindForWidget } from "#lib/config/slot-create.ts";
 import {
   resolveControl,
   resolveTemplate,
@@ -8,9 +8,9 @@ import {
   pickable,
   pickControl,
   tileTitle,
-} from "$lib/config/template-ops";
-import { stateIdFor, type GlobalVariable } from "$lib/config/variables";
-import type { Control, Device } from "$lib/types/device";
+} from "#lib/config/template-ops.ts";
+import { stateIdFor, type GlobalVariable } from "#lib/config/variables.ts";
+import type { Control, Device } from "#lib/types/device.ts";
 import type {
   PageRegistry,
   Placement,
@@ -19,7 +19,7 @@ import type {
   SlotSource,
   TileConfig,
   Template,
-} from "$lib/types/display";
+} from "#lib/types/display.ts";
 
 /** What the migration did, for the one-time report. */
 export interface MigrationReport {

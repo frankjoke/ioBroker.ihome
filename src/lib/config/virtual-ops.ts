@@ -1,4 +1,4 @@
-import type { VirtualSpec } from "$lib/types/device";
+import type { VirtualSpec } from "#lib/types/device.ts";
 
 export interface PoolEntry {
   stateId: string;

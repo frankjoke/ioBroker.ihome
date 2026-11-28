@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { debounce } from "$lib/utils/debounce";
+import { debounce } from "#lib/utils/debounce.ts";
 
 describe("debounce", () => {
   it("coalesces rapid calls into one, on the trailing edge", () => {

@@ -4,9 +4,9 @@ import {
   sourceChipKey,
   sourceKey,
   type SourceLook,
-} from "$lib/config/slot-source";
-import type { EnrichedDevice } from "$lib/types/device";
-import type { SourceOverride } from "$lib/types/overrides";
+} from "#lib/config/slot-source.ts";
+import type { EnrichedDevice } from "#lib/types/device.ts";
+import type { SourceOverride } from "#lib/types/overrides.ts";
 
 const look = (
   _devices: EnrichedDevice[],

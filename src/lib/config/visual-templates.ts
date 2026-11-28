@@ -1,7 +1,7 @@
-import { DEVICE_TYPES } from "$lib/config/features";
-import { SIZE_MAX_H, SIZE_MAX_W } from "$lib/config/size-ops";
-import type { DeviceType } from "$lib/types/device";
-import type { ActiveOp, Template } from "$lib/types/display";
+import { DEVICE_TYPES } from "#lib/config/features.ts";
+import { SIZE_MAX_H, SIZE_MAX_W } from "#lib/config/size-ops.ts";
+import type { DeviceType } from "#lib/types/device.ts";
+import type { ActiveOp, Template } from "#lib/types/display.ts";
 
 const ACTIVE_OPS: ActiveOp[] = ["truthy", "gt", "gte", "lt", "lte", "eq", "ne"];
 

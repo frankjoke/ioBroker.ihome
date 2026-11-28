@@ -1,13 +1,17 @@
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { ensureStateObject, readStateObject } from "$lib/state-create";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { ensureStateObject, readStateObject } from "#lib/state-create.ts";
 import {
   buildDeviceLogic,
   templateStateSpecs,
   validateDeviceTemplate,
-} from "$logic/device-templates";
-import { validateLogicDocument } from "$logic/validate";
-import type { StateSpec } from "$logic/state-common";
-import type { DeviceTemplateShape, LogicDef, MachineLogic } from "$logic/types";
+} from "#logic/device-templates.ts";
+import { validateLogicDocument } from "#logic/validate.ts";
+import type { StateSpec } from "#logic/state-common.ts";
+import type {
+  DeviceTemplateShape,
+  LogicDef,
+  MachineLogic,
+} from "#logic/types.ts";
 
 export interface DeviceTemplatePlan {
   specs: StateSpec[];

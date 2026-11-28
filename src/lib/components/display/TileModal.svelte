@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { tileTitle } from "$lib/config/template-ops";
+  import { tileTitle } from "#lib/config/template-ops.ts";
   import ModalPanel from "./ModalPanel.svelte";
-  import type { EnrichedDevice, SlotControl } from "$lib/types/device";
-  import type { Background, Slot } from "$lib/types/display";
-  import type { ResolvedBadge, ResolvedStyle } from "$lib/config/rule-ops";
-  import type { ChartSeries } from "$lib/config/tile-parts";
+  import type { EnrichedDevice, SlotControl } from "#lib/types/device.ts";
+  import type { Background, Slot } from "#lib/types/display.ts";
+  import type { ResolvedBadge, ResolvedStyle } from "#lib/config/rule-ops.ts";
+  import type { ChartSeries } from "#lib/config/tile-parts.ts";
 
   let {
     device,

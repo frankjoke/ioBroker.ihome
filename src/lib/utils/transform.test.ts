@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { applyRead, applyWrite } from "$lib/utils/transform";
+import { applyRead, applyWrite } from "#lib/utils/transform.ts";
 
 describe("applyRead", () => {
   it("runs the read step", () => {

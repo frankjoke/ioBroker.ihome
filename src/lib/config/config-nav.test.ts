@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { templateKind } from "$lib/config/config-nav";
+import { templateKind } from "#lib/config/config-nav.ts";
 
 it("maps template deep links to the two groups", () => {
   expect(templateKind("code")).toBe("code");

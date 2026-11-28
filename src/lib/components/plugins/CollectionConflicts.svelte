@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { CollectionConflict } from "$adapter/plugin-collection-types";
+  import type { CollectionConflict } from "#adapter/plugin-collection-types.ts";
 
   let {
     conflicts,

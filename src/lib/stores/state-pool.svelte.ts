@@ -3,14 +3,14 @@
 // actually reference: every override's anchor and every tile source, presented
 // with the override's correction. It is a read-only view over the live broker
 // caches; nothing here subscribes (the page/override stores do that).
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { stateIdFor } from "$lib/config/variables";
-import { applyRead } from "$lib/utils/transform";
-import { getPageRegistry } from "$lib/stores/pages.svelte";
-import { getOverrideRegistry } from "$lib/stores/overrides.svelte";
-import { getVariableLibrary } from "$lib/stores/variables.svelte";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { stateIdFor } from "#lib/config/variables.ts";
+import { applyRead } from "#lib/utils/transform.ts";
+import { getPageRegistry } from "#lib/stores/pages.svelte.ts";
+import { getOverrideRegistry } from "#lib/stores/overrides.svelte.ts";
+import { getVariableLibrary } from "#lib/stores/variables.svelte.ts";
 import { SvelteMap } from "svelte/reactivity";
-import type { PoolEntry } from "$lib/config/virtual-ops";
+import type { PoolEntry } from "#lib/config/virtual-ops.ts";
 
 export function getVirtualPool(): PoolEntry[] {
   const states = (ioBroker.states ?? new SvelteMap()) as Map<string, any>;

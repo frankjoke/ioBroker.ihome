@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { newId } from "$lib/utils/ids";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+  import { newId } from "#lib/utils/ids.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import {
     getVariables,
     upsertVariable,
     deleteVariable,
-  } from "$lib/stores/variables.svelte";
-  import { applyVariable, saveVariables } from "$lib/variables.svelte.js";
+  } from "#lib/stores/variables.svelte.ts";
+  import { applyVariable, saveVariables } from "#lib/variables.svelte.js";
   import {
     buildStateId,
     convertValue,
@@ -21,27 +21,27 @@
     validStateId,
     variableMatches,
     type GlobalVariable,
-  } from "$lib/config/variables";
-  import { formatValue } from "$lib/config/format";
-  import { normalizeStates } from "$lib/config/state-meta";
-  import { collectStates } from "$lib/config/state-tree";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import { deleteTitle } from "$lib/utils/delete-title";
-  import { nextAfterRemoval } from "$lib/utils/list-selection";
-  import Icon from "$lib/components/common/Icon.svelte";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import ContextMenu from "$lib/components/common/ContextMenu.svelte";
-  import RoleSelect from "$lib/components/common/RoleSelect.svelte";
-  import MultiSelect from "$lib/components/common/MultiSelect.svelte";
-  import SourcePicker from "$lib/components/discovery/SourcePicker.svelte";
-  import { copyText } from "$lib/utils/clipboard";
-  import { toast } from "$lib/stores/toasts.svelte";
+  } from "#lib/config/variables.ts";
+  import { formatValue } from "#lib/config/format.ts";
+  import { normalizeStates } from "#lib/config/state-meta.ts";
+  import { collectStates } from "#lib/config/state-tree.ts";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
+  import { nextAfterRemoval } from "#lib/utils/list-selection.ts";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import ContextMenu from "#lib/components/common/ContextMenu.svelte";
+  import RoleSelect from "#lib/components/common/RoleSelect.svelte";
+  import MultiSelect from "#lib/components/common/MultiSelect.svelte";
+  import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
+  import { copyText } from "#lib/utils/clipboard.ts";
+  import { toast } from "#lib/stores/toasts.svelte.ts";
   import {
     enumLabelFromObject,
     roomList,
     roomsOf as roomsOfEnum,
-  } from "$lib/config/rooms";
-  import { patchView, readView } from "$lib/stores/page-view";
+  } from "#lib/config/rooms.ts";
+  import { patchView, readView } from "#lib/stores/page-view.ts";
   import { onMount } from "svelte";
 
   let {

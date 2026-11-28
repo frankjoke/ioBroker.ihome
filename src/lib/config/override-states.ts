@@ -1,5 +1,5 @@
 import { normalizeStates } from "./state-meta";
-import type { SourceOverride } from "$lib/types/overrides";
+import type { SourceOverride } from "#lib/types/overrides.ts";
 
 /**
  * The value labels a state editor starts with: a repair follows the state's

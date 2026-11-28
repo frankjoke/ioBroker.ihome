@@ -1,7 +1,7 @@
-import type { FormulaTemplate, FunctionTemplate } from "$lib/types/device";
-import type { Template } from "$lib/types/display";
-import type { TemplateBundle } from "$lib/types/templates";
-import type { LogicTemplate } from "$logic/types";
+import type { FormulaTemplate, FunctionTemplate } from "#lib/types/device.ts";
+import type { Template } from "#lib/types/display.ts";
+import type { TemplateBundle } from "#lib/types/templates.ts";
+import type { LogicTemplate } from "#logic/types.ts";
 import { logicTemplateProblem } from "./logic-templates";
 import { templateBundleProblem } from "./template-bundles";
 import { visualTemplateProblem } from "./visual-templates";

@@ -1,6 +1,6 @@
-import type { DeviceType } from "$lib/types/device";
-import type { FeatureDef } from "$lib/config/features";
-import type { SourceOverride } from "$lib/types/overrides";
+import type { DeviceType } from "#lib/types/device.ts";
+import type { FeatureDef } from "#lib/config/features.ts";
+import type { SourceOverride } from "#lib/types/overrides.ts";
 
 /** Tile size hint, 1–40 fine modules wide and 1–20 high. Clamped per breakpoint — never a coordinate. */
 export type SizeW =

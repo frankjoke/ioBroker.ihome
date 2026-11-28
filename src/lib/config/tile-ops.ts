@@ -13,13 +13,13 @@ import type {
   SlotTile,
   StateLook,
   TileConfig,
-} from "$lib/types/display";
+} from "#lib/types/display.ts";
 import {
   mapPlacement,
   moveItem,
   type PlacementAnchor,
-} from "$lib/config/layout-ops";
-import { truthy } from "$lib/config/rule-ops";
+} from "#lib/config/layout-ops.ts";
+import { truthy } from "#lib/config/rule-ops.ts";
 
 /**
  * A tile that has slots is already complete; a legacy partial gets an empty

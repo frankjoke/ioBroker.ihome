@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { iconSrc, isImageIcon } from "$lib/utils/icon-url";
-  import { iconHtmlDocument, isHtmlIcon } from "$lib/config/icon-html";
+  import { iconSrc, isImageIcon } from "#lib/utils/icon-url.ts";
+  import { iconHtmlDocument, isHtmlIcon } from "#lib/config/icon-html.ts";
 
   let {
     value,

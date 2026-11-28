@@ -1,8 +1,8 @@
-import { collectTileTemplate } from "$lib/config/tile-template";
-import { visualTemplateProblem } from "$lib/config/visual-templates";
-import type { SourceLook } from "$lib/config/slot-source";
-import type { DeviceType } from "$lib/types/device";
-import type { TemplateRegistry, TileConfig } from "$lib/types/display";
+import { collectTileTemplate } from "#lib/config/tile-template.ts";
+import { visualTemplateProblem } from "#lib/config/visual-templates.ts";
+import type { SourceLook } from "#lib/config/slot-source.ts";
+import type { DeviceType } from "#lib/types/device.ts";
+import type { TemplateRegistry, TileConfig } from "#lib/types/display.ts";
 
 export interface SaveTileTemplateInput {
   id: string;

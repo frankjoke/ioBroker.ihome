@@ -4,8 +4,8 @@
     gradientValue,
     inspectGradient,
     isHexColor,
-  } from "$lib/config/appearance";
-  import type { Background } from "$lib/types/display";
+  } from "#lib/config/appearance.ts";
+  import type { Background } from "#lib/types/display.ts";
 
   let {
     background = undefined,

@@ -8,8 +8,8 @@ import {
   effectiveFunctions,
   rawStateControl,
   unitFor,
-} from "$lib/config/state-meta";
-import type { Control } from "$lib/types/device";
+} from "#lib/config/state-meta.ts";
+import type { Control } from "#lib/types/device.ts";
 
 const control = (patch: Partial<Control> = {}): Control =>
   ({ id: "c", feature: "power", writable: true, ...patch }) as Control;

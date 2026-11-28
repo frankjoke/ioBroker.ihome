@@ -1,6 +1,6 @@
 import { it, expect, vi } from "vitest";
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
   ioBroker: { namespace: "ihome.42" },
   DEFAULT_NAMESPACE: "ihome.0",
 }));
@@ -9,7 +9,7 @@ import {
   deviceListId,
   getUsedStateIds,
   setCanonicalRegistry,
-} from "$lib/stores/devices.svelte";
+} from "#lib/stores/devices.svelte.ts";
 
 /**
  * Every id the *logic* reads has to be in the used set: the subscription and

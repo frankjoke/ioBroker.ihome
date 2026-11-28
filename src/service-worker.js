@@ -4,23 +4,33 @@
 /// <reference lib="esnext" />
 /// <reference lib="webworker" />
 
-import { base, build, files, prerendered, version } from "$service-worker";
+import { self } from "$app/service-worker";
+import { version } from "$app/env";
+import { assets, immutable, prerendered } from "$app/manifest";
+import { asset } from "$app/paths";
 import { cleanupOutdatedCaches, precacheAndRoute } from "workbox-precaching";
 import {
   notificationOptions,
   notificationTarget,
   notificationTitle,
   parsePushMessage,
-} from "$lib/push-ops";
+} from "#lib/push-ops.ts";
 
 // Everything hashed may be precached; the shell (index.html) may not: a
 // precached shell kept serving the previous build after an adapter update,
 // until every tab of this origin had been closed — so every deploy needed a
 // browser dance before it was visible.
-const shell = base + "/";
-const precache_list = [shell, ...build, ...files, ...prerendered]
+const shell = asset("favicon.ico").replace(/[^/]+$/, "");
+const basePath = shell.endsWith("/") ? shell : `${shell}/`;
+const cacheUrl = (path) => `${basePath}${path.replace(/^\/+/, "")}`;
+const precache_list = [
+  shell,
+  ...immutable.map(({ path }) => cacheUrl(path)),
+  ...assets.map(({ path }) => cacheUrl(path)),
+  ...prerendered.map(({ path }) => cacheUrl(path)),
+]
   .filter((url) => url !== shell)
-  .map((s) => ({ url: s, revision: version }));
+  .map((url) => ({ url, revision: version }));
 
 precacheAndRoute(precache_list);
 cleanupOutdatedCaches();
@@ -118,18 +128,26 @@ async function getClientfromEvent(event) {
 self.addEventListener("message", (event) => {
   event.waitUntil(
     (async () => {
-      let { data, source, ports } = event;
+      const { data, ports } = event;
+      const source = /** @type {Client | null} */ (event.source);
       if (data?.type === "MESSAGE") {
-        console.log(`Message from ${source.id}:`, data.payload);
+        console.log(`Message from ${source?.id ?? "unknown"}:`, data.payload);
         // Test: send back massage with added text
         const client = await getClientfromEvent(event);
-        if (!client) return console.error(`could not get client ${source.id}`);
+        if (!client)
+          return console.error(
+            `could not get client ${source?.id ?? "unknown"}`,
+          );
         client.postMessage({
           type: "MESSAGE",
           payload: "received and replied by ServiceWorker:" + data.payload,
         });
       } else {
-        console.log(`unknown data from ${source.id}:`, data, ports);
+        console.log(
+          `unknown data from ${source?.id ?? "unknown"}:`,
+          data,
+          ports,
+        );
       }
     })(),
   );

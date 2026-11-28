@@ -6,7 +6,7 @@ import {
   resolveConnection,
   resolveTransport,
   shouldJumpToCloud,
-} from "$lib/transport";
+} from "#lib/transport.ts";
 
 // The real file the web adapter serves (verified 2026-10-23).
 const LOCAL_INFO =

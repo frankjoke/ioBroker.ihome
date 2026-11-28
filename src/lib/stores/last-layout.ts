@@ -1,4 +1,7 @@
-import { parseLayoutRef, type LayoutSelection } from "$lib/config/layout-ops";
+import {
+  parseLayoutRef,
+  type LayoutSelection,
+} from "#lib/config/layout-ops.ts";
 
 /** The last page/section/tile the layout editor had open, kept per browser so
  *  entering the editor can resume there after a reload. */

@@ -1,10 +1,10 @@
-import { configId } from "$lib/config/config-id";
+import { configId } from "#lib/config/config-id.ts";
 import {
   constantValues,
   type GlobalVariable,
   type InternalValue,
   type VariableLibrary,
-} from "$lib/config/variables";
+} from "#lib/config/variables.ts";
 
 export const variableListId = (instance: string) =>
   configId("variableList", instance);

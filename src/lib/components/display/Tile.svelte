@@ -1,20 +1,23 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { writeControl } from "$lib/utils/control-write";
-  import { backgroundCss } from "$lib/config/appearance";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { writeControl } from "#lib/utils/control-write.ts";
+  import { backgroundCss } from "#lib/config/appearance.ts";
   import {
     presetForType,
     primaryControl,
     resolveControl,
     tileActionControl,
-  } from "$lib/config/template-ops";
-  import { evalActive, withRolePair } from "$lib/config/tile-ops";
-  import { defaultPair, effectiveDefault } from "$lib/config/icon-library";
-  import { getIconPool } from "$lib/stores/icon-pool.svelte";
-  import { resolveTile } from "$lib/config/tile-resolve";
-  import { rawStateControl } from "$lib/config/state-meta";
-  import { resolveSlotSource, type SourceLook } from "$lib/config/slot-source";
+  } from "#lib/config/template-ops.ts";
+  import { evalActive, withRolePair } from "#lib/config/tile-ops.ts";
+  import { defaultPair, effectiveDefault } from "#lib/config/icon-library.ts";
+  import { getIconPool } from "#lib/stores/icon-pool.svelte.ts";
+  import { resolveTile } from "#lib/config/tile-resolve.ts";
+  import { rawStateControl } from "#lib/config/state-meta.ts";
+  import {
+    resolveSlotSource,
+    type SourceLook,
+  } from "#lib/config/slot-source.ts";
   import {
     faceDefaultGlyph,
     faceGlyph,
@@ -30,19 +33,19 @@
     tileSourceControls,
     chartLayout,
     type SlotRow,
-  } from "$lib/config/tile-parts";
-  import { getTemplateRegistry } from "$lib/stores/templates.svelte.js";
-  import { getVirtualPool } from "$lib/stores/state-pool.svelte";
-  import { getVariables } from "$lib/stores/variables.svelte";
+  } from "#lib/config/tile-parts.ts";
+  import { getTemplateRegistry } from "#lib/stores/templates.svelte.js";
+  import { getVirtualPool } from "#lib/stores/state-pool.svelte.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
   import {
     getDerived,
     getOverrideRegistry,
-  } from "$lib/stores/overrides.svelte";
+  } from "#lib/stores/overrides.svelte.ts";
   import {
     stateIdFor,
     variableScope,
     type VariableScope,
-  } from "$lib/config/variables";
+  } from "#lib/config/variables.ts";
   import {
     anchorKey,
     BADGE_ANCHORS,
@@ -53,28 +56,33 @@
     truthy,
     type ResolvedBadge,
     type TimeSource,
-  } from "$lib/config/rule-ops";
+  } from "#lib/config/rule-ops.ts";
   import {
     clampSpan,
     tileColumns,
     type Breakpoint,
-  } from "$lib/config/size-ops";
-  import { requestLayoutConfig, wantsTileConfig } from "$lib/pages.js";
-  import { openSheetGated, sheet } from "$lib/stores/sheet.svelte.js";
+  } from "#lib/config/size-ops.ts";
+  import { requestLayoutConfig, wantsTileConfig } from "#lib/pages.js";
+  import { openSheetGated, sheet } from "#lib/stores/sheet.svelte.js";
   import EditingOutline from "./EditingOutline.svelte";
-  import { tileNeedsPin } from "$lib/config/pin.svelte";
+  import { tileNeedsPin } from "#lib/config/pin.svelte.ts";
   import SlotRenderer from "./SlotRenderer.svelte";
   import TileChart from "./TileChart.svelte";
   import BadgeRow from "./BadgeRow.svelte";
   import TileModal from "./TileModal.svelte";
-  import PinModal from "$lib/components/common/PinModal.svelte";
+  import PinModal from "#lib/components/common/PinModal.svelte";
   import type {
     EnrichedControl,
     EnrichedDevice,
     SlotControl,
-  } from "$lib/types/device";
-  import type { Rule, Slot, TileConfig, Placement } from "$lib/types/display";
-  import type { PlacementAnchor } from "$lib/config/layout-ops";
+  } from "#lib/types/device.ts";
+  import type {
+    Rule,
+    Slot,
+    TileConfig,
+    Placement,
+  } from "#lib/types/display.ts";
+  import type { PlacementAnchor } from "#lib/config/layout-ops.ts";
 
   let {
     placement,

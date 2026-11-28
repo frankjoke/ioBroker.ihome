@@ -1,19 +1,19 @@
 <script lang="ts">
-  import PageView from "$lib/components/display/PageView.svelte";
-  import LayoutSheet from "$lib/components/layout/LayoutSheet.svelte";
-  import DisplayLayoutMenu from "$lib/components/display/DisplayLayoutMenu.svelte";
+  import PageView from "#lib/components/display/PageView.svelte";
+  import LayoutSheet from "#lib/components/layout/LayoutSheet.svelte";
+  import DisplayLayoutMenu from "#lib/components/display/DisplayLayoutMenu.svelte";
   import { onMount } from "svelte";
   import {
     commitLayout,
     getPageRegistry,
     getPagesLoadKind,
     setLastPage,
-  } from "$lib/stores/pages.svelte.js";
-  import { pagePlaceholder } from "$lib/config/pages-ops";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { sheet } from "$lib/stores/sheet.svelte.js";
+  } from "#lib/stores/pages.svelte.js";
+  import { pagePlaceholder } from "#lib/config/pages-ops.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { sheet } from "#lib/stores/sheet.svelte.js";
   import { goto } from "$app/navigation";
-  import { placementUnder, sectionTitleUnder } from "$lib/config/tile-hit";
+  import { placementUnder, sectionTitleUnder } from "#lib/config/tile-hit.ts";
   import {
     dropTargetFrom,
     handleHit,
@@ -23,14 +23,14 @@
     type DragTile,
     type DropPlan,
     type DropTarget,
-  } from "$lib/config/drag-drop";
+  } from "#lib/config/drag-drop.ts";
   import {
     type LayoutSelection,
     type PlacementAnchor,
-  } from "$lib/config/layout-ops";
-  import { createLongPress } from "$lib/utils/long-press";
-  import { toast } from "$lib/stores/toasts.svelte";
-  import type { Page, PageRegistry } from "$lib/types/display";
+  } from "#lib/config/layout-ops.ts";
+  import { createLongPress } from "#lib/utils/long-press.ts";
+  import { toast } from "#lib/stores/toasts.svelte.ts";
+  import type { Page, PageRegistry } from "#lib/types/display.ts";
 
   /** The display as one page shows it — at "/" (the page the wall left behind)
    *  and at "/p/<id>" alike, so the editor is a mode of both and not just of
@@ -41,7 +41,7 @@
   // moment after the socket, so a page-less first paint is not yet a verdict),
   // a read that came back empty-handed, or really no pages.
   const placeholder = $derived(
-    pagePlaceholder(ioBroker.connected, getPagesLoadKind()),
+    pagePlaceholder(!!ioBroker.connected, getPagesLoadKind()),
   );
 
   /** The tile or section the last click in the display landed on (A48). */

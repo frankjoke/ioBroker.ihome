@@ -1,13 +1,13 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import PinModal from "$lib/components/common/PinModal.svelte";
+  import PinModal from "#lib/components/common/PinModal.svelte";
   import {
     configNeedsPin,
     effectivePin,
     isUnlocked,
     unlock,
-  } from "$lib/config/pin.svelte";
-  import { getSettings } from "$lib/stores/settings.svelte";
+  } from "#lib/config/pin.svelte.ts";
+  import { getSettings } from "#lib/stores/settings.svelte.ts";
 
   let {
     children,

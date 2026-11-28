@@ -7,7 +7,7 @@ import {
   missingPin,
   parseSettings,
   settingsDocument,
-} from "$lib/config/settings-ops";
+} from "#lib/config/settings-ops.ts";
 
 it("parseSettings accepts only a readable object", () => {
   expect(parseSettings({ pin: "1234" })).toEqual({ pin: "1234" });

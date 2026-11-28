@@ -1,21 +1,21 @@
-import { expressionSyntaxProblem } from "$lib/config/code-syntax";
-import { evaluateDeviceTemplate } from "$lib/config/device-templates";
-import { logicTemplateProblem } from "$lib/config/logic-templates";
-import { visualTemplateProblem } from "$lib/config/visual-templates";
-import { validateDeviceTemplate } from "$logic/device-templates";
+import { expressionSyntaxProblem } from "#lib/config/code-syntax.ts";
+import { evaluateDeviceTemplate } from "#lib/config/device-templates.ts";
+import { logicTemplateProblem } from "#lib/config/logic-templates.ts";
+import { visualTemplateProblem } from "#lib/config/visual-templates.ts";
+import { validateDeviceTemplate } from "#logic/device-templates.ts";
 import type {
   DeviceItem,
   DeviceParam,
   DeviceTemplateShape,
   LogicTemplate,
   TemplateParam,
-} from "$logic/types";
+} from "#logic/types.ts";
 import type {
   TemplateBundle,
   TemplateBundleLibrary,
   TemplateItem,
   TemplateLogicPart,
-} from "$lib/types/templates";
+} from "#lib/types/templates.ts";
 
 const PARAM_TYPES = new Set([
   "string",

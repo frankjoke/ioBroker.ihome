@@ -1,15 +1,15 @@
 <script lang="ts">
-  import { newId } from "$lib/utils/ids";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import Icon from "$lib/components/common/Icon.svelte";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import { deleteTitle } from "$lib/utils/delete-title";
-  import { nextAfterRemoval } from "$lib/utils/list-selection";
-  import { isLocalUi } from "$lib/config/session-locality.svelte";
-  import { withoutSecured } from "$lib/config/secured";
-  import { PRESETS } from "$lib/config/presets";
-  import { BUILTIN_BUNDLES } from "$lib/config/builtin-bundles";
-  import { BUILTIN_DEVICE_TEMPLATES } from "$lib/config/device-templates";
+  import { newId } from "#lib/utils/ids.ts";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
+  import { nextAfterRemoval } from "#lib/utils/list-selection.ts";
+  import { isLocalUi } from "#lib/config/session-locality.svelte.ts";
+  import { withoutSecured } from "#lib/config/secured.ts";
+  import { PRESETS } from "#lib/config/presets.ts";
+  import { BUILTIN_BUNDLES } from "#lib/config/builtin-bundles.ts";
+  import { BUILTIN_DEVICE_TEMPLATES } from "#lib/config/device-templates.ts";
   import {
     bundleParts,
     filterTemplateEntries,
@@ -17,34 +17,34 @@
     templateEntries,
     type TemplateEntry,
     type TemplateSource,
-  } from "$lib/config/template-entries";
+  } from "#lib/config/template-entries.ts";
   import {
     ensurePluginContributions,
     getPluginContribution,
     getPluginContributions,
     pluginContributionsProblem,
-  } from "$lib/stores/plugin-contributions.svelte";
-  import { getPluginsVersion } from "$lib/stores/plugins.svelte";
+  } from "#lib/stores/plugin-contributions.svelte.ts";
+  import { getPluginsVersion } from "#lib/stores/plugins.svelte.ts";
   import {
     commitTemplates,
     getTemplateRegistry,
     isTemplatesWritable,
-  } from "$lib/stores/templates.svelte.js";
+  } from "#lib/stores/templates.svelte.js";
   import {
     commitLogics,
     getLogicDocument,
     isLogicsWritable,
     logicBlocked,
-  } from "$lib/stores/logics.svelte";
+  } from "#lib/stores/logics.svelte.ts";
   import {
     deleteTemplateBundle,
     getTemplateBundles,
     isTemplateBundlesWritable,
     templateBundleSaveFailed,
     upsertTemplateBundle,
-  } from "$lib/stores/template-bundles.svelte";
-  import { saveTemplateBundles } from "$lib/template-bundles.svelte.js";
-  import { BUILTIN_TEMPLATES } from "$logic/templates";
+  } from "#lib/stores/template-bundles.svelte.ts";
+  import { saveTemplateBundles } from "#lib/template-bundles.svelte.js";
+  import { BUILTIN_TEMPLATES } from "#logic/templates.ts";
   import VisualTemplates from "./VisualTemplates.svelte";
   import LogicTemplates from "./LogicTemplates.svelte";
   import LogicDeviceTemplates from "./LogicDeviceTemplates.svelte";
@@ -52,10 +52,10 @@
   import BundleApplyModal from "./BundleApplyModal.svelte";
   import LogicApplyModal from "./LogicApplyModal.svelte";
   import HelpSection from "./HelpSection.svelte";
-  import { exportTemplate } from "$lib/template-export";
-  import type { Template } from "$lib/types/display";
-  import type { TemplateBundle } from "$lib/types/templates";
-  import type { LogicTemplate } from "$logic/types";
+  import { exportTemplate } from "#lib/template-export.ts";
+  import type { Template } from "#lib/types/display.ts";
+  import type { TemplateBundle } from "#lib/types/templates.ts";
+  import type { LogicTemplate } from "#logic/types.ts";
 
   let {
     dirty = $bindable(false),

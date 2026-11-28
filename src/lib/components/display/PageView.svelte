@@ -1,18 +1,18 @@
 <script lang="ts">
-  import { backgroundCss } from "$lib/config/appearance";
-  import { resolvePage, type ResolvedTile } from "$lib/config/pages-ops";
-  import { layoutSection, modulesFor } from "$lib/config/section-layout";
-  import { effectiveSpan } from "$lib/config/template-ops";
+  import { backgroundCss } from "#lib/config/appearance.ts";
+  import { resolvePage, type ResolvedTile } from "#lib/config/pages-ops.ts";
+  import { layoutSection, modulesFor } from "#lib/config/section-layout.ts";
+  import { effectiveSpan } from "#lib/config/template-ops.ts";
   import {
     BREAKPOINTS,
     breakpointFor,
     type Breakpoint,
-  } from "$lib/config/size-ops";
-  import { effectiveUi, scaledTile } from "$lib/config/ui-settings";
-  import { getSettings } from "$lib/stores/settings.svelte";
-  import { isLocalUi } from "$lib/config/session-locality.svelte";
+  } from "#lib/config/size-ops.ts";
+  import { effectiveUi, scaledTile } from "#lib/config/ui-settings.ts";
+  import { getSettings } from "#lib/stores/settings.svelte.ts";
+  import { isLocalUi } from "#lib/config/session-locality.svelte.ts";
   import GroupSection from "./GroupSection.svelte";
-  import type { Page } from "$lib/types/display";
+  import type { Page } from "#lib/types/display.ts";
 
   let { page }: { page: Page } = $props();
 

@@ -39,11 +39,11 @@ const h = vi.hoisted(() => {
   };
 });
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({ ioBroker: h.ioBroker }));
-vi.mock("$lib/stores/program-states.svelte", () => ({
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({ ioBroker: h.ioBroker }));
+vi.mock("#lib/stores/program-states.svelte.ts", () => ({
   registerProgramStateId: vi.fn(),
 }));
-vi.mock("$lib/stores/phone.svelte", () => ({
+vi.mock("#lib/stores/phone.svelte.ts", () => ({
   phone: { deviceId: "phone-1", name: "Kitchen" },
 }));
 

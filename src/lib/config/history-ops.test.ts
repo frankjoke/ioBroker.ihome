@@ -13,8 +13,8 @@ import {
   seriesPoints,
   durationLabel,
   granularityLabel,
-} from "$lib/config/history-ops";
-import type { HistorySpec } from "$lib/types/device";
+} from "#lib/config/history-ops.ts";
+import type { HistorySpec } from "#lib/types/device.ts";
 
 const HOUR = 3_600_000;
 const DAY = 86_400_000;

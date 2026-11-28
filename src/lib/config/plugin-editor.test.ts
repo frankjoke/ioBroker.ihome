@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PluginView } from "$adapter/plugin-admin";
+import type { PluginView } from "#adapter/plugin-admin.ts";
 import { pluginEditorTabs, pluginShowsTimeout } from "./plugin-editor";
 
 function view(extra: Partial<PluginView> = {}): PluginView {

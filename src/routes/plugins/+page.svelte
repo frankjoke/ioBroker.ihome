@@ -1,31 +1,31 @@
 <script lang="ts">
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { base } from "$app/paths";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { appBase } from "#lib/config/app-base.ts";
   import { goto } from "$app/navigation";
-  import OptionTabs from "$lib/components/common/OptionTabs.svelte";
-  import PluginList from "$lib/components/plugins/PluginList.svelte";
-  import PluginPagesList from "$lib/components/plugins/PluginPagesList.svelte";
-  import PluginImportModal from "$lib/components/plugins/PluginImportModal.svelte";
-  import CollectionWizard from "$lib/components/plugins/CollectionWizard.svelte";
-  import AvailablePlugins from "$lib/components/plugins/AvailablePlugins.svelte";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import HelpSection from "$lib/components/templates/HelpSection.svelte";
-  import { PLUGIN_GUIDE } from "$lib/config/plugin-guide";
-  import { isLocalUi } from "$lib/config/session-locality.svelte";
-  import { withoutSecured } from "$lib/config/secured";
+  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
+  import PluginList from "#lib/components/plugins/PluginList.svelte";
+  import PluginPagesList from "#lib/components/plugins/PluginPagesList.svelte";
+  import PluginImportModal from "#lib/components/plugins/PluginImportModal.svelte";
+  import CollectionWizard from "#lib/components/plugins/CollectionWizard.svelte";
+  import AvailablePlugins from "#lib/components/plugins/AvailablePlugins.svelte";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import HelpSection from "#lib/components/templates/HelpSection.svelte";
+  import { PLUGIN_GUIDE } from "#lib/config/plugin-guide.ts";
+  import { isLocalUi } from "#lib/config/session-locality.svelte.ts";
+  import { withoutSecured } from "#lib/config/secured.ts";
   import {
     getPlugins,
     loadPlugins,
     pluginsError,
     pluginsLoading,
     savePlugin,
-  } from "$lib/stores/plugins.svelte";
-  import { readMetaText, META_ADAPTER } from "$lib/config/meta-files";
-  import { importCollectionVariables } from "$lib/config/collection-variables";
-  import { reloadLogics } from "$lib/stores/logics.svelte";
-  import type { PluginCollection } from "$adapter/plugin-collection-types";
-  import type { PluginView } from "$adapter/plugin-admin";
-  import { patchView, readView } from "$lib/stores/page-view";
+  } from "#lib/stores/plugins.svelte.ts";
+  import { readMetaText, META_ADAPTER } from "#lib/config/meta-files.ts";
+  import { importCollectionVariables } from "#lib/config/collection-variables.ts";
+  import { reloadLogics } from "#lib/stores/logics.svelte.ts";
+  import type { PluginCollection } from "#adapter/plugin-collection-types.ts";
+  import type { PluginView } from "#adapter/plugin-admin.ts";
+  import { patchView, readView } from "#lib/stores/page-view.ts";
 
   type View = "plugins" | "pages" | "help";
 
@@ -223,7 +223,7 @@
       />
     {/if}
 
-    <AvailablePlugins baseUrl={base} />
+    <AvailablePlugins baseUrl={appBase()} />
   </div>
 
   <div class="tab-panel" hidden={view !== "pages"}>

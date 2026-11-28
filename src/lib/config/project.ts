@@ -1,4 +1,4 @@
-import type { Control, Device } from "$lib/types/device";
+import type { Control, Device } from "#lib/types/device.ts";
 
 /** Keep only the persisted model fields of a control (drop enriched extras). */
 export function projectControl(c: Control): Control {

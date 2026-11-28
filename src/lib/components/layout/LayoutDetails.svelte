@@ -1,33 +1,33 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
-  import { requestStateConfig } from "$lib/pages.js";
+  import { requestStateConfig } from "#lib/pages.js";
   import {
     patchPage,
     patchPlacement,
     patchSection,
     type LayoutSelection,
     type PlacementAnchor,
-  } from "$lib/config/layout-ops";
-  import OptionTabs from "$lib/components/common/OptionTabs.svelte";
-  import { resolveSection } from "$lib/config/pages-ops";
-  import { isLocalUi } from "$lib/config/session-locality.svelte";
+  } from "#lib/config/layout-ops.ts";
+  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
+  import { resolveSection } from "#lib/config/pages-ops.ts";
+  import { isLocalUi } from "#lib/config/session-locality.svelte.ts";
   import {
     ensurePluginContributions,
     getPluginContributions,
-  } from "$lib/stores/plugin-contributions.svelte";
-  import { getPluginsVersion } from "$lib/stores/plugins.svelte";
-  import { withoutSecured } from "$lib/config/secured";
+  } from "#lib/stores/plugin-contributions.svelte.ts";
+  import { getPluginsVersion } from "#lib/stores/plugins.svelte.ts";
+  import { withoutSecured } from "#lib/config/secured.ts";
   import {
     BREAKPOINTS,
     SIZE_MAX_H,
     SIZE_MAX_W,
     breakpointFor,
     type TileSpan,
-  } from "$lib/config/size-ops";
-  import { effectiveUi, scaledTile } from "$lib/config/ui-settings";
-  import { getSettings } from "$lib/stores/settings.svelte";
-  import { effectiveSpan, slotVisible } from "$lib/config/template-ops";
+  } from "#lib/config/size-ops.ts";
+  import { effectiveUi, scaledTile } from "#lib/config/ui-settings.ts";
+  import { getSettings } from "#lib/stores/settings.svelte.ts";
+  import { effectiveSpan, slotVisible } from "#lib/config/template-ops.ts";
   import {
     addRule,
     applyPoolIcon,
@@ -49,65 +49,65 @@
     setSlotDetail,
     setSlotTile,
     slotTileMode,
-  } from "$lib/config/tile-ops";
-  import { setMainSlotSource } from "$lib/config/tile-main";
+  } from "#lib/config/tile-ops.ts";
+  import { setMainSlotSource } from "#lib/config/tile-main.ts";
   import {
     chartLayout,
     tileHeadlineSlot,
     tileSourceControls,
-  } from "$lib/config/tile-parts";
-  import { resolveTile } from "$lib/config/tile-resolve";
+  } from "#lib/config/tile-parts.ts";
+  import { resolveTile } from "#lib/config/tile-resolve.ts";
   import {
     resolveSlotSource,
     sourceKey,
     type SourceLook,
-  } from "$lib/config/slot-source";
-  import { stateIdFor } from "$lib/config/variables";
-  import { getVariables } from "$lib/stores/variables.svelte";
+  } from "#lib/config/slot-source.ts";
+  import { stateIdFor } from "#lib/config/variables.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
   import {
     getDerived,
     getOverrideRegistry,
     createOverrideEnsurer,
-  } from "$lib/stores/overrides.svelte";
-  import { ruleScope } from "$lib/config/rule-ops";
-  import { isValidPin } from "$lib/config/pin.svelte";
-  import { evaluateVirtual } from "$lib/config/virtual-ops";
-  import { getVirtualPool } from "$lib/stores/state-pool.svelte";
-  import { toast } from "$lib/stores/toasts.svelte";
-  import { copyText } from "$lib/utils/clipboard";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import GroupSection from "$lib/components/display/GroupSection.svelte";
-  import Icon from "$lib/components/common/Icon.svelte";
-  import ColorSelect from "$lib/components/common/ColorSelect.svelte";
-  import IconPicker from "$lib/components/common/IconPicker.svelte";
-  import { iconTitle } from "$lib/config/icon-html";
-  import BackgroundEditor from "$lib/components/common/BackgroundEditor.svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import ContextMenu from "$lib/components/common/ContextMenu.svelte";
-  import WhereButton from "$lib/components/layout/WhereButton.svelte";
-  import SourcePicker from "$lib/components/discovery/SourcePicker.svelte";
-  import UrlTemplatePreview from "$lib/components/display/UrlTemplatePreview.svelte";
-  import SaveTemplateModal from "$lib/components/templates/SaveTemplateModal.svelte";
-  import ApplyTemplateModal from "$lib/components/templates/ApplyTemplateModal.svelte";
+  } from "#lib/stores/overrides.svelte.ts";
+  import { ruleScope } from "#lib/config/rule-ops.ts";
+  import { isValidPin } from "#lib/config/pin.svelte.ts";
+  import { evaluateVirtual } from "#lib/config/virtual-ops.ts";
+  import { getVirtualPool } from "#lib/stores/state-pool.svelte.ts";
+  import { toast } from "#lib/stores/toasts.svelte.ts";
+  import { copyText } from "#lib/utils/clipboard.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import GroupSection from "#lib/components/display/GroupSection.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import ColorSelect from "#lib/components/common/ColorSelect.svelte";
+  import IconPicker from "#lib/components/common/IconPicker.svelte";
+  import { iconTitle } from "#lib/config/icon-html.ts";
+  import BackgroundEditor from "#lib/components/common/BackgroundEditor.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import ContextMenu from "#lib/components/common/ContextMenu.svelte";
+  import WhereButton from "#lib/components/layout/WhereButton.svelte";
+  import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
+  import UrlTemplatePreview from "#lib/components/display/UrlTemplatePreview.svelte";
+  import SaveTemplateModal from "#lib/components/templates/SaveTemplateModal.svelte";
+  import ApplyTemplateModal from "#lib/components/templates/ApplyTemplateModal.svelte";
   import {
     inferTemplateType,
     tileSourceCount,
-  } from "$lib/config/tile-template";
-  import { planSaveTileTemplate } from "$lib/config/tile-template-save";
+  } from "#lib/config/tile-template.ts";
+  import { planSaveTileTemplate } from "#lib/config/tile-template-save.ts";
   import {
     autoFillRoles,
     materializeTemplateTileFromFills,
     materializeTemplateTileFromState,
     materializedTileConfig,
     templateBindingRows,
-  } from "$lib/config/slot-create";
-  import { PRESETS } from "$lib/config/presets";
+  } from "#lib/config/slot-create.ts";
+  import { PRESETS } from "#lib/config/presets.ts";
   import {
     commitTemplates,
     getTemplateRegistry,
     isTemplatesWritable,
-  } from "$lib/stores/templates.svelte";
-  import { newId } from "$lib/utils/ids";
+  } from "#lib/stores/templates.svelte.ts";
+  import { newId } from "#lib/utils/ids.ts";
   import type {
     ActiveCondition,
     ActiveOp,
@@ -127,8 +127,8 @@
     Template,
     TileChartConfig,
     TileConfig,
-  } from "$lib/types/display";
-  import type { DeviceType } from "$lib/types/device";
+  } from "#lib/types/display.ts";
+  import type { DeviceType } from "#lib/types/device.ts";
   import type { Snippet } from "svelte";
 
   let {

@@ -1,9 +1,12 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { loadIPluginIndex, type IPluginIndex } from "$lib/iplugin/manifest";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { effectiveTheme, themeStorage } from "$lib/theme.svelte.js";
-  import IPluginHost from "$lib/components/iplugins/IPluginHost.svelte";
+  import {
+    loadIPluginIndex,
+    type IPluginIndex,
+  } from "#lib/iplugin/manifest.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { effectiveTheme, themeStorage } from "#lib/theme.svelte.js";
+  import IPluginHost from "#lib/components/iplugins/IPluginHost.svelte";
 
   let index = $state<IPluginIndex | null>(null);
   let error = $state("");

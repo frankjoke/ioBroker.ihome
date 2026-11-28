@@ -1,7 +1,7 @@
-import type { DeviceItem, LogicDef } from "$logic/types";
-import type { FeatureDef } from "$lib/config/features";
-import type { DeviceType } from "$lib/types/device";
-import type { Background, Size, Slot } from "$lib/types/display";
+import type { DeviceItem, LogicDef } from "#logic/types.ts";
+import type { FeatureDef } from "#lib/config/features.ts";
+import type { DeviceType } from "#lib/types/device.ts";
+import type { Background, Size, Slot } from "#lib/types/display.ts";
 
 export interface TemplateParameter {
   name: string;

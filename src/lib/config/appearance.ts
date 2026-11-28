@@ -1,4 +1,4 @@
-import type { Background } from "$lib/types/display";
+import type { Background } from "#lib/types/display.ts";
 
 /**
  * A background as the CSS a page or a section needs — one mapping, so a

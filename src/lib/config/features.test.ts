@@ -10,7 +10,7 @@ import {
   featureDef,
   featureForType,
   levelRange,
-} from "$lib/config/features";
+} from "#lib/config/features.ts";
 
 it("takes the role tail, capitalised, as the label", () => {
   expect(roleLabel({ common: { role: "value.humidity" } })).toBe("Humidity");

@@ -1,4 +1,4 @@
-import type { PluginView } from "$adapter/plugin-admin";
+import type { PluginView } from "#adapter/plugin-admin.ts";
 
 export interface PluginEditorTab {
   id: string;

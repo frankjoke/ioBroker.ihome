@@ -1,4 +1,4 @@
-import type { Control } from "$lib/types/device";
+import type { Control } from "#lib/types/device.ts";
 
 /**
  * Point an existing control at another state. The state-derived fields

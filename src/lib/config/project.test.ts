@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
-import { projectControl, projectDevice } from "$lib/config/project";
-import type { Device } from "$lib/types/device";
+import { projectControl, projectDevice } from "#lib/config/project.ts";
+import type { Device } from "#lib/types/device.ts";
 
 it("strips non-model fields from a control", () => {
   const c: any = {

@@ -4,7 +4,7 @@ import {
   resolveJsonPath,
   migrateTransform,
   migrateRegistry,
-} from "$lib/config/transform-ops";
+} from "#lib/config/transform-ops.ts";
 
 describe("runStep scale", () => {
   it("maps the input range to the output range", () => {

@@ -1,5 +1,5 @@
-import { localizeName, nameText } from "$lib/config/format";
-import type { GlobalVariable } from "$lib/config/variables";
+import { localizeName, nameText } from "#lib/config/format.ts";
+import type { GlobalVariable } from "#lib/config/variables.ts";
 
 export interface StateRef {
   id: string;

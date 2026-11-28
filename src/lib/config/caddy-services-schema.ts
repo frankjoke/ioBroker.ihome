@@ -1,7 +1,7 @@
 // The Caddy services list as a schema: the card renders it with the shared
 // settings editor in managed mode (the plugin actions own persistence).
 
-import type { SettingsField } from "$adapter/settings-schema";
+import type { SettingsField } from "#adapter/settings-schema.ts";
 
 export function servicesSchema(endpoints: string[]): SettingsField[] {
   return [

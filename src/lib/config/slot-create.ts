@@ -1,8 +1,8 @@
-import { localizeName } from "$lib/config/format";
-import { glyphForRole, presetGlyph } from "$lib/config/icon-ops";
-import { templateFeatures } from "$lib/config/template-ops";
-import { widgetFor } from "$lib/config/features";
-import { effectiveCommon, widgetForMeta } from "$lib/config/state-meta";
+import { localizeName } from "#lib/config/format.ts";
+import { glyphForRole, presetGlyph } from "#lib/config/icon-ops.ts";
+import { templateFeatures } from "#lib/config/template-ops.ts";
+import { widgetFor } from "#lib/config/features.ts";
+import { effectiveCommon, widgetForMeta } from "#lib/config/state-meta.ts";
 import {
   aliasBaseIds,
   autoFillTemplate,
@@ -12,14 +12,17 @@ import {
   isInfrastructure,
   roleMatchRank,
   type FeatureCandidate,
-} from "$lib/config/template-suggest";
-import { sanitizeLabel, newLocalTaken } from "$lib/config/virtual-ops";
-import { matchingOverride, sourceRuleName } from "$lib/config/source-overrides";
-import { resolveTemplateReference } from "$lib/config/template-reference";
-import type { TemplateReference } from "$lib/config/template-reference";
-import type { GlobalVariable } from "$lib/config/variables";
-import type { Control, Device, Widget } from "$lib/types/device";
-import type { EnsuredOverride, SourceOverride } from "$lib/types/overrides";
+} from "#lib/config/template-suggest.ts";
+import { sanitizeLabel, newLocalTaken } from "#lib/config/virtual-ops.ts";
+import {
+  matchingOverride,
+  sourceRuleName,
+} from "#lib/config/source-overrides.ts";
+import { resolveTemplateReference } from "#lib/config/template-reference.ts";
+import type { TemplateReference } from "#lib/config/template-reference.ts";
+import type { GlobalVariable } from "#lib/config/variables.ts";
+import type { Control, Device, Widget } from "#lib/types/device.ts";
+import type { EnsuredOverride, SourceOverride } from "#lib/types/overrides.ts";
 import type {
   ActiveCondition,
   Background,
@@ -30,7 +33,7 @@ import type {
   TemplateRepair,
   TileConfig,
   TileLook,
-} from "$lib/types/display";
+} from "#lib/types/display.ts";
 
 /** The slot without the template-only capture fields. */
 function slotPresentation(slot: Slot): Slot {

@@ -6,17 +6,17 @@
     OnRow,
     Operator,
     StateDef,
-  } from "$logic/types";
+  } from "#logic/types.ts";
   import CodeField from "./CodeField.svelte";
   import RowActions from "./RowActions.svelte";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import OptionTabs from "$lib/components/common/OptionTabs.svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import { deleteTitle } from "$lib/utils/delete-title";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { getVariables } from "$lib/stores/variables.svelte";
-  import { stateIdFor } from "$lib/config/variables";
-  import { renameStateRefs } from "$lib/config/logic-rename";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import { stateIdFor } from "#lib/config/variables.ts";
+  import { renameStateRefs } from "#lib/config/logic-rename.ts";
 
   let {
     logic,

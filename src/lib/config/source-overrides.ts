@@ -1,31 +1,35 @@
-import { num, parseDoc } from "$lib/config/doc-parse";
-import { customEntryOf } from "$adapter/override-common";
-import { localizeName } from "$lib/config/format";
-import { applyRead } from "$lib/utils/transform";
+import { num, parseDoc } from "#lib/config/doc-parse.ts";
+import { customEntryOf } from "#adapter/override-common.ts";
+import { localizeName } from "#lib/config/format.ts";
+import { applyRead } from "#lib/utils/transform.ts";
 import {
   type GlobalVariable,
   convertValue,
   resolveVariable,
   stateIdFor,
-} from "$lib/config/variables";
+} from "#lib/config/variables.ts";
 import {
   buildScope,
   evaluateVirtual,
   roundValue,
   sanitizeLabel,
   type PoolEntry,
-} from "$lib/config/virtual-ops";
+} from "#lib/config/virtual-ops.ts";
 import {
   aliasBaseIds,
   deviceGroupOfState,
   groupOfState,
-} from "$lib/config/template-suggest";
-import { isOnline, stateIdsInExpression, truthy } from "$lib/config/rule-ops";
-import { newId } from "$lib/utils/ids";
-import type { OverrideRegistry, SourceOverride } from "$lib/types/overrides";
-import type { TemplateReference } from "$lib/config/template-reference";
+} from "#lib/config/template-suggest.ts";
+import {
+  isOnline,
+  stateIdsInExpression,
+  truthy,
+} from "#lib/config/rule-ops.ts";
+import { newId } from "#lib/utils/ids.ts";
+import type { OverrideRegistry, SourceOverride } from "#lib/types/overrides.ts";
+import type { TemplateReference } from "#lib/config/template-reference.ts";
 
-import { overrideListId } from "$adapter/override-common";
+import { overrideListId } from "#adapter/override-common.ts";
 
 export { overrideListId };
 

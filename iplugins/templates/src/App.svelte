@@ -1,24 +1,24 @@
 <script lang="ts">
-  import OptionTabs from "$lib/components/common/OptionTabs.svelte";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import CodeTemplates from "$lib/components/templates/CodeTemplates.svelte";
-  import TemplateBrowser from "$lib/components/templates/TemplateBrowser.svelte";
-  import ImportTemplateModal from "$lib/components/templates/ImportTemplateModal.svelte";
-  import HelpSection from "$lib/components/templates/HelpSection.svelte";
-  import IconPoolManager from "$lib/components/icons/IconPoolManager.svelte";
-  import { templateKind } from "$lib/config/config-nav";
-  import { TEMPLATES_GUIDE } from "$lib/config/page-guides";
+  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import CodeTemplates from "#lib/components/templates/CodeTemplates.svelte";
+  import TemplateBrowser from "#lib/components/templates/TemplateBrowser.svelte";
+  import ImportTemplateModal from "#lib/components/templates/ImportTemplateModal.svelte";
+  import HelpSection from "#lib/components/templates/HelpSection.svelte";
+  import IconPoolManager from "#lib/components/icons/IconPoolManager.svelte";
+  import { templateKind } from "#lib/config/config-nav.ts";
+  import { TEMPLATES_GUIDE } from "#lib/config/page-guides.ts";
   import {
     templateGroup,
     type TemplateFile,
     type TemplateKind,
-  } from "$lib/config/template-file";
-  import { installTemplateFile } from "$lib/template-import";
-  import { patchView, readView } from "$lib/stores/page-view";
-  import PinGate from "$lib/iplugin/PinGate.svelte";
-  import ToastHost from "$lib/components/common/ToastHost.svelte";
-  import type { IPluginContext } from "$lib/iplugin/context";
+  } from "#lib/config/template-file.ts";
+  import { installTemplateFile } from "#lib/template-import.ts";
+  import { patchView, readView } from "#lib/stores/page-view.ts";
+  import PinGate from "#lib/iplugin/PinGate.svelte";
+  import ToastHost from "#lib/components/common/ToastHost.svelte";
+  import type { IPluginContext } from "#lib/iplugin/context.ts";
 
   let { context }: { context: IPluginContext } = $props();
 

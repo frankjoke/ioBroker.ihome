@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { adminTheme, effectiveTheme } from "$lib/theme.svelte.js";
+import { adminTheme, effectiveTheme } from "#lib/theme.svelte.js";
 
 afterEach(() => vi.unstubAllGlobals());
 

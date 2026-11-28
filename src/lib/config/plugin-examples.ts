@@ -1,4 +1,4 @@
-import type { ImportedPlugin } from "$adapter/plugin-file";
+import type { ImportedPlugin } from "#adapter/plugin-file.ts";
 import nutCode from "../../../examples/nut-ups.js?raw";
 
 /** Ready-to-import user plugins shown in the import dialog. */

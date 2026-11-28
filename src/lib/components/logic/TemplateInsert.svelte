@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { BUILTIN_TEMPLATES, instantiateTemplate } from "$logic/templates";
-  import { validateLogicDocument } from "$logic/validate";
-  import type { LogicDef } from "$logic/types";
+  import { BUILTIN_TEMPLATES, instantiateTemplate } from "#logic/templates.ts";
+  import { validateLogicDocument } from "#logic/validate.ts";
+  import type { LogicDef } from "#logic/types.ts";
   import StateRefField from "./StateRefField.svelte";
 
   let {

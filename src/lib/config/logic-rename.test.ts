@@ -1,10 +1,10 @@
 import { it, expect } from "vitest";
-import type { LogicDef } from "$logic/types";
+import type { LogicDef } from "#logic/types.ts";
 import {
   renameLogicRefs,
   renameMemoryRefs,
   renameStateRefs,
-} from "$lib/config/logic-rename";
+} from "#lib/config/logic-rename.ts";
 
 it("rewrites bare memory refs, not states or the output name", () => {
   const logic = {

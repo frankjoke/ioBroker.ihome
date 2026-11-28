@@ -1,4 +1,4 @@
-import type { HistorySpec } from "$lib/types/device";
+import type { HistorySpec } from "#lib/types/device.ts";
 
 /** A single reduced history sample — timestamp + value only. */
 export interface HistoryPoint {

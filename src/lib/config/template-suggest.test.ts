@@ -7,7 +7,7 @@ import {
 } from "./template-suggest";
 import { PRESETS } from "./template-ops";
 import type { FeatureDef } from "./features";
-import type { Template } from "$lib/types/display";
+import type { Template } from "#lib/types/display.ts";
 
 function state(role: string, type: string) {
   return { type: "state", common: { role, type } };

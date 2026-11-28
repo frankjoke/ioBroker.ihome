@@ -8,7 +8,7 @@ const h = vi.hoisted(() => ({
   registered: [] as string[],
 }));
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
   ioBroker: {
     namespace: "ihome.42",
     connected: true,
@@ -21,20 +21,23 @@ vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
     setState: vi.fn(async () => undefined),
   },
 }));
-vi.mock("$lib/stores/program-states.svelte", () => ({
+vi.mock("#lib/stores/program-states.svelte.ts", () => ({
   registerProgramStateId: vi.fn((id: string) => {
     h.registered.push(id);
   }),
 }));
-vi.mock("$lib/stores/variables.svelte", () => ({
+vi.mock("#lib/stores/variables.svelte.ts", () => ({
   getVariableLibrary: () => ({ variables: [] }),
 }));
-vi.mock("$lib/stores/settings.svelte", () => ({
+vi.mock("#lib/stores/settings.svelte.ts", () => ({
   getSettings: () => ({}),
 }));
 
-import { serializeTemplateFile, templateFile } from "$lib/config/template-file";
-import { PRESETS } from "$lib/config/presets";
+import {
+  serializeTemplateFile,
+  templateFile,
+} from "#lib/config/template-file.ts";
+import { PRESETS } from "#lib/config/presets.ts";
 
 const device = templateFile("device", PRESETS.Light);
 
@@ -85,7 +88,7 @@ function transportFor(store: Map<string, string>) {
 async function store(spaceMap: Map<string, string>) {
   vi.resetModules();
   // The transport lives on the freshly imported module instance.
-  const meta = await import("$lib/config/meta-files");
+  const meta = await import("#lib/config/meta-files.ts");
   meta.setMetaTransport(transportFor(spaceMap));
   const mod = await import("./templates.svelte");
   await mod.initTemplates();
@@ -122,7 +125,7 @@ it("does not fall back to the legacy document when the folder cannot be read", a
     templates: [PRESETS.Light],
   });
   vi.resetModules();
-  const meta = await import("$lib/config/meta-files");
+  const meta = await import("#lib/config/meta-files.ts");
   meta.setMetaTransport({
     async call(event) {
       if (event === "readDir") throw new Error("denied");

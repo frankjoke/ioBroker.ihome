@@ -1,11 +1,11 @@
 <script lang="ts">
-  import CodeField from "$lib/components/logic/CodeField.svelte";
-  import { formulaTemplateProblem } from "$lib/config/formulas";
+  import CodeField from "#lib/components/logic/CodeField.svelte";
+  import { formulaTemplateProblem } from "#lib/config/formulas.ts";
   import {
     formulaSaveFailed,
     isFormulasWritable,
-  } from "$lib/stores/formulas.svelte";
-  import type { FormulaTemplate } from "$lib/types/device";
+  } from "#lib/stores/formulas.svelte.ts";
+  import type { FormulaTemplate } from "#lib/types/device.ts";
 
   let {
     template,

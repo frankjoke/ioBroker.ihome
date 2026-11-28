@@ -1,7 +1,7 @@
 <script lang="ts">
   import { flip } from "svelte/animate";
   import { fly } from "svelte/transition";
-  import { toast, toasts, type ToastLevel } from "$lib/stores/toasts.svelte";
+  import { toast, toasts, type ToastLevel } from "#lib/stores/toasts.svelte.ts";
 
   // Plain Unicode, no icon font: the controller must also work without
   // internet access to a font CDN.

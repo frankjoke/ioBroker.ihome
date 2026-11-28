@@ -2,21 +2,21 @@
 // (`ihome.meta/templates/device/<id>.json`). The folder is the truth; the old
 // `templateList` state is read once for migration and then left untouched.
 // Built-in presets stay in code and are never stored.
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { configId } from "$lib/config/config-id";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { configId } from "#lib/config/config-id.ts";
 import {
   migrateTemplateRegistry,
   parseTemplateRegistry,
-} from "$lib/config/template-ops";
-import { listTemplates, syncKind } from "$lib/config/template-files";
-import { stateIdsInExpression } from "$lib/config/rule-ops";
-import { registerProgramStateId } from "$lib/stores/program-states.svelte";
-import { stateIdFor } from "$lib/config/variables";
-import { getVariableLibrary } from "$lib/stores/variables.svelte";
-import { getSettings } from "$lib/stores/settings.svelte";
-import { SIZE_UNIT } from "$lib/config/size-ops";
-import type { TemplateRegistry } from "$lib/types/display";
-import type { Template } from "$lib/types/display";
+} from "#lib/config/template-ops.ts";
+import { listTemplates, syncKind } from "#lib/config/template-files.ts";
+import { stateIdsInExpression } from "#lib/config/rule-ops.ts";
+import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
+import { stateIdFor } from "#lib/config/variables.ts";
+import { getVariableLibrary } from "#lib/stores/variables.svelte.ts";
+import { getSettings } from "#lib/stores/settings.svelte.ts";
+import { SIZE_UNIT } from "#lib/config/size-ops.ts";
+import type { TemplateRegistry } from "#lib/types/display.ts";
+import type { Template } from "#lib/types/display.ts";
 
 export const templateListId = () =>
   configId("templateList", ioBroker.namespace);

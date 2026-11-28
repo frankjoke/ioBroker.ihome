@@ -1,23 +1,23 @@
 <script lang="ts">
   import { SvelteSet } from "svelte/reactivity";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { roomList, roomsOf as roomsOfEnum } from "$lib/config/rooms";
-  import StateBrowser from "$lib/components/discovery/StateBrowser.svelte";
-  import { helpLine } from "$lib/config/template-entries";
-  import { slotFromState, slotKindForWidget } from "$lib/config/slot-create";
-  import UrlTemplatePreview from "$lib/components/display/UrlTemplatePreview.svelte";
-  import { sourceChipKey, widgetForState } from "$lib/config/slot-source";
-  import { getVariables } from "$lib/stores/variables.svelte";
-  import { getOverrideRegistry } from "$lib/stores/overrides.svelte";
-  import { stateIdFor } from "$lib/config/variables";
-  import { localizeName } from "$lib/config/format";
-  import type { LogicDef } from "$logic/types";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { roomList, roomsOf as roomsOfEnum } from "#lib/config/rooms.ts";
+  import StateBrowser from "#lib/components/discovery/StateBrowser.svelte";
+  import { helpLine } from "#lib/config/template-entries.ts";
+  import { slotFromState, slotKindForWidget } from "#lib/config/slot-create.ts";
+  import UrlTemplatePreview from "#lib/components/display/UrlTemplatePreview.svelte";
+  import { sourceChipKey, widgetForState } from "#lib/config/slot-source.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import { getOverrideRegistry } from "#lib/stores/overrides.svelte.ts";
+  import { stateIdFor } from "#lib/config/variables.ts";
+  import { localizeName } from "#lib/config/format.ts";
+  import type { LogicDef } from "#logic/types.ts";
   import type {
     Slot,
     SlotKind,
     SlotSource,
     Template,
-  } from "$lib/types/display";
+  } from "#lib/types/display.ts";
 
   /** What the caller does with the picked data — the only difference between
    *  the slot picker (a tile), a source (an active condition or slot) and

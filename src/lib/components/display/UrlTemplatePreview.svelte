@@ -2,9 +2,9 @@
   import {
     placeholderKeys,
     renderHtmlTemplate,
-  } from "$lib/config/html-template";
-  import { frameUrl } from "$lib/config/frame-url";
-  import { placeholderValue } from "$lib/slot-placeholders";
+  } from "#lib/config/html-template.ts";
+  import { frameUrl } from "#lib/config/frame-url.ts";
+  import { placeholderValue } from "#lib/slot-placeholders.ts";
 
   /** What a frame URL will load, and every `{{name}}` it reads. Shown only
    *  while the URL actually asks for a placeholder. */

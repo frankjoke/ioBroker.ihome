@@ -4,15 +4,15 @@
 // Runtime flags (enabled/debug/timeout/settings) never go into these files;
 // they travel through the adapter's plugin commands.
 
-import { pluginManifestOf } from "$adapter/plugin-files";
+import { pluginManifestOf } from "#adapter/plugin-files.ts";
 import {
   pluginContributionsOf,
   type PluginContributions,
   type PluginSettingDef,
   type SettingsTabDef,
-} from "$adapter/plugin-ops";
-import type { ImportedPlugin } from "$adapter/plugin-file";
-import type { PluginCollection } from "$adapter/plugin-collection-types";
+} from "#adapter/plugin-ops.ts";
+import type { ImportedPlugin } from "#adapter/plugin-file.ts";
+import type { PluginCollection } from "#adapter/plugin-collection-types.ts";
 import {
   META_ADAPTER,
   deleteMetaFile,

@@ -1,22 +1,22 @@
 <script lang="ts">
-  import { newId } from "$lib/utils/ids";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import { deleteTitle } from "$lib/utils/delete-title";
-  import { nextAfterRemoval } from "$lib/utils/list-selection";
-  import IconButton from "$lib/components/common/IconButton.svelte";
+  import { newId } from "#lib/utils/ids.ts";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
+  import { nextAfterRemoval } from "#lib/utils/list-selection.ts";
+  import IconButton from "#lib/components/common/IconButton.svelte";
   import TemplateControlsEditor from "./TemplateControlsEditor.svelte";
-  import { PRESETS } from "$lib/config/presets";
-  import { parseTemplateRegistry } from "$lib/config/template-ops";
-  import { isLocalUi } from "$lib/config/session-locality.svelte";
-  import { withoutSecured } from "$lib/config/secured";
-  import { visualTemplateProblem } from "$lib/config/visual-templates";
+  import { PRESETS } from "#lib/config/presets.ts";
+  import { parseTemplateRegistry } from "#lib/config/template-ops.ts";
+  import { isLocalUi } from "#lib/config/session-locality.svelte.ts";
+  import { withoutSecured } from "#lib/config/secured.ts";
+  import { visualTemplateProblem } from "#lib/config/visual-templates.ts";
   import {
     commitTemplates,
     getTemplateRegistry,
     getTemplateSaveFailed,
     isTemplatesWritable,
-  } from "$lib/stores/templates.svelte.js";
-  import type { Template } from "$lib/types/display";
+  } from "#lib/stores/templates.svelte.js";
+  import type { Template } from "#lib/types/display.ts";
 
   let {
     dirty = $bindable(false),

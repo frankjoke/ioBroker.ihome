@@ -1,6 +1,6 @@
-import { expressionSyntaxProblem } from "$lib/config/code-syntax";
-import { validateDeviceTemplate } from "$logic/device-templates";
-import type { DeviceTemplate } from "$logic/types";
+import { expressionSyntaxProblem } from "#lib/config/code-syntax.ts";
+import { validateDeviceTemplate } from "#logic/device-templates.ts";
+import type { DeviceTemplate } from "#logic/types.ts";
 
 /** Evaluate the user-authored JS object literal in the browser. */
 export function evaluateDeviceTemplate(source: string): unknown {

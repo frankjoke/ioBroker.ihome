@@ -1,21 +1,21 @@
 <script lang="ts">
-  import { newId } from "$lib/utils/ids";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import { deleteTitle } from "$lib/utils/delete-title";
-  import { nextAfterRemoval } from "$lib/utils/list-selection";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import { isLocalUi } from "$lib/config/session-locality.svelte";
-  import { withoutSecured } from "$lib/config/secured";
-  import { BUILTIN_TEMPLATES } from "$logic/templates";
-  import { logicTemplateProblem } from "$lib/config/logic-templates";
+  import { newId } from "#lib/utils/ids.ts";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
+  import { nextAfterRemoval } from "#lib/utils/list-selection.ts";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import { isLocalUi } from "#lib/config/session-locality.svelte.ts";
+  import { withoutSecured } from "#lib/config/secured.ts";
+  import { BUILTIN_TEMPLATES } from "#logic/templates.ts";
+  import { logicTemplateProblem } from "#lib/config/logic-templates.ts";
   import {
     commitLogics,
     getLogicDocument,
     isLogicsWritable,
     logicBlocked,
     logicSaveFailed,
-  } from "$lib/stores/logics.svelte";
-  import type { LogicTemplate } from "$logic/types";
+  } from "#lib/stores/logics.svelte.ts";
+  import type { LogicTemplate } from "#logic/types.ts";
 
   let {
     dirty = $bindable(false),

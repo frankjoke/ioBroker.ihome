@@ -1,9 +1,9 @@
 // Icon values are stored as raw strings (A23): either a material-symbols name
 // ("lightbulb") or an image — an absolute URL/data URI, a root-relative path, or
 // a broker-relative path ("adapter/name.png", served by the ioBroker web server).
-import type { PageRegistry, TemplateRegistry } from "$lib/types/display";
-import { FALLBACK_BROKER } from "$lib/broker-config";
-import { isHtmlIcon } from "$lib/config/icon-html";
+import type { PageRegistry, TemplateRegistry } from "#lib/types/display.ts";
+import { FALLBACK_BROKER } from "#lib/broker-config.ts";
+import { isHtmlIcon } from "#lib/config/icon-html.ts";
 
 export interface IconOwner {
   adapter: string;

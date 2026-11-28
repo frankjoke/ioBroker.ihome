@@ -1,4 +1,4 @@
-import { renderHtmlTemplate } from "$lib/config/html-template";
+import { renderHtmlTemplate } from "#lib/config/html-template.ts";
 
 /** An icon value that is markup rather than a symbol name or an image path. */
 export function isHtmlIcon(raw: string | undefined): boolean {

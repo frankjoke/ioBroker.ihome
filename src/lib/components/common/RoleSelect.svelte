@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
-  import { glyphForRole } from "$lib/config/icon-ops";
+  import { glyphForRole } from "#lib/config/icon-ops.ts";
 
   let {
     value,

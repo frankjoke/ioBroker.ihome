@@ -2,8 +2,8 @@
 // documents (settings, variables, templates, …), formula/function library ids
 // and state ids a runtime piece (HTML bridge, placeholders) reads. They are
 // subscribed and kept live by the connection layer through this one set.
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { configId } from "$lib/config/config-id";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { configId } from "#lib/config/config-id.ts";
 
 /** The legacy device document: still read by the one-time migration runner. */
 export const deviceListId = () => configId("deviceList", ioBroker.namespace);

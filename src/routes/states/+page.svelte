@@ -2,21 +2,21 @@
   import { onMount, tick } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import { page } from "$app/state";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { getVariables } from "$lib/stores/variables.svelte";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
   import {
     getOverrideRegistry,
     initOverrides,
-  } from "$lib/stores/overrides.svelte";
-  import { patchView, readView } from "$lib/stores/page-view";
-  import { takeRequestedStateConfig } from "$lib/pages.js";
-  import OptionTabs from "$lib/components/common/OptionTabs.svelte";
-  import ContextMenu from "$lib/components/common/ContextMenu.svelte";
-  import HelpSection from "$lib/components/templates/HelpSection.svelte";
-  import StateList from "$lib/components/states/StateList.svelte";
-  import StateDetail from "$lib/components/states/StateDetail.svelte";
-  import StateCreateModal from "$lib/components/states/StateCreateModal.svelte";
-  import VariablesPanel from "$lib/components/variables/VariablesPanel.svelte";
+  } from "#lib/stores/overrides.svelte.ts";
+  import { patchView, readView } from "#lib/stores/page-view.ts";
+  import { takeRequestedStateConfig } from "#lib/pages.js";
+  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
+  import ContextMenu from "#lib/components/common/ContextMenu.svelte";
+  import HelpSection from "#lib/components/templates/HelpSection.svelte";
+  import StateList from "#lib/components/states/StateList.svelte";
+  import StateDetail from "#lib/components/states/StateDetail.svelte";
+  import StateCreateModal from "#lib/components/states/StateCreateModal.svelte";
+  import VariablesPanel from "#lib/components/variables/VariablesPanel.svelte";
   import {
     isIhomeConfigState,
     isSystemInstance,
@@ -27,17 +27,17 @@
     stateRoles,
     type StateEntry,
     type StateFilters,
-  } from "$lib/config/state-settings";
-  import { enumShortId, functionList, roomList } from "$lib/config/rooms";
+  } from "#lib/config/state-settings.ts";
+  import { enumShortId, functionList, roomList } from "#lib/config/rooms.ts";
   import {
     STATES_TABS,
     resolveStatesTab,
     type StatesTab,
-  } from "$lib/config/states-tabs";
-  import { STATES_GUIDE, VARIABLES_GUIDE } from "$lib/config/page-guides";
-  import { copyText } from "$lib/utils/clipboard";
-  import { ownerOf } from "$lib/utils/icon-url";
-  import { toast } from "$lib/stores/toasts.svelte";
+  } from "#lib/config/states-tabs.ts";
+  import { STATES_GUIDE, VARIABLES_GUIDE } from "#lib/config/page-guides.ts";
+  import { copyText } from "#lib/utils/clipboard.ts";
+  import { ownerOf } from "#lib/utils/icon-url.ts";
+  import { toast } from "#lib/stores/toasts.svelte.ts";
 
   const objects = $derived(ioBroker.objects as unknown as Map<string, any>);
   const variables = $derived(getVariables());

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Input, LogicDef, OnRow } from "$logic/types";
-  import OptionTabs from "$lib/components/common/OptionTabs.svelte";
+  import type { Input, LogicDef, OnRow } from "#logic/types.ts";
+  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
   import CodeField from "./CodeField.svelte";
 
   let {

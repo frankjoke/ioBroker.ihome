@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { planSaveTileTemplate } from "$lib/config/tile-template-save";
-import type { SourceLook } from "$lib/config/slot-source";
-import type { TemplateRegistry, TileConfig } from "$lib/types/display";
+import { planSaveTileTemplate } from "#lib/config/tile-template-save.ts";
+import type { SourceLook } from "#lib/config/slot-source.ts";
+import type { TemplateRegistry, TileConfig } from "#lib/types/display.ts";
 
 const look: SourceLook = {
   states: new Map([["alias.0.Lamp.SET", { val: true, ts: 0 }]]),

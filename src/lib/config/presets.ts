@@ -1,6 +1,6 @@
-import type { DeviceType } from "$lib/types/device";
-import type { Slot, Template } from "$lib/types/display";
-import { COMMON_FEATURES, DEVICE_FEATURES } from "$lib/config/features";
+import type { DeviceType } from "#lib/types/device.ts";
+import type { Slot, Template } from "#lib/types/display.ts";
+import { COMMON_FEATURES, DEVICE_FEATURES } from "#lib/config/features.ts";
 
 /**
  * Frozen built-in templates — one per device type (spec §4.2). They are the

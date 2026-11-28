@@ -1,4 +1,4 @@
-import type { DeviceType, Widget } from "$lib/types/device";
+import type { DeviceType, Widget } from "#lib/types/device.ts";
 
 export const DEVICE_TYPES: DeviceType[] = [
   "Switch",

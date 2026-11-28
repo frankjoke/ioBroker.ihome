@@ -4,7 +4,7 @@
 // in sync via onUpdate (with echo suppression) and debounce writes back. Writes
 // are refused until the document has been read, so a failed read is never
 // replaced by "no formulas".
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import {
   formulaListId,
   getFormulaLibrary,
@@ -12,10 +12,10 @@ import {
   setFormulaLibrary,
   setFormulaSaveFailed,
   setFormulasLoadKind,
-} from "$lib/stores/formulas.svelte.ts";
-import { migrateLibrary, seedLibrary } from "$lib/config/formulas";
-import { stateIdsInExpression } from "$lib/config/rule-ops";
-import { registerProgramStateId } from "$lib/stores/program-states.svelte";
+} from "#lib/stores/formulas.svelte.ts";
+import { migrateLibrary, seedLibrary } from "#lib/config/formulas.ts";
+import { stateIdsInExpression } from "#lib/config/rule-ops.ts";
+import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
 
 /**
  * The formula document and every id its expressions read: a formula is

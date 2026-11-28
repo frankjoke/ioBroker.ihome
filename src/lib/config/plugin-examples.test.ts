@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
-import { parsePluginFile, pluginFile } from "$adapter/plugin-file";
+import { parsePluginFile, pluginFile } from "#adapter/plugin-file.ts";
 import { NUT_EXAMPLE } from "./plugin-examples";
 import { visualTemplateProblem } from "./visual-templates";
 

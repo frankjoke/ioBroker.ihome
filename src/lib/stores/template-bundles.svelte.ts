@@ -1,8 +1,8 @@
 import type {
   TemplateBundle,
   TemplateBundleLibrary,
-} from "$lib/types/templates";
-import { configId } from "$lib/config/config-id";
+} from "#lib/types/templates.ts";
+import { configId } from "#lib/config/config-id.ts";
 
 export const templateBundleListId = (instance: string) =>
   configId("templateBundleList", instance);

@@ -3,15 +3,15 @@
 // `ihome.meta/icons/library.json` is a best-effort mirror for browsing/other
 // tools, never the source of truth: a broken mirror must not break the library.
 
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { configId } from "$lib/config/config-id";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { configId } from "#lib/config/config-id.ts";
 import {
   emptyIconPool,
   ensureBuiltinDefaults,
   parseIconPool,
   type IconPool,
-} from "$lib/config/icon-library";
-import { readLibraryFile, writeLibraryFile } from "$lib/config/icon-files";
+} from "#lib/config/icon-library.ts";
+import { readLibraryFile, writeLibraryFile } from "#lib/config/icon-files.ts";
 
 export const iconPoolId = () => configId("iconPool", ioBroker.namespace);
 

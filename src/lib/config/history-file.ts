@@ -1,4 +1,4 @@
-import type { HistoryLikeRow } from "$lib/config/history-resample";
+import type { HistoryLikeRow } from "#lib/config/history-resample.ts";
 
 /** JSON is the lossless form; CSV is the one spreadsheet apps open. */
 export function jsonText(rows: HistoryLikeRow[]): string {

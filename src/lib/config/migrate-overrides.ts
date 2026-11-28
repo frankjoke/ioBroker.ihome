@@ -1,26 +1,29 @@
-import { newLocalTaken, sanitizeLabel } from "$lib/config/virtual-ops";
+import { newLocalTaken, sanitizeLabel } from "#lib/config/virtual-ops.ts";
 import {
   overrideGroup,
   overrideNameTaken,
   stateLeaf,
   upsertOverride,
-} from "$lib/config/source-overrides";
+} from "#lib/config/source-overrides.ts";
 import {
   convertValue,
   resolveVariable,
   stateIdFor,
   type GlobalVariable,
-} from "$lib/config/variables";
-import { templateFeatures, tileTitle } from "$lib/config/template-ops";
-import { tileHeadlineSlot, tileSourceControls } from "$lib/config/tile-parts";
+} from "#lib/config/variables.ts";
+import { templateFeatures, tileTitle } from "#lib/config/template-ops.ts";
+import {
+  tileHeadlineSlot,
+  tileSourceControls,
+} from "#lib/config/tile-parts.ts";
 import type {
   Control,
   ControlCommon,
   Device,
   HistorySpec,
   Transform,
-} from "$lib/types/device";
-import type { OverrideRegistry, SourceOverride } from "$lib/types/overrides";
+} from "#lib/types/device.ts";
+import type { OverrideRegistry, SourceOverride } from "#lib/types/overrides.ts";
 import type {
   PageRegistry,
   Placement,
@@ -29,7 +32,7 @@ import type {
   SlotSource,
   Template,
   TemplateRegistry,
-} from "$lib/types/display";
+} from "#lib/types/display.ts";
 
 /** What the migration reads: the device document, the tiles, the templates and
  *  the broker objects `$.` sibling names are resolved against. */

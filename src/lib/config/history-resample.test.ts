@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { resamplePoints, csvText } from "$lib/config/history-resample";
+import { resamplePoints, csvText } from "#lib/config/history-resample.ts";
 
 const rows = [
   { ts: 0, val: 10 },

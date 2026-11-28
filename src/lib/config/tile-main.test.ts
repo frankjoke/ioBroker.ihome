@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { setMainSlotSource } from "$lib/config/tile-main";
-import type { TileConfig } from "$lib/types/display";
+import { setMainSlotSource } from "#lib/config/tile-main.ts";
+import type { TileConfig } from "#lib/types/display.ts";
 
 const source = (stateId: string) => ({ kind: "state" as const, stateId });
 

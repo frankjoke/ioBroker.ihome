@@ -1,5 +1,5 @@
 import { it, expect, vi } from "vitest";
-import type { PageRegistry, TemplateRegistry } from "$lib/types/display";
+import type { PageRegistry, TemplateRegistry } from "#lib/types/display.ts";
 import {
   collectDocumentIcons,
   iconBase,
@@ -187,12 +187,12 @@ it("iconBase uses the configured broker fallback when nothing is stored", async 
     g.location = { origin: "http://localhost:5173", protocol: "http:" };
     g.localStorage = { getItem: () => null };
     vi.resetModules();
-    vi.doMock("$lib/broker-config", () => ({
+    vi.doMock("#lib/broker-config.ts", () => ({
       FALLBACK_BROKER: "192.168.178.9:8082",
     }));
     const mod = await import("./icon-url");
     expect(mod.iconBase()).toBe("http://192.168.178.9:8082");
-    vi.doUnmock("$lib/broker-config");
+    vi.doUnmock("#lib/broker-config.ts");
   } finally {
     vi.resetModules();
     if (hadLs) g.localStorage = savedLs;

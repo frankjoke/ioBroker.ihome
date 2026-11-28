@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { stateRoles } from "$lib/config/state-settings";
-  import RoleSelect from "$lib/components/common/RoleSelect.svelte";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { stateRoles } from "#lib/config/state-settings.ts";
+  import RoleSelect from "#lib/components/common/RoleSelect.svelte";
 
   const TYPES = [
     "boolean",

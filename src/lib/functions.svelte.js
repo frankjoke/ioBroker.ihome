@@ -3,7 +3,7 @@
 // registry pattern as formulas: create if missing, load once, echo guard,
 // debounced writes. Writes are refused until the document has been read, so a
 // failed read is never replaced by "no functions".
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import {
   functionListId,
   getFunctionLibrary,
@@ -11,8 +11,8 @@ import {
   setFunctionLibrary,
   setFunctionsLoadKind,
   setFunctionSaveFailed,
-} from "$lib/stores/functions.svelte.ts";
-import { migrateFunctionLibrary } from "$lib/config/functions";
+} from "#lib/stores/functions.svelte.ts";
+import { migrateFunctionLibrary } from "#lib/config/functions.ts";
 
 let initPromise = null;
 let saveTimer = null;

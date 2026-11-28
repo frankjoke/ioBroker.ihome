@@ -1,13 +1,13 @@
 // The page list under the cog menu's Plugins group (instance.config.pluginPages).
 // Same document pattern as the logic list: strict parse, a debounced whole-
 // document write, and a refusal to overwrite a document we could not read.
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { configId } from "$lib/config/config-id";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { configId } from "#lib/config/config-id.ts";
 import {
   emptyPluginPages,
   parsePluginPages,
   type PluginPagesDocument,
-} from "$lib/config/plugin-pages";
+} from "#lib/config/plugin-pages.ts";
 
 export const pluginPagesId = () => configId("pluginPages", ioBroker.namespace);
 

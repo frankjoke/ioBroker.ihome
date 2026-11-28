@@ -1,6 +1,6 @@
 import { it, expect, vi } from "vitest";
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
   ioBroker: { emitAsync: vi.fn(async () => undefined) },
 }));
 import {
@@ -9,7 +9,7 @@ import {
   isMetaIconValue,
   metaPathFor,
   slug,
-} from "$lib/config/icon-files";
+} from "#lib/config/icon-files.ts";
 
 it("recognises values that point into the shared space", () => {
   expect(isMetaIconValue("/ihome.meta/icons/a.svg")).toBe(true);

@@ -1,5 +1,5 @@
-import type { Device } from "$lib/types/device";
-import type { SlotSource } from "$lib/types/display";
+import type { Device } from "#lib/types/device.ts";
+import type { SlotSource } from "#lib/types/display.ts";
 import { resolveVariable, type GlobalVariable } from "./variables";
 
 /** A stored reference, the state it resolves to, and the broker object. */

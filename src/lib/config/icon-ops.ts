@@ -2,9 +2,9 @@
 // objects behind its controls (A65). Pure: the caller passes the object map, so
 // nothing here touches the socket, the DOM or a store.
 
-import type { DeviceType } from "$lib/types/device";
-import { PRESETS } from "$lib/config/presets";
-import { iconSrc, isImageIcon, ownerOf } from "$lib/utils/icon-url";
+import type { DeviceType } from "#lib/types/device.ts";
+import { PRESETS } from "#lib/config/presets.ts";
+import { iconSrc, isImageIcon, ownerOf } from "#lib/utils/icon-url.ts";
 
 const FIELDS = ["modelIcon", "extIcon", "icon"] as const;
 

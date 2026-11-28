@@ -3,11 +3,11 @@ import {
   mayWritePages,
   migratePageRegistry,
   parsePageRegistry,
-} from "$lib/config/pages-ops";
-import { movePlacement } from "$lib/config/layout-ops";
-import { effectiveSpan } from "$lib/config/template-ops";
-import { newId } from "$lib/utils/ids";
-import type { Page, PageRegistry } from "$lib/types/display";
+} from "#lib/config/pages-ops.ts";
+import { movePlacement } from "#lib/config/layout-ops.ts";
+import { effectiveSpan } from "#lib/config/template-ops.ts";
+import { newId } from "#lib/utils/ids.ts";
+import type { Page, PageRegistry } from "#lib/types/display.ts";
 
 const dev = (over: Record<string, unknown> = {}) => ({
   id: "x",

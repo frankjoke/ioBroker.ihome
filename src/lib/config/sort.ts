@@ -1,4 +1,4 @@
-import type { Device } from "$lib/types/device";
+import type { Device } from "#lib/types/device.ts";
 
 export type SortKey = "name" | "room" | "type";
 export type SortDir = "asc" | "desc";

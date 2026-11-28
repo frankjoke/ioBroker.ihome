@@ -1,7 +1,7 @@
 import { it, expect } from "vitest";
-import { layoutSection, modulesFor } from "$lib/config/section-layout";
-import type { Group, Placement } from "$lib/types/display";
-import type { ResolvedTile } from "$lib/config/pages-ops";
+import { layoutSection, modulesFor } from "#lib/config/section-layout.ts";
+import type { Group, Placement } from "#lib/types/display.ts";
+import type { ResolvedTile } from "#lib/config/pages-ops.ts";
 
 const tile = (id: string, span: number, newLine = false): ResolvedTile => {
   SPANS[id] = span;

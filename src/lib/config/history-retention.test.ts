@@ -4,7 +4,7 @@ import {
   retentionLabel,
   retentionValues,
   supportsStateRetention,
-} from "$lib/config/history-retention";
+} from "#lib/config/history-retention.ts";
 
 it("reads seconds and custom days from a history config", () => {
   expect(retentionDays(undefined)).toBeUndefined();

@@ -1,20 +1,20 @@
 <script lang="ts">
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import {
     deleteRangePayload,
     hasHistoryFeature,
     historyRows,
     type HistoryRow,
-  } from "$lib/config/state-settings";
+  } from "#lib/config/state-settings.ts";
   import {
     csvText,
     resamplePoints,
     type ResampleAggregate,
     type ResamplePoint,
-  } from "$lib/config/history-resample";
-  import { downloadText } from "$lib/utils/download";
-  import { newId } from "$lib/utils/ids";
+  } from "#lib/config/history-resample.ts";
+  import { downloadText } from "#lib/utils/download.ts";
+  import { newId } from "#lib/utils/ids.ts";
 
   let {
     adapter,

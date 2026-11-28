@@ -1,4 +1,4 @@
-import type { ToastLevel } from "$lib/stores/toasts.svelte";
+import type { ToastLevel } from "#lib/stores/toasts.svelte.ts";
 
 export interface MessageEntry {
   seq: number;

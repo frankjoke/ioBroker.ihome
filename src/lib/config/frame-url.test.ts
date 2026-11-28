@@ -5,7 +5,7 @@ import {
   frameUrl,
   resolveAppUrl,
   safeFrameUrl,
-} from "$lib/config/frame-url";
+} from "#lib/config/frame-url.ts";
 
 const dev = {
   dev: true,

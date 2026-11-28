@@ -2,7 +2,7 @@
 // Combined templates (bundles) live as one file per bundle in the shared space
 // (`ihome.meta/templates/bundle/<id>.json`). The folder is the truth; the old
 // `templateBundleList` state is read once for migration and then left untouched.
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import {
   templateBundleListId,
   getTemplateBundleLibrary,
@@ -10,9 +10,9 @@ import {
   setTemplateBundleLibrary,
   setTemplateBundleSaveFailed,
   setTemplateBundlesLoadKind,
-} from "$lib/stores/template-bundles.svelte.ts";
-import { migrateTemplateBundleLibrary } from "$lib/config/template-bundles";
-import { listTemplates, syncKind } from "$lib/config/template-files";
+} from "#lib/stores/template-bundles.svelte.ts";
+import { migrateTemplateBundleLibrary } from "#lib/config/template-bundles.ts";
+import { listTemplates, syncKind } from "#lib/config/template-files.ts";
 
 let initPromise = null;
 let saveTimer = null;

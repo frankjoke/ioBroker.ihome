@@ -1,6 +1,6 @@
 <script lang="ts">
-  import DisplayPage from "$lib/components/display/DisplayPage.svelte";
-  import { getPageRegistry, view } from "$lib/stores/pages.svelte.js";
+  import DisplayPage from "#lib/components/display/DisplayPage.svelte";
+  import { getPageRegistry, view } from "#lib/stores/pages.svelte.js";
 
   const pages = $derived(getPageRegistry().pages ?? []);
   // A wall tablet reboots on the page you left it on; a page that no longer

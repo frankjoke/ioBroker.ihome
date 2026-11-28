@@ -8,7 +8,7 @@
 // to the portal. The *presence* of an answer is what tells us a web instance
 // is serving this page; its values are a bonus.
 
-import { socketUrlFromHostPort } from "$lib/socket-url";
+import { socketUrlFromHostPort } from "#lib/socket-url.ts";
 
 /** `var <name> = "…";` as the web adapter writes it (single quotes tolerated). */
 function declaration(name: string): RegExp {

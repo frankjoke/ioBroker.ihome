@@ -1,12 +1,12 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { page as route } from "$app/state";
-  import DisplayPage from "$lib/components/display/DisplayPage.svelte";
+  import DisplayPage from "#lib/components/display/DisplayPage.svelte";
   import {
     getPageRegistry,
     renamedPageIds,
     setLastPage,
-  } from "$lib/stores/pages.svelte.js";
+  } from "#lib/stores/pages.svelte.js";
 
   const pages = $derived(getPageRegistry().pages ?? []);
   // An unknown id falls back to the first page rather than showing nothing —

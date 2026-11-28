@@ -30,7 +30,7 @@ import {
   upsertLibraryIcon,
   type IconPool,
   type LibraryIcon,
-} from "$lib/config/icon-library";
+} from "#lib/config/icon-library.ts";
 
 it("keywords are single lowercase words", () => {
   expect(keywordWords("Door / window")).toEqual(["door", "window"]);

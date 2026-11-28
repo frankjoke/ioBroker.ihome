@@ -6,7 +6,7 @@ import type {
   SettingsArrayItem,
   SettingsField,
   SettingsObjectSchema,
-} from "$adapter/settings-schema";
+} from "#adapter/settings-schema.ts";
 
 export interface ArrayRowAction {
   icon: string;

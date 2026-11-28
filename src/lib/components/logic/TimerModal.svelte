@@ -1,10 +1,10 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
-  import OptionTabs from "$lib/components/common/OptionTabs.svelte";
-  import { parseDuration } from "$logic/duration";
-  import { ASTRO_EVENTS, DAY_NAMES, parseCronAt } from "$logic/timer-ops";
-  import type { AstroEvent, TimerSpec } from "$logic/types";
+  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
+  import { parseDuration } from "#logic/duration.ts";
+  import { ASTRO_EVENTS, DAY_NAMES, parseCronAt } from "#logic/timer-ops.ts";
+  import type { AstroEvent, TimerSpec } from "#logic/types.ts";
 
   let {
     timer = null,

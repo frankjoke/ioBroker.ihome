@@ -1,16 +1,16 @@
 <script lang="ts">
-  import { backgroundCss } from "$lib/config/appearance";
-  import { tileTitle } from "$lib/config/template-ops";
-  import { detailSpan } from "$lib/config/tile-ops";
-  import Icon from "$lib/components/common/Icon.svelte";
+  import { backgroundCss } from "#lib/config/appearance.ts";
+  import { tileTitle } from "#lib/config/template-ops.ts";
+  import { detailSpan } from "#lib/config/tile-ops.ts";
+  import Icon from "#lib/components/common/Icon.svelte";
   import SlotRenderer from "./SlotRenderer.svelte";
   import TileChart from "./TileChart.svelte";
-  import type { ChartSeries } from "$lib/config/tile-parts";
-  import { labelShown } from "$lib/config/tile-parts";
+  import type { ChartSeries } from "#lib/config/tile-parts.ts";
+  import { labelShown } from "#lib/config/tile-parts.ts";
   import BadgeChip from "./BadgeChip.svelte";
-  import type { EnrichedDevice, SlotControl } from "$lib/types/device";
-  import type { Background, Slot } from "$lib/types/display";
-  import type { ResolvedBadge, ResolvedStyle } from "$lib/config/rule-ops";
+  import type { EnrichedDevice, SlotControl } from "#lib/types/device.ts";
+  import type { Background, Slot } from "#lib/types/display.ts";
+  import type { ResolvedBadge, ResolvedStyle } from "#lib/config/rule-ops.ts";
 
   /**
    * The modal's panel — the dialog's content, and what the tile pane's preview

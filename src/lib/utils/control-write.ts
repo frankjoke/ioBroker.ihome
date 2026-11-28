@@ -1,5 +1,5 @@
-import { applyWrite } from "$lib/utils/transform";
-import type { Control } from "$lib/types/device";
+import { applyWrite } from "#lib/utils/transform.ts";
+import type { Control } from "#lib/types/device.ts";
 
 /**
  * The bits of the broker this needs. Passed in by the caller (the components

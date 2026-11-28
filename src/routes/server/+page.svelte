@@ -1,37 +1,37 @@
 <script lang="ts">
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import { untrack } from "svelte";
-  import { getStorage } from "$lib/tools.svelte";
-  import PinModal from "$lib/components/common/PinModal.svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import Icon from "$lib/components/common/Icon.svelte";
-  import { iHomeInstanceIds } from "$lib/config/instance-options";
-  import { profileUrl } from "$lib/config/profile-url";
-  import { NAMESPACE_PATTERN } from "$lib/config/namespace-profile";
+  import { getStorage } from "#lib/tools.svelte.js";
+  import PinModal from "#lib/components/common/PinModal.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import { iHomeInstanceIds } from "#lib/config/instance-options.ts";
+  import { profileUrl } from "#lib/config/profile-url.ts";
+  import { NAMESPACE_PATTERN } from "#lib/config/namespace-profile.ts";
   import {
     effectivePin,
     isDefaultPin,
     isUnlocked,
-  } from "$lib/config/pin.svelte";
+  } from "#lib/config/pin.svelte.ts";
   import {
     settingsSaveFailed,
     updateSettings,
-  } from "$lib/stores/settings.svelte";
-  import { appBaseUrl } from "$lib/config/frame-url";
-  import { adminUrlBase } from "$lib/transport";
+  } from "#lib/stores/settings.svelte.ts";
+  import { appBaseUrl } from "#lib/config/frame-url.ts";
+  import { adminUrlBase } from "#lib/transport.ts";
   import {
     pinCacheFor,
     withPinCache,
     type PinCache,
-  } from "$lib/config/pin-cache";
+  } from "#lib/config/pin-cache.ts";
   import ioPackage from "../../../io-package.json";
-  import PhoneCard from "$lib/components/config/PhoneCard.svelte";
-  import ExternalAccessCard from "$lib/components/config/ExternalAccessCard.svelte";
-  import ExternalSessionsCard from "$lib/components/config/ExternalSessionsCard.svelte";
-  import { getPlugins, loadPlugins } from "$lib/stores/plugins.svelte";
-  import { push, regeneratePushKeys } from "$lib/stores/push.svelte";
-  import { sessionClass } from "$lib/config/session-locality.svelte";
-  import { showsExternalPolicyCard } from "$lib/config/locality";
+  import PhoneCard from "#lib/components/config/PhoneCard.svelte";
+  import ExternalAccessCard from "#lib/components/config/ExternalAccessCard.svelte";
+  import ExternalSessionsCard from "#lib/components/config/ExternalSessionsCard.svelte";
+  import { getPlugins, loadPlugins } from "#lib/stores/plugins.svelte.ts";
+  import { push, regeneratePushKeys } from "#lib/stores/push.svelte.ts";
+  import { sessionClass } from "#lib/config/session-locality.svelte.ts";
+  import { showsExternalPolicyCard } from "#lib/config/locality.ts";
 
   const storage = getStorage();
   let namespaceDraft = $state(untrack(() => ioBroker.namespace ?? ""));
@@ -105,7 +105,7 @@
     // What the connect actually resolved (ioBrokerConnect sets it per
     // connect): the ws default uses connectOptions.url, the io2 origin and an
     // explicit address land in brokerUrl.
-    return ioBroker.brokerUrl ?? ioBroker.connectOptions?.url ?? "";
+    return ioBroker.brokerUrl ?? (ioBroker as any).connectOptions?.url ?? "";
   }
 
   function applyAndReload() {

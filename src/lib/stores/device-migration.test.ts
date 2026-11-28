@@ -82,7 +82,7 @@ const h = vi.hoisted(() => {
   };
 });
 
-vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
+vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
   ioBroker: {
     namespace: "ihome.0",
     connected: true,
@@ -111,11 +111,11 @@ vi.mock("$lib/ioBrokerConnect.svelte.js", () => ({
   },
 }));
 
-vi.mock("$lib/registry.svelte.js", () => ({
+vi.mock("#lib/registry.svelte.js", () => ({
   isRegistryWritable: () => true,
 }));
 
-vi.mock("$lib/stores/devices.svelte", () => ({
+vi.mock("#lib/stores/devices.svelte.ts", () => ({
   deviceListId: () => "ihome.0.config.deviceList",
   getCanonicalRegistry: () => ({
     version: 1,
@@ -124,7 +124,7 @@ vi.mock("$lib/stores/devices.svelte", () => ({
   }),
 }));
 
-vi.mock("$lib/stores/pages.svelte", () => ({
+vi.mock("#lib/stores/pages.svelte.ts", () => ({
   pageListId: () => h.PAGE_LIST,
   getPageRegistry: () => h.pages,
   isLayoutWritable: () => true,
@@ -134,7 +134,7 @@ vi.mock("$lib/stores/pages.svelte", () => ({
   },
 }));
 
-vi.mock("$lib/stores/templates.svelte", () => ({
+vi.mock("#lib/stores/templates.svelte.ts", () => ({
   TEMPLATE_LIST_ID: h.TEMPLATE_LIST,
   getTemplateRegistry: () => h.templates,
   isTemplatesWritable: () => true,
@@ -144,7 +144,7 @@ vi.mock("$lib/stores/templates.svelte", () => ({
   },
 }));
 
-vi.mock("$lib/stores/overrides.svelte", () => ({
+vi.mock("#lib/stores/overrides.svelte.ts", () => ({
   getOverrideRegistry: () => h.state.registry,
   isOverridesWritable: () => true,
   commitOverrides: async (next: any) => {
@@ -154,11 +154,11 @@ vi.mock("$lib/stores/overrides.svelte", () => ({
   },
 }));
 
-vi.mock("$lib/stores/variables.svelte", () => ({
+vi.mock("#lib/stores/variables.svelte.ts", () => ({
   getVariableLibrary: () => ({ variables: [] }),
 }));
 
-vi.mock("$lib/stores/toasts.svelte", () => ({
+vi.mock("#lib/stores/toasts.svelte.ts", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
 
@@ -169,7 +169,7 @@ import {
   pageMigrationBackupId,
   templateBackupId,
 } from "./device-migration.svelte";
-import { toast } from "$lib/stores/toasts.svelte";
+import { toast } from "#lib/stores/toasts.svelte.ts";
 
 function reset(over: Partial<typeof h.state> = {}) {
   h.state.calls = [];

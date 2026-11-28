@@ -11,8 +11,8 @@ import {
   presetGlyph,
   resolveIcon,
   stateRowIcon,
-} from "$lib/config/icon-ops";
-import { ownerOf } from "$lib/utils/icon-url";
+} from "#lib/config/icon-ops.ts";
+import { ownerOf } from "#lib/utils/icon-url.ts";
 
 it("names the adapter and instance an id belongs to", () => {
   expect(ownerOf("alias.0.1Stock.TemperaturBad")).toEqual({

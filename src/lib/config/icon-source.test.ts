@@ -5,7 +5,7 @@ import {
   keywordsFromPath,
   parseListing,
   sourceEntriesFromDir,
-} from "$lib/config/icon-source";
+} from "#lib/config/icon-source.ts";
 
 const LISTING = `<a href="./gadgets/">gadgets</a>
 <a href="../">..</a>

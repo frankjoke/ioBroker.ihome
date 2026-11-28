@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { SettingsField } from "$adapter/settings-schema";
-  import { objectProblem, type ArrayHooks } from "$lib/config/schema-values";
+  import type { SettingsField } from "#adapter/settings-schema.ts";
+  import { objectProblem, type ArrayHooks } from "#lib/config/schema-values.ts";
   import SchemaFields from "./SchemaFields.svelte";
 
   let {

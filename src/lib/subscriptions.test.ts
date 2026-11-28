@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { subscriptionPlan } from "$lib/subscriptions";
+import { subscriptionPlan } from "#lib/subscriptions.ts";
 
 it("subscribes to the used ids plus the adapter's own namespace", () => {
   const plan = subscriptionPlan(

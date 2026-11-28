@@ -10,8 +10,8 @@ import {
   resolveStyle,
   stateIdsInExpression,
   ruleScope,
-} from "$lib/config/rule-ops";
-import type { Rule, Slot } from "$lib/types/display";
+} from "#lib/config/rule-ops.ts";
+import type { Rule, Slot } from "#lib/types/display.ts";
 
 const NOW = 1_700_000_000_000;
 

@@ -1,18 +1,21 @@
 <script lang="ts">
-  import OptionTabs from "$lib/components/common/OptionTabs.svelte";
-  import SchemaSettingsEditor from "$lib/components/settings/SchemaSettingsEditor.svelte";
-  import { externalSessionsSchema } from "$lib/config/external-sessions-schema";
-  import { externalSessionSettings, parseHostList } from "$lib/config/locality";
-  import { isDefaultPin } from "$lib/config/pin.svelte";
-  import { BUILTIN_PAGES } from "$lib/config/builtin-pages";
+  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
+  import SchemaSettingsEditor from "#lib/components/settings/SchemaSettingsEditor.svelte";
+  import { externalSessionsSchema } from "#lib/config/external-sessions-schema.ts";
+  import {
+    externalSessionSettings,
+    parseHostList,
+  } from "#lib/config/locality.ts";
+  import { isDefaultPin } from "#lib/config/pin.svelte.ts";
+  import { BUILTIN_PAGES } from "#lib/config/builtin-pages.ts";
   import {
     getSettings,
     initSettings,
     settingsSaveFailed,
     updateSettings,
-  } from "$lib/stores/settings.svelte";
-  import { getPageRegistry } from "$lib/stores/pages.svelte";
-  import type { PageRegistry } from "$lib/types/display";
+  } from "#lib/stores/settings.svelte.ts";
+  import { getPageRegistry } from "#lib/stores/pages.svelte.ts";
+  import type { PageRegistry } from "#lib/types/display.ts";
 
   const tabs = [
     {

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { suggestTemplatesForState } from "$lib/config/template-suggest";
-  import { templateBindingRows } from "$lib/config/slot-create";
-  import type { Template } from "$lib/types/display";
+  import { suggestTemplatesForState } from "#lib/config/template-suggest.ts";
+  import { templateBindingRows } from "#lib/config/slot-create.ts";
+  import type { Template } from "#lib/types/display.ts";
 
   let {
     state,

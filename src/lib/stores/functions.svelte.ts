@@ -1,5 +1,5 @@
-import { configId } from "$lib/config/config-id";
-import type { FunctionLibrary, FunctionTemplate } from "$lib/types/device";
+import { configId } from "#lib/config/config-id.ts";
+import type { FunctionLibrary, FunctionTemplate } from "#lib/types/device.ts";
 
 export const functionListId = (instance: string) =>
   configId("functionList", instance);

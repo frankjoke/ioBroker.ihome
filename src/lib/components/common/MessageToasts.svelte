@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { registerProgramStateId } from "$lib/stores/program-states.svelte";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
   import {
     messageToastOptions,
     parseMessagePage,
-  } from "$lib/config/messages-ops";
-  import { toast } from "$lib/stores/toasts.svelte";
+  } from "#lib/config/messages-ops.ts";
+  import { toast } from "#lib/stores/toasts.svelte.ts";
 
   const messagesId = $derived(`${ioBroker.namespace}.info.messages`);
   /** -1 means “not seen yet”: the current page is skipped, never replayed. */

@@ -1,46 +1,49 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import IconButton from "$lib/components/common/IconButton.svelte";
-  import OptionTabs from "$lib/components/common/OptionTabs.svelte";
-  import HelpSection from "$lib/components/templates/HelpSection.svelte";
-  import type { LogicDef } from "$logic/types";
-  import type { LogicReading } from "$logic/engine";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
+  import HelpSection from "#lib/components/templates/HelpSection.svelte";
+  import type { LogicDef } from "#logic/types.ts";
+  import type { LogicReading } from "#logic/engine.ts";
   import {
     commitLogics,
     getLogicDocument,
     logicBlocked,
     logicSaveFailed,
     logicsLoadKind,
-  } from "$lib/stores/logics.svelte";
-  import LogicEditor from "$lib/components/logic/LogicEditor.svelte";
-  import LogSheet from "$lib/components/logic/LogSheet.svelte";
-  import TemplateInsert from "$lib/components/logic/TemplateInsert.svelte";
-  import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
-  import NameModal from "$lib/components/common/NameModal.svelte";
-  import { deleteTitle } from "$lib/utils/delete-title";
-  import { nextAfterRemoval } from "$lib/utils/list-selection";
-  import { renameMemoryRefs, renameLogicRefs } from "$lib/config/logic-rename";
-  import { keepManaged } from "$lib/config/logic-managed";
-  import { validateLogicDocument } from "$logic/validate";
-  import type { Issue } from "$logic/validate";
-  import { getVariables } from "$lib/stores/variables.svelte";
-  import { variableNameFor } from "$lib/config/variables";
-  import { stateIdFor } from "$lib/config/variables";
+  } from "#lib/stores/logics.svelte.ts";
+  import LogicEditor from "#lib/components/logic/LogicEditor.svelte";
+  import LogSheet from "#lib/components/logic/LogSheet.svelte";
+  import TemplateInsert from "#lib/components/logic/TemplateInsert.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import NameModal from "#lib/components/common/NameModal.svelte";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
+  import { nextAfterRemoval } from "#lib/utils/list-selection.ts";
+  import {
+    renameMemoryRefs,
+    renameLogicRefs,
+  } from "#lib/config/logic-rename.ts";
+  import { keepManaged } from "#lib/config/logic-managed.ts";
+  import { validateLogicDocument } from "#logic/validate.ts";
+  import type { Issue } from "#logic/validate.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import { variableNameFor } from "#lib/config/variables.ts";
+  import { stateIdFor } from "#lib/config/variables.ts";
   import {
     roomList,
     roomsOf,
     functionsOf,
     enumLabelFromObject,
-  } from "$lib/config/rooms";
-  import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-  import { formatAge, formatValue } from "$lib/config/format";
+  } from "#lib/config/rooms.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { formatAge, formatValue } from "#lib/config/format.ts";
   import {
     fetchPickerValues,
     getPickerValue,
-  } from "$lib/picker-values.svelte.js";
-  import { takeRequestedLogicConfig } from "$lib/pages.js";
-  import { patchView, readView } from "$lib/stores/page-view";
-  import { LOGIC_GUIDE } from "$lib/config/page-guides";
+  } from "#lib/picker-values.svelte.js";
+  import { takeRequestedLogicConfig } from "#lib/pages.js";
+  import { patchView, readView } from "#lib/stores/page-view.ts";
+  import { LOGIC_GUIDE } from "#lib/config/page-guides.ts";
 
   const doc = $derived(getLogicDocument());
   let selectedId = $state<string | null>(null);

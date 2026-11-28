@@ -37,12 +37,6 @@ export default defineConfig(({ mode }) => {
         router: {
           type: "hash",
         },
-        // The logic engine is shared with the adapter (adapter/logic), so the SPA
-        // imports exactly the code the adapter runs.
-        alias: {
-          $logic: "adapter/logic",
-          $adapter: "adapter",
-        },
         serviceWorker: {
           // registered in +layout.svelte, with updateViaCache: "none"
           register: false,

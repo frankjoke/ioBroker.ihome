@@ -4,9 +4,9 @@
 // fall back to the socket there. Writes always go over a dedicated socket.
 // Tests inject a transport instead of a real socket.
 
-import { ioBroker } from "$lib/ioBrokerConnect.svelte.js";
-import { loadIo2Client } from "$lib/socket-client";
-import { iconBase, iconSrc } from "$lib/utils/icon-url";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { loadIo2Client } from "#lib/socket-client.ts";
+import { iconBase, iconSrc } from "#lib/utils/icon-url.ts";
 
 export const META_ADAPTER = "ihome.meta";
 
