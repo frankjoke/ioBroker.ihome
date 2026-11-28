@@ -1,6 +1,5 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { goto } from "$app/navigation";
   import { getLogicDocument, commitLogics } from "$lib/stores/logics.svelte";
   import { nextAfterRemoval } from "$lib/utils/list-selection";
   import { isLocalUi } from "$lib/config/session-locality.svelte";
@@ -36,6 +35,7 @@
     embedded = false,
     focusId = "",
     dirty = $bindable(false),
+    onNavigate,
   }: {
     open: boolean;
     onClose: () => void;
@@ -43,6 +43,8 @@
     embedded?: boolean;
     focusId?: string;
     dirty?: boolean;
+    /** Opens a main-UI route path; the page/host owns routing. */
+    onNavigate?: (path: string) => void;
   } = $props();
 
   const doc = $derived(getLogicDocument());
@@ -262,7 +264,7 @@
       // thing that was just generated, so a second click cannot make a copy.
       applyOpen = false;
       requestLogicConfig(plan.logic.id);
-      void goto("#/logic");
+      onNavigate?.("#/logic");
     } catch (e) {
       applyError = e instanceof Error ? e.message : String(e);
     } finally {

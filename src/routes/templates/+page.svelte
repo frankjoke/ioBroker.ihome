@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from "$app/state";
+  import { goto } from "$app/navigation";
   import OptionTabs from "$lib/components/common/OptionTabs.svelte";
   import IconButton from "$lib/components/common/IconButton.svelte";
   import ConfirmModal from "$lib/components/common/ConfirmModal.svelte";
@@ -327,6 +328,7 @@
         focus={templateFocus}
         onFocusApplied={() => (focus = null)}
         onselect={rememberEntry}
+        onNavigate={(path) => void goto(`#${path}`)}
       />
     {/if}
   {/if}

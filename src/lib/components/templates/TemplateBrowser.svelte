@@ -64,6 +64,7 @@
     focus = null,
     onFocusApplied,
     onselect,
+    onNavigate,
   }: {
     dirty?: boolean;
     search?: string;
@@ -75,6 +76,8 @@
     onFocusApplied?: () => void;
     /** Reports the unfolded row (or null) so the page can remember it. */
     onselect?: (entry: { kind: string; id: string } | null) => void;
+    /** Opens a main-UI route path; the page/host owns routing. */
+    onNavigate?: (path: string) => void;
   } = $props();
   let lastFocus = "";
   const local = $derived(isLocalUi());
@@ -886,6 +889,7 @@
                   bind:dirty={editorDirty}
                   onClose={() => {}}
                   onGenerated={() => {}}
+                  {onNavigate}
                 />
               {:else if entry.kind === "bundle" && selectedBundle}
                 <BundleEditor
