@@ -39,6 +39,18 @@ export function formulaTemplateProblem(value: unknown): string | null {
 const DEW_POINT =
   "(237.7 * (Math.log(humidity / 100) + (17.27 * temperature) / (237.7 + temperature))) / (17.27 - (Math.log(humidity / 100) + (17.27 * temperature) / (237.7 + temperature)))";
 
+export const BUILTIN_FORMULAS: FormulaTemplate[] = [
+  {
+    id: "builtin-w-to-kw",
+    name: "W → kW",
+    expr: "power / 1000",
+    precision: 3,
+    unit: "kW",
+    notes:
+      'Watts to kilowatts. Replace "power" with the label of the W control, or use get("state.id") / 1000. A formula is an expression, not a function.',
+  },
+];
+
 export const SEED_TEMPLATES: FormulaTemplate[] = [
   {
     id: "seed-dew-point",

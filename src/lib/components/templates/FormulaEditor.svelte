@@ -55,6 +55,7 @@
       onchange={(code) => (draft.expr = code)}
       label="Formula expression"
       mode="expression"
+      hint="Expression, not a function — no raw/result. Use labels or get('state.id'); helpers: sum, avg, count, any, all, min, max. Example: power / 1000."
     /></label
   >
   <div class="form-grid">

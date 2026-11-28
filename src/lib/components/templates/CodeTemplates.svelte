@@ -6,6 +6,7 @@
   import { nextAfterRemoval } from "$lib/utils/list-selection";
   import IconButton from "$lib/components/common/IconButton.svelte";
   import { BUILTIN_FUNCTIONS } from "$lib/config/function-presets";
+  import { BUILTIN_FORMULAS } from "$lib/config/formulas";
   import {
     codeEntries,
     filterCodeEntries,
@@ -91,6 +92,7 @@
       formulaOnly ? [] : BUILTIN_FUNCTIONS,
       pluginSet.formulas,
       formulaOnly ? [] : pluginSet.functions,
+      BUILTIN_FORMULAS,
     ),
   );
   const shown = $derived(filterCodeEntries(entries, search, sortDir));
@@ -120,7 +122,8 @@
       return getPluginContribution(entry.key ?? entry.id)?.value;
     }
     return entry.kind === "formula"
-      ? formulas.find((template) => template.id === entry.id)
+      ? (formulas.find((template) => template.id === entry.id) ??
+          BUILTIN_FORMULAS.find((template) => template.id === entry.id))
       : (functions.find((template) => template.id === entry.id) ??
           BUILTIN_FUNCTIONS.find((template) => template.id === entry.id));
   }
@@ -171,10 +174,14 @@
       return;
     }
     if (entry.kind === "formula") {
-      const template = formulas.find((item) => item.id === entry.id);
+      const builtin = BUILTIN_FORMULAS.find((item) => item.id === entry.id);
+      const user = formulas.find((item) => item.id === entry.id);
+      const template = user ?? builtin;
       if (!template) return;
       draftKind = "formula";
-      draft = { ...template };
+      draft = builtin
+        ? { ...builtin, id: newId(), name: `${builtin.name} copy` }
+        : { ...template };
     } else {
       const builtin = BUILTIN_FUNCTIONS.find((item) => item.id === entry.id);
       const user = functions.find((item) => item.id === entry.id);

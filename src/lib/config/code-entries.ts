@@ -61,6 +61,7 @@ export function codeEntries(
   builtinFunctions: FunctionTemplate[],
   pluginFormulas: Sourced<FormulaTemplate>[] = [],
   pluginFunctions: Sourced<FunctionTemplate>[] = [],
+  builtinFormulas: FormulaTemplate[] = [],
 ): CodeEntry[] {
   return [
     ...formulas.map((template) =>
@@ -71,6 +72,16 @@ export function codeEntries(
         template.notes ?? "",
         template.expr,
         false,
+      ),
+    ),
+    ...builtinFormulas.map((template) =>
+      entry(
+        "formula",
+        template.id,
+        template.name,
+        template.notes ?? "",
+        template.expr,
+        true,
       ),
     ),
     ...userFunctions.map((template) =>

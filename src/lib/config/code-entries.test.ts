@@ -51,4 +51,22 @@ describe("codeEntries", () => {
     expect(entries.map((entry) => entry.id)).toEqual(["f", "fn", "builtin"]);
     expect(entries.map((entry) => entry.builtin)).toEqual([false, false, true]);
   });
+
+  it("includes built-in formula examples", () => {
+    const builtin: FormulaTemplate = {
+      id: "builtin-w-to-kw",
+      name: "W → kW",
+      expr: "power / 1000",
+      unit: "kW",
+    };
+    const entries = codeEntries([], [], [], [], [], [builtin]);
+    expect(entries).toEqual([
+      expect.objectContaining({
+        kind: "formula",
+        id: "builtin-w-to-kw",
+        preview: "power / 1000",
+        builtin: true,
+      }),
+    ]);
+  });
 });
