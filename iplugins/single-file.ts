@@ -20,21 +20,19 @@ export function inlineHtml(html: string, assets: BundleAsset[]): string {
         `<script[^>]*src="[^"]*${name}"[^>]*></script>`,
         "g",
       );
+      const code = asset.code.replace(/<\/script/gi, "<\\/script");
+      // A function replacement: `$` sequences in the code (e.g. `$`` or `$&`)
+      // are literal text, not String.replace patterns.
       const next = result.replace(
         script,
-        `<script type="module">${asset.code.replace(
-          /<\/script/gi,
-          "<\\/script",
-        )}</script>`,
+        () => `<script type="module">${code}</script>`,
       );
       if (next !== result) result = next;
     }
     if (asset.css !== undefined) {
       const link = new RegExp(`<link[^>]*href="[^"]*${name}"[^>]*>`, "g");
-      const next = result.replace(
-        link,
-        `<style>${asset.css.replace(/<\/style/gi, "<\\/style")}</style>`,
-      );
+      const css = asset.css.replace(/<\/style/gi, "<\\/style");
+      const next = result.replace(link, () => `<style>${css}</style>`);
       if (next !== result) result = next;
     }
   }

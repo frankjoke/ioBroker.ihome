@@ -31,3 +31,13 @@ it("rejects Vite's dynamic-import preload placeholder", () => {
     ]),
   ).toThrow(/__VITE_PRELOAD__/);
 });
+
+it("keeps dollar replacement patterns in the inlined code literal", () => {
+  const code = 'const before = `$`; const match = "$&";';
+  const result = inlineHtml(
+    '<script type="module" src="./index.js"></script>',
+    [{ fileName: "index.js", code }],
+  );
+  expect(result).toContain(code);
+  expect(result).not.toContain("<!doctype html>");
+});
