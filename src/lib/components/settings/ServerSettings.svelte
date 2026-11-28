@@ -33,6 +33,8 @@
   import { sessionClass } from "#lib/config/session-locality.svelte.ts";
   import { showsExternalPolicyCard } from "#lib/config/locality.ts";
 
+  let { section = "" }: { section?: string } = $props();
+
   const storage = getStorage();
   let namespaceDraft = $state(untrack(() => ioBroker.namespace ?? ""));
   let lastRunningNamespace = "";
@@ -87,7 +89,18 @@
   });
 
   /** One collapsible item per form; the line keeps what fits, the editor the rest. */
-  let openSection = $state("");
+  let openSection = $state(untrack(() => section));
+  $effect(() => {
+    if (section) openSection = section;
+  });
+
+  function visible(name: string): boolean {
+    if (!section) return true;
+    if (section === "security") {
+      return name === "security" || name === "external" || name === "caddy";
+    }
+    return section === name;
+  }
 
   /** What local frame/HTML links should start with in this view: relative in
    *  production (follows the page origin, so it works locally and through
@@ -206,7 +219,11 @@
 <div class="server-page">
   <fieldset class="lock-zone" disabled={locked}>
     <div class="settings-list">
-      <div class="item" class:open={openSection === "connection"}>
+      <div
+        class="item"
+        class:open={openSection === "connection"}
+        class:section-hidden={!visible("connection")}
+      >
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="item-line" onclick={(e) => onLineClick(e, "connection")}>
@@ -358,7 +375,11 @@
         {/if}
       </div>
 
-      <div class="item" class:open={openSection === "security"}>
+      <div
+        class="item"
+        class:open={openSection === "security"}
+        class:section-hidden={!visible("security")}
+      >
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="item-line" onclick={(e) => onLineClick(e, "security")}>
@@ -426,7 +447,11 @@
         {/if}
       </div>
 
-      <div class="item" class:open={openSection === "push"}>
+      <div
+        class="item"
+        class:open={openSection === "push"}
+        class:section-hidden={!visible("push")}
+      >
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="item-line" onclick={(e) => onLineClick(e, "push")}>
@@ -464,7 +489,11 @@
       </div>
 
       {#if showExternalCard}
-        <div class="item" class:open={openSection === "external"}>
+        <div
+          class="item"
+          class:open={openSection === "external"}
+          class:section-hidden={!visible("external")}
+        >
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <!-- svelte-ignore a11y_no_static_element_interactions -->
           <div class="item-line" onclick={(e) => onLineClick(e, "external")}>
@@ -489,7 +518,11 @@
         </div>
 
         {#if caddyPlugin}
-          <div class="item" class:open={openSection === "caddy"}>
+          <div
+            class="item"
+            class:open={openSection === "caddy"}
+            class:section-hidden={!visible("caddy")}
+          >
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <div class="item-line" onclick={(e) => onLineClick(e, "caddy")}>
@@ -513,7 +546,11 @@
         {/if}
       {/if}
 
-      <div class="item" class:open={openSection === "about"}>
+      <div
+        class="item"
+        class:open={openSection === "about"}
+        class:section-hidden={!visible("about")}
+      >
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="item-line" onclick={(e) => onLineClick(e, "about")}>
@@ -611,7 +648,9 @@
 
   <!-- Per-device, not a broker setting: reachable without the config PIN
        because the route gate already asks before the page mounts. -->
-  <PhoneCard />
+  {#if !section || section === "push"}
+    <PhoneCard />
+  {/if}
 
   <!-- The modals above open only from a control inside the fieldset; the
        route-level PIN gate in +layout.svelte is what asks before this page
@@ -619,6 +658,10 @@
 </div>
 
 <style>
+  .section-hidden {
+    display: none;
+  }
+
   .server-page {
     display: flex;
     flex-direction: column;

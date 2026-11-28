@@ -4,7 +4,7 @@
   import ServerSettings from "#lib/components/settings/ServerSettings.svelte";
   import { patchView, readView } from "#lib/stores/page-view.ts";
 
-  type Tab = "interface" | "server";
+  type Tab = "interface" | "connection" | "security" | "push" | "about";
 
   const tabs = [
     {
@@ -13,9 +13,24 @@
       hint: "Theme, colours, tile text and tile size.",
     },
     {
-      id: "server",
-      label: "Server & Security",
-      hint: "Connection, access, PIN, phone and history.",
+      id: "connection",
+      label: "Connection",
+      hint: "Broker address, admin page and namespace.",
+    },
+    {
+      id: "security",
+      label: "Security",
+      hint: "PIN, external sessions and Caddy services.",
+    },
+    {
+      id: "push",
+      label: "Phone",
+      hint: "Push notification keys and devices.",
+    },
+    {
+      id: "about",
+      label: "About",
+      hint: "Version and build information.",
     },
   ];
 
@@ -23,15 +38,28 @@
     const hash = globalThis.location.hash;
     const query = hash.includes("?") ? hash.slice(hash.indexOf("?") + 1) : "";
     const value = new URLSearchParams(query).get("tab");
-    return value === "interface" || value === "server" ? value : undefined;
+    if (value === "server") return "connection";
+    return value === "interface" ||
+      value === "connection" ||
+      value === "security" ||
+      value === "push" ||
+      value === "about"
+      ? value
+      : undefined;
   }
 
   const saved = readView("/setup");
   const initial: Tab =
     requestedTab() ??
-    (saved?.tab === "server" || saved?.tab === "interface"
-      ? saved.tab
-      : "interface");
+    (saved?.tab === "server"
+      ? "connection"
+      : saved?.tab === "connection" ||
+          saved?.tab === "security" ||
+          saved?.tab === "push" ||
+          saved?.tab === "about" ||
+          saved?.tab === "interface"
+        ? saved.tab
+        : "interface");
   let tabValue = $state<Tab | null>(initial);
   const tab = $derived(tabValue ?? "interface");
 
@@ -62,7 +90,7 @@
   {#if tab === "interface"}
     <InterfaceSettings />
   {:else}
-    <ServerSettings />
+    <ServerSettings section={tab} />
   {/if}
 </div>
 
