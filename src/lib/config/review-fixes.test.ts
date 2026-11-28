@@ -127,7 +127,7 @@ it("makes an id even where crypto.randomUUID is missing (plain HTTP)", () => {
   try {
     // A plain-HTTP origin has crypto.getRandomValues but no randomUUID.
     Object.defineProperty(globalThis, "crypto", {
-      value: { getRandomValues: (a: Uint8Array) => real.getRandomValues(a) },
+      value: { getRandomValues: real.getRandomValues.bind(real) },
       configurable: true,
     });
     const id = newId();

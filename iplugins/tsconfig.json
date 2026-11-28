@@ -12,6 +12,7 @@
     "noEmit": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["svelte", "vite/client", "node"],
+    "ignoreDeprecations": "6.0",
     "baseUrl": "..",
     "paths": {
       "$lib": ["src/lib"],
