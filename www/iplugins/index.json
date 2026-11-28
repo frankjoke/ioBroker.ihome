@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "builtAt": 1795889773081,
+  "builtAt": 1795891291816,
   "plugins": [
     {
       "id": "diagnostics",
@@ -8,6 +8,15 @@
       "description": "Checks the iPlugin build, socket, templates and icons.",
       "icon": "troubleshoot",
       "order": 900,
+      "optional": true,
+      "version": "0.1.0"
+    },
+    {
+      "id": "plugins",
+      "title": "Plugins (iPlugin test)",
+      "description": "Runs the Plugins page inside an iPlugin without replacing the main page.",
+      "icon": "extension",
+      "order": 920,
       "optional": true,
       "version": "0.1.0"
     }
