@@ -1,4 +1,4 @@
-import type { Transform, TransformStep } from "$lib/types/device";
+import type { DeviceType, Transform, TransformStep } from "$lib/types/device";
 import { DEVICE_FEATURES, featureForType } from "$lib/config/features";
 import { SIZE_UNIT, scaleSize } from "$lib/config/size-ops";
 
@@ -137,9 +137,10 @@ export function migrateRegistry(raw: any, sizeUnitDone = false): any {
       ...(doubleSizes && d.size ? { size: scaleSize(d.size) } : {}),
       controls: Array.isArray(d.controls)
         ? d.controls.map((c: any) => {
+            const type = d.type as DeviceType | undefined;
             const feature =
-              d.type && DEVICE_FEATURES[d.type]
-                ? featureForType(d.type, c.feature)
+              type && DEVICE_FEATURES[type]
+                ? featureForType(type, c.feature)
                 : c.feature;
             return {
               ...c,

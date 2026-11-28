@@ -3,12 +3,14 @@ import { SvelteSet } from "svelte/reactivity";
 
 // Remembered across StatePicker open/close so adding a sibling state does not
 // require re-navigating the tree.
-export const pickerFilters = $state({
-  adapter: "",
-  room: [],
-  functions: [],
-  search: "",
-});
+export const pickerFilters = $state(
+  /** @type {{ adapter: string, room: string[], functions: string[], search: string }} */ ({
+    adapter: "",
+    room: [],
+    functions: [],
+    search: "",
+  }),
+);
 
 export const pickerExpanded = new SvelteSet();
 

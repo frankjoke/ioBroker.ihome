@@ -23,7 +23,7 @@
   function submit(e: SubmitEvent) {
     e.preventDefault();
     const next = value.trim();
-    error = validate?.(next) ?? null;
+    error = validate?.(next) ?? "";
     if (error) return;
     onSubmit(next);
   }
