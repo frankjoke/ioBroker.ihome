@@ -325,8 +325,10 @@ export function variableStateSpec(
     "array",
   ];
   const type = known.includes(v.type) ? v.type : "string";
-  // `json` is the editor's shorthand for a JSON string state with role `json`.
-  const commonType = type === "json" ? "string" : type;
+  // `json` is the editor's shorthand for a JSON string state with role `json`;
+  // `multistate` is a number with labels in `common.states`, not a state type.
+  const commonType =
+    type === "json" ? "string" : type === "multistate" ? "number" : type;
   const initial = initialValue(type);
   const common: Record<string, unknown> = { type: commonType };
   if (creating) {

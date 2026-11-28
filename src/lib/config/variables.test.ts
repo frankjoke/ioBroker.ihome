@@ -114,7 +114,7 @@ describe("variableStateSpec", () => {
     expect(spec).toMatchObject({
       id: "ihome.0.Variables.Mode",
       common: {
-        type: "multistate",
+        type: "number",
         role: "state",
         def: 0,
         states: { "0": "Off", "1": "On" },
@@ -136,7 +136,7 @@ describe("variableStateSpec", () => {
       false,
     );
     expect(spec).toMatchObject({
-      common: { type: "multistate", unit: "x", states: { "0": "Off" } },
+      common: { type: "number", unit: "x", states: { "0": "Off" } },
     });
     expect(spec).not.toHaveProperty("initial");
     expect(spec?.common).not.toHaveProperty("name");

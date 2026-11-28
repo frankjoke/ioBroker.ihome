@@ -45,11 +45,11 @@ describe("logicOutputSpec", () => {
     });
   });
 
-  it("builds a multistate output with state labels", () => {
+  it("builds a number output with state labels", () => {
     expect(logicOutputSpec(machine(), "ihome.0")).toMatchObject({
       id: "ihome.0.Logic.light",
       common: {
-        type: "multistate",
+        type: "number",
         role: "level.state",
         unit: "",
         states: { "0": "Idle", "1": "On" },

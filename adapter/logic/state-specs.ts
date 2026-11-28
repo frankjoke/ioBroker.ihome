@@ -20,7 +20,8 @@ export function logicOutputSpec(
   const object = output.type === "object";
   const mixed = output.type === "mixed";
   // A machine state is a number: the index of its state name with the names in
-  // `common.states` (type `multistate`). Object/mixed machine outputs are data,
+  // `common.states`; ioBroker's `common.type` stays `number` (multistate is the
+  // UI concept, not a state type). Object/mixed machine outputs are data,
   // written only by `set("$self", …)`, so they keep their own shape.
   const indexed =
     def.kind === "machine" &&
@@ -32,7 +33,7 @@ export function logicOutputSpec(
     id: `${namespace}.Logic.${def.id}`,
     common: {
       name: def.name,
-      type: numeric ? "multistate" : object ? "string" : output.type,
+      type: numeric ? "number" : object ? "string" : output.type,
       role: numeric
         ? "level.state"
         : object
