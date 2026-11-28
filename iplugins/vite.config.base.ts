@@ -25,6 +25,7 @@ export function createIPluginConfig({
       alias: {
         $lib: `${projectRoot}/src/lib`,
         $logic: `${projectRoot}/adapter/logic`,
+        $adapter: `${projectRoot}/adapter`,
       },
     },
     build: {

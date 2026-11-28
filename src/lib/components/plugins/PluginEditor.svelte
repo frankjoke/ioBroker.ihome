@@ -172,18 +172,10 @@
             uses?: unknown[];
           }
         | undefined;
-      const tiles = Array.isArray(
-        (
-          raw.contributions as
-            { tiles?: { id?: unknown; name?: unknown }[] } | undefined
-        )?.tiles,
-      )
-        ? (
-            (
-              raw.contributions as
-                { tiles?: { id?: unknown; name?: unknown }[] } | undefined
-            ).tiles ?? []
-          )
+      const contributions = raw.contributions as
+        { tiles?: { id?: unknown; name?: unknown }[] } | undefined;
+      const tiles = Array.isArray(contributions?.tiles)
+        ? (contributions.tiles ?? [])
             .map((entry) => ({
               id: String(entry.id ?? ""),
               name: typeof entry.name === "string" ? entry.name : "",

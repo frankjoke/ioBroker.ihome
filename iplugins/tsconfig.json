@@ -17,7 +17,9 @@
       "$lib": ["src/lib"],
       "$lib/*": ["src/lib/*"],
       "$logic": ["adapter/logic"],
-      "$logic/*": ["adapter/logic/*"]
+      "$logic/*": ["adapter/logic/*"],
+      "$adapter": ["adapter"],
+      "$adapter/*": ["adapter/*"]
     }
   },
   "include": ["./**/*.ts", "./**/*.svelte"],
