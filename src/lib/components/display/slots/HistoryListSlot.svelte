@@ -7,6 +7,7 @@
     readHistory,
   } from "#lib/stores/history.svelte.ts";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { statesAreReady } from "#lib/states.svelte.js";
   import type { EnrichedControl } from "#lib/types/device.ts";
 
   let { control, count = 4 }: { control: EnrichedControl; count?: number } =
@@ -16,8 +17,14 @@
 
   $effect(() => {
     if (!control.stateId || !spec) return;
+    const mainReady = ioBroker.states.get(control.stateId) !== undefined;
+    if (!statesAreReady() && !mainReady) return;
     ensureHistory(ioBroker, control.stateId, spec);
-    // Feed live samples, or a tablet left open keeps drawing the fetched range.
+  });
+
+  // Feed live samples, or a tablet left open keeps drawing the fetched range.
+  $effect(() => {
+    if (!control.stateId || !spec) return;
     const st: any = (ioBroker.states as any)?.get(control.stateId);
     if (st && typeof st.ts === "number" && Number.isFinite(st.val)) {
       noteLive(control.stateId, spec, { ts: st.ts, val: st.val });

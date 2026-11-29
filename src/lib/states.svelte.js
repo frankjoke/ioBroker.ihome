@@ -8,6 +8,12 @@ const loaded = new SvelteSet();
 const objectsLoaded = new SvelteSet();
 let loading = false;
 let rerun = false;
+/** Main tile values are in; history/sparklines may start fetching now. */
+let statesReady = $state(false);
+
+export function statesAreReady() {
+  return statesReady;
+}
 
 // One request for a whole batch: `getStates(ids)` returns every value at once,
 // so the tiles fill in one pass instead of trickling in per round trip.
@@ -88,6 +94,9 @@ export async function loadUsedStates() {
     return;
   }
   loading = true;
+  // Charts wait for the main values: history queries must not compete with
+  // the one bulk state read.
+  statesReady = false;
   try {
     // Arm the subscriptions first: whatever changed between the last
     // subscribe and this read would otherwise never reach the cache.
@@ -114,5 +123,7 @@ export async function loadUsedStates() {
   if (rerun) {
     rerun = false;
     await loadUsedStates();
+  } else {
+    statesReady = true;
   }
 }

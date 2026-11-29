@@ -8,6 +8,7 @@
     readHistory,
   } from "#lib/stores/history.svelte.ts";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { statesAreReady } from "#lib/states.svelte.js";
 
   let {
     series,
@@ -22,15 +23,28 @@
     decimals?: number;
   } = $props();
 
-  // Fetch and feed every series (the store dedupes per state + spec), so the
-  // tile chart and a row chart read one cache.
+  // Fetch every series once the main values are in (the store dedupes per
+  // state + spec), so the tile chart and a row chart read one cache.
   $effect(() => {
+    // The tile's own main reading is the priority; once it exists the chart
+    // may ask for history, even if a later bulk pass is still running.
+    const main = series[0]?.control.stateId;
+    const mainReady = main ? ioBroker.states.get(main) !== undefined : true;
+    if (!statesAreReady() && !mainReady) return;
     for (const s of series) {
       const spec = s.control.history;
       const id = s.control.stateId;
       if (!spec || !id) continue;
       ensureHistory(ioBroker, id, spec);
-      // Live samples, or a tablet left open keeps drawing the fetched range.
+    }
+  });
+
+  // Live samples, or a tablet left open keeps drawing the fetched range.
+  $effect(() => {
+    for (const s of series) {
+      const spec = s.control.history;
+      const id = s.control.stateId;
+      if (!spec || !id) continue;
       const st: any = (ioBroker.states as any)?.get(id);
       if (st && typeof st.ts === "number" && Number.isFinite(st.val)) {
         noteLive(id, spec, { ts: st.ts, val: st.val });
