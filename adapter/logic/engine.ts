@@ -90,6 +90,8 @@ export interface EngineDeps {
     offset: number,
     from: number,
   ): number | undefined;
+  /** Sun altitude/azimuth in degrees for `at`, from the system location. */
+  sunPosition?(at: number): { altitude: number; azimuth: number } | undefined;
 }
 
 export interface EngineOptions {
@@ -447,6 +449,7 @@ export function createEngine(
         now: () => deps.now(),
         nextAstro: (event, offset, from) =>
           deps.nextAstro?.(event, offset, from),
+        sunPosition: (at) => deps.sunPosition?.(at),
       });
     } catch (error) {
       deps.log("warn", def.id, errorText(error));

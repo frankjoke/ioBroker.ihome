@@ -273,6 +273,11 @@
               dotted state id; <code>set("name", value)</code> writes the same
             </li>
             <li>
+              <code>sunPosition()</code> returns
+              <code>&#123; altitude, azimuth &#125;</code> in degrees from the system
+              location
+            </li>
+            <li>
               <code>set("name", value, &#123; ts: epochMs &#125;)</code> writes
               with the source timestamp (also on
               <code>state("name").set(...)</code>); repeated values are kept

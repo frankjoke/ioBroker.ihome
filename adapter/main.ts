@@ -717,6 +717,16 @@ class IHome extends utils.Adapter {
     return undefined;
   }
 
+  /** Sun altitude/azimuth in degrees at `at`, from the system location. */
+  private sunPosition(
+    at: number,
+  ): { altitude: number; azimuth: number } | undefined {
+    if (!this.astroConfig) return undefined;
+    const { lat, lon } = this.astroConfig;
+    const position = SunCalc.getPosition(new Date(at), lat, lon);
+    return { altitude: position.altitude, azimuth: position.azimuth };
+  }
+
   /**
    * The logic engine (spec 2026-10-31). Reads its document, subscribes exactly
    * the refs it names, then swaps engines so a reload never leaves a gap with
@@ -831,6 +841,7 @@ class IHome extends utils.Adapter {
         this.callPlugin(id, payload),
       nextAstro: (event: AstroEvent, offset: number, from: number) =>
         this.nextAstro(event, offset, from),
+      sunPosition: (at: number) => this.sunPosition(at),
     };
 
     try {

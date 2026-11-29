@@ -51,6 +51,8 @@ export interface RuntimeHooks {
     offset: number,
     from: number,
   ): number | undefined;
+  /** Sun altitude/azimuth in degrees for `at`, from the system location. */
+  sunPosition?(at: number): { altitude: number; azimuth: number } | undefined;
 }
 
 export interface LogicRuntime {
@@ -418,6 +420,14 @@ export function createLogicRuntime(
     if (typeof at !== "number" || !Number.isFinite(at))
       throw new Error("astro from must be a finite epoch in milliseconds");
     return hooks.nextAstro?.(event, off, at);
+  });
+  define("sunPosition", (from?: unknown) => {
+    const at = from === undefined ? hooks.now() : from;
+    if (typeof at !== "number" || !Number.isFinite(at))
+      throw new Error(
+        "sunPosition time must be a finite epoch in milliseconds",
+      );
+    return hooks.sunPosition?.(at);
   });
   define("goto", function (state?: unknown): void {
     if (inTask && arguments.length > 0 && state !== NOACTION) {

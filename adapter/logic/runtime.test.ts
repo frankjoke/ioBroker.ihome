@@ -20,6 +20,7 @@ function runtimeFor(
   source: string,
   info: Record<string, NameInfo> = {},
   nextAstro?: RuntimeHooks["nextAstro"],
+  sunPosition?: RuntimeHooks["sunPosition"],
 ) {
   const writes: unknown[][] = [];
   const messages: unknown[][] = [];
@@ -39,6 +40,7 @@ function runtimeFor(
       fetches.push({ url, options, run, depth }),
     now: () => 1000,
     nextAstro,
+    sunPosition,
   });
   return { runtime, writes, messages, fetches };
 }
@@ -108,6 +110,38 @@ it("asks the engine for the next astro time", () => {
   expect(() =>
     badOffset.runtime.runExpr({ code: 'astro("dawn", "x")' }, 0),
   ).toThrow(/offset/);
+});
+
+it("asks the engine for the sun position", () => {
+  const calls: number[] = [];
+  const { runtime } = runtimeFor(
+    "sunPosition(1234).altitude",
+    {},
+    undefined,
+    (at) => {
+      calls.push(at);
+      return { altitude: 12.3, azimuth: 180 };
+    },
+  );
+  expect(runtime.runExpr({ code: "sunPosition(1234).altitude" }, 0)).toBe(12.3);
+  expect(calls).toEqual([1234]);
+
+  const current = runtimeFor("sunPosition()", {}, undefined, (at) => {
+    calls.push(at);
+    return { altitude: -4, azimuth: 90 };
+  });
+  expect(current.runtime.runExpr({ code: "sunPosition()" }, 0)).toEqual({
+    altitude: -4,
+    azimuth: 90,
+  });
+  expect(calls.at(-1)).toBe(1000);
+
+  expect(() =>
+    runtimeFor('sunPosition("x")').runtime.runExpr(
+      { code: 'sunPosition("x")' },
+      0,
+    ),
+  ).toThrow(/sunPosition/);
 });
 
 it("state() exposes metadata and writes", () => {
