@@ -459,8 +459,9 @@
 
   .row input.unit,
   .row input.decimals {
-    flex: 0 0 5rem;
+    flex: 0 0 auto;
     width: 5rem;
     min-width: 5rem;
+    height: auto;
   }
 </style>
