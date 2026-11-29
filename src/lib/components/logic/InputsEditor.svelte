@@ -459,6 +459,15 @@
     min-width: 0;
   }
 
+  /* A state's reading can be a whole JSON document; keep the row one line. */
+  .input-reading {
+    min-width: 0;
+    max-width: 18rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .fields {
     display: flex;
     flex-wrap: wrap;

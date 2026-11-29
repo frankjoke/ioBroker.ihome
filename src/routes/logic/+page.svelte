@@ -970,9 +970,15 @@
     font-size: 18px;
   }
 
-  /* The reading is the row's answer; the name, the output and the age are context. */
+  /* The reading is the row's answer; the name, the output and the age are context.
+     A JSON output can be huge, so the row keeps one clipped line. */
   .reading {
     font-weight: 500;
+    min-width: 0;
+    max-width: 18rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .inline {
