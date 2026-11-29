@@ -149,6 +149,10 @@ IOBROKER_MCP=http://<broker>:8082/mcp/ npm run deploy:www
 `npm run build` before committing UI changes.
 
 ## Changelog
+### 0.6.9 (2026-11-29)
+
+Fast startup and a self-healing connection: used states load in one bulk pass, sparklines wait for the main values, and the SPA retries a lost broker connection instead of staying red. The logic editor shows the full current value in a selectable field, clips long list readings, and lets number outputs choose a role and decimals. The States detail shows the last update time, age and ack. Test iPlugins are gone and a single iPlugin opens directly; cog-page tabs stay visible while scrolling.
+
 ### 0.6.8 (2026-11-29)
 
 Normalizes the Plugins hub: Plugins is the primary entry, optional diagnostics and the Templates test are grouped under Optional, the old /iplugin URL uses the Plugins title, and a cog-menu separator keeps Setup after the plugin-page group.

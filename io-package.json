@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.8",
+    "version": "0.6.9",
     "news": {
+      "0.6.9": {
+        "en": "Fast startup and a self-healing connection: used states load in one bulk pass, sparklines wait for the main values, and the SPA retries a lost broker connection instead of staying red. The logic editor shows the full current value in a selectable field, clips long list readings, and lets number outputs choose a role and decimals. The States detail shows the last update time, age and ack. Test iPlugins are gone and a single iPlugin opens directly; cog-page tabs stay visible while scrolling.",
+        "de": "Schneller Start und selbstheilende Verbindung: Die verwendeten States werden in einem Rutsch geladen, Sparklines warten auf die Hauptwerte, und die SPA verbindet sich nach einem Ausfall automatisch neu, statt rot zu bleiben. Der Logik-Editor zeigt den vollständigen aktuellen Wert in einem auswählbaren Feld, kürzt lange Listenwerte und lässt Zahlen-Ausgänge Rolle und Dezimalstellen wählen. Die State-Details zeigen letzte Aktualisierungszeit, Alter und Ack. Die Test-iPlugins sind entfernt, ein einzelnes iPlugin öffnet direkt, und die Tabs der Konfigurationsseiten bleiben beim Scrollen sichtbar."
+      },
       "0.6.8": {
         "en": "Normalizes the Plugins hub: Plugins is the primary entry, optional diagnostics and the Templates test are grouped under Optional, the old /iplugin URL uses the Plugins title, and a cog-menu separator keeps Setup after the plugin-page group.",
         "de": "Der Plugins-Hub ist aufgeräumt: Plugins ist der Haupteintrag, optionale Diagnose und der Templates-Test stehen unter Optional, die alte /iplugin-URL trägt den Titel Plugins, und ein Trenner im Zahnradmenü hält Setup hinter der Plugin-Seiten-Gruppe."
