@@ -51,6 +51,8 @@
   let inserting = $state(false);
   /** The adapter log drawer, opened from the title line. */
   let showLog = $state(false);
+  /** The sticky page header's height: an open item's line sticks below it. */
+  let headHeight = $state(0);
 
   // The layout gives the page the space the drawer leaves (see +layout.svelte).
   $effect(() => {
@@ -603,8 +605,8 @@
   <title>Logic - iHome</title>
 </svelte:head>
 
-<div class="logic-page">
-  <div class="item sticky-page-head">
+<div class="logic-page" style={`--logic-head-h: ${headHeight}px`}>
+  <div class="item sticky-page-head" bind:offsetHeight={headHeight}>
     <div class="item-line title-line">
       <div class="tabs-line">
         <OptionTabs
@@ -924,6 +926,25 @@
     max-width: 860px;
     /* Centered in the page — and, with the drawer open, in the leftover. */
     margin: 0 auto;
+  }
+
+  /* A long code field scrolls the item line out of view; keep the open item's
+     header (name, Save, enabled) below the sticky page header. */
+  .item.open > .item-line {
+    position: sticky;
+    top: calc(3.5rem + var(--logic-head-h, 0px));
+    z-index: 15;
+    margin: -0.25rem -0.5rem 0;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--border-radius-sm, 6px) var(--border-radius-sm, 6px) 0 0;
+    background: var(--row-hover);
+    box-shadow: 0 1px 0 var(--border-color);
+  }
+
+  @media (max-width: 640px), (max-height: 500px) {
+    .item.open > .item-line {
+      top: var(--logic-head-h, 0px);
+    }
   }
 
   .title-line {
