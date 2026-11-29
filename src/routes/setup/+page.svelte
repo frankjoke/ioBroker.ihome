@@ -73,7 +73,7 @@
 </svelte:head>
 
 <div class="setup-page">
-  <div class="item">
+  <div class="item sticky-page-head">
     <div class="item-line title-line">
       <div class="tabs-line">
         <OptionTabs

@@ -680,6 +680,20 @@ textarea {
   border-color: var(--primary-color);
 }
 
+/* Cog pages with tabs: keep the tab strip in place while the list scrolls.
+   The app bar is sticky above it on tablets; phones scroll the bar away. */
+.sticky-page-head {
+  position: sticky;
+  top: 3.5rem;
+  z-index: 20;
+}
+
+@media (max-width: 640px), (max-height: 500px) {
+  .sticky-page-head {
+    top: 0;
+  }
+}
+
 .item-line {
   display: flex;
   align-items: center;
