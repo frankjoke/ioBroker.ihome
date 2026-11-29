@@ -244,6 +244,7 @@
 
   {#each Object.entries(inputs) as [name, input] (name)}
     {@const open = editing === name}
+    {@const reading = sourceReading(input)}
     <div class="item" class:open>
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -261,8 +262,8 @@
           </button>
         {/if}
         <span class="input-source mono text-muted">{sourceLabel(input)}</span>
-        {#if sourceReading(input)}
-          <span class="input-reading mono">{sourceReading(input)}</span>
+        {#if !open && reading}
+          <span class="input-reading mono">{reading}</span>
         {/if}
         <span class="item-actions">
           {#if input.from.type === "state"}
@@ -359,6 +360,19 @@
               </div>
             {/if}
           </div>
+          {#if reading}
+            <label class="field reading-field">
+              <span class="label-mono">Value</span>
+              <textarea
+                class="reading-text"
+                readonly
+                spellcheck="false"
+                rows="4"
+                aria-label={`Current value of ${name}`}
+                value={reading}
+              ></textarea>
+            </label>
+          {/if}
         </div>
       {/if}
     </div>
@@ -459,13 +473,32 @@
     min-width: 0;
   }
 
-  /* A state's reading can be a whole JSON document; keep the row one line. */
+  /* A state's reading can be a whole JSON document; keep the folded row one line. */
   .input-reading {
     min-width: 0;
     max-width: 18rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* Folded out, the full reading is selectable and scrolls instead of clipping. */
+  .reading-field {
+    width: 100%;
+    margin-top: 0.4rem;
+  }
+
+  .reading-text {
+    width: 100%;
+    box-sizing: border-box;
+    max-height: 10rem;
+    overflow: auto;
+    resize: vertical;
+    font-family: var(--font-code);
+    font-size: var(--body-sm);
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .fields {
