@@ -188,6 +188,27 @@
     return liveReading(input.from.ref);
   }
 
+  /** A string/complex reading gets a textarea; numbers and booleans a field. */
+  function sourceReadingIsText(input: Input, reading: string): boolean {
+    if (input.from.type !== "state" || !input.from.ref) return false;
+    const ref = input.from.ref;
+    const id = ref.startsWith("$logic.")
+      ? `${ioBroker.namespace}.Logic.${ref.slice("$logic.".length)}`
+      : stateIdFor(ref, getVariables());
+    const common = ioBroker.objects.get(id)?.common;
+    const type = String(common?.type ?? "");
+    if (
+      type === "string" ||
+      type === "object" ||
+      type === "mixed" ||
+      type === "json"
+    ) {
+      return true;
+    }
+    if (common?.role === "json" || common?.role === "text.json") return true;
+    return reading.includes("\n") || reading.length > 80;
+  }
+
   /** The current value and unit of a state ref, empty until it is fetched. */
   function liveReading(ref: string): string {
     const id = ref.startsWith("$logic.")
@@ -245,6 +266,7 @@
   {#each Object.entries(inputs) as [name, input] (name)}
     {@const open = editing === name}
     {@const reading = sourceReading(input)}
+    {@const readingIsText = sourceReadingIsText(input, reading)}
     <div class="item" class:open>
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -363,14 +385,23 @@
           {#if reading}
             <label class="field reading-field">
               <span class="label-mono">Value</span>
-              <textarea
-                class="reading-text"
-                readonly
-                spellcheck="false"
-                rows="4"
-                aria-label={`Current value of ${name}`}
-                value={reading}
-              ></textarea>
+              {#if readingIsText}
+                <textarea
+                  class="reading-text"
+                  readonly
+                  spellcheck="false"
+                  rows="4"
+                  aria-label={`Current value of ${name}`}
+                  value={reading}
+                ></textarea>
+              {:else}
+                <input
+                  class="reading-input mono"
+                  readonly
+                  aria-label={`Current value of ${name}`}
+                  value={reading}
+                />
+              {/if}
             </label>
           {/if}
         </div>
@@ -499,6 +530,13 @@
     line-height: 1.4;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  .reading-input {
+    width: 100%;
+    box-sizing: border-box;
+    font-family: var(--font-code);
+    font-size: var(--body-sm);
   }
 
   .fields {

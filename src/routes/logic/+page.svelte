@@ -550,6 +550,35 @@
     return formatValue(reading.value, unit, role);
   }
 
+  /** A string/complex reading gets a textarea; numbers and booleans a field. */
+  function readingIsText(logic: LogicDef, reading: string): boolean {
+    if (logic.kind === "machine") return false;
+    const output = logic.output;
+    if (output?.scope === "logic") {
+      return (
+        output.type === "string" ||
+        output.type === "object" ||
+        output.type === "mixed"
+      );
+    }
+    if (output?.scope === "state") {
+      const common = ioBroker.objects.get(
+        stateIdFor(output.ref, getVariables()),
+      )?.common;
+      const type = String(common?.type ?? "");
+      if (
+        type === "string" ||
+        type === "object" ||
+        type === "mixed" ||
+        type === "json"
+      ) {
+        return true;
+      }
+      if (common?.role === "json" || common?.role === "text.json") return true;
+    }
+    return reading.includes("\n") || reading.length > 80;
+  }
+
   /** How long ago the output state last changed, like the device list. */
   function agoText(logic: LogicDef): string {
     if (logic.enabled === false) return "";
@@ -672,6 +701,7 @@
         {#each shownLogics as logic (logic.id)}
           {@const open = selectedId === logic.id}
           {@const reading = readingText(logic)}
+          {@const multiline = readingIsText(logic, reading)}
           {@const ago = agoText(logic)}
           <div class="item" class:open>
             <!-- The free line area is a mouse convenience: keyboard users open/close
@@ -786,14 +816,23 @@
                 {#if reading}
                   <label class="field value-field">
                     <span class="label-mono">Current value</span>
-                    <textarea
-                      class="value-text"
-                      readonly
-                      spellcheck="false"
-                      rows="3"
-                      aria-label={`Current value of ${logic.name}`}
-                      value={reading}
-                    ></textarea>
+                    {#if multiline}
+                      <textarea
+                        class="value-text"
+                        readonly
+                        spellcheck="false"
+                        rows="3"
+                        aria-label={`Current value of ${logic.name}`}
+                        value={reading}
+                      ></textarea>
+                    {:else}
+                      <input
+                        class="value-input mono"
+                        readonly
+                        aria-label={`Current value of ${logic.name}`}
+                        value={reading}
+                      />
+                    {/if}
                   </label>
                 {/if}
                 <LogicEditor bind:draft {issues} logics={doc.logics} {dirty} />
@@ -1014,6 +1053,13 @@
     line-height: 1.4;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  .value-input {
+    width: 100%;
+    box-sizing: border-box;
+    font-family: var(--font-code);
+    font-size: var(--body-sm);
   }
 
   .inline {
