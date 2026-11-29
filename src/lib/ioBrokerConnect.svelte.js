@@ -256,6 +256,45 @@ document.onreadystatechange = () => {
 /** Last time the page was actually on screen (see `reloadOnReturn`). */
 let lastVisible = Date.now();
 
+// The socket clients retry a few times and then give up; a server restart or
+// a long outage would leave the page disconnected until a manual reload.
+let reconnectTimer = null;
+let reconnectAttempt = 0;
+let reconnectBusy = false;
+const RECONNECT_MAX_MS = 30000;
+
+function clearReconnectTimer() {
+  if (!reconnectTimer) return;
+  clearTimeout(reconnectTimer);
+  reconnectTimer = null;
+}
+
+function scheduleReconnect() {
+  if (reconnectTimer || ioBroker.connected) return;
+  if (globalThis.document?.visibilityState === "hidden") return;
+  const delay = Math.min(
+    RECONNECT_MAX_MS,
+    1000 * 2 ** Math.min(reconnectAttempt, 4),
+  );
+  reconnectAttempt += 1;
+  reconnectTimer = setTimeout(async () => {
+    reconnectTimer = null;
+    if (ioBroker.connected || reconnectBusy) return;
+    reconnectBusy = true;
+    try {
+      await connectIOBroker({
+        ...(ioBroker.connectOptions ?? {}),
+        rectreateSocket: true,
+      });
+    } catch {
+      /* connectIOBroker logs and keeps connected at 0 */
+    } finally {
+      reconnectBusy = false;
+    }
+    if (!ioBroker.connected) scheduleReconnect();
+  }, delay);
+}
+
 document.onvisibilitychange = () => {
   Object.assign(ioBroker.visibilityState, getVisibility());
   if (document.visibilityState !== "visible") return;
@@ -267,10 +306,12 @@ document.onvisibilitychange = () => {
     return;
   }
   lastVisible = Date.now();
+  if (!ioBroker.connected) scheduleReconnect();
   // console.log('onVisibilityChange', ioBroker.visibilityState);
 };
 
 async function connectIOBroker(options = {}) {
+  clearReconnectTimer();
   // @ts-ignore
   ioBroker.connectOptions = Object.assign(
     {},
@@ -384,14 +425,16 @@ async function connectIOBroker(options = {}) {
     socket.on("error", (error) => {
       console.error("Socket.IO error:", error);
       waitconn.reject(error);
-      // if (!ioBroker.connected) reject();
-      socket.disconnect();
-      socket = null;
+      // Keep the client so its own reconnect can still win; the supervisor
+      // replaces it if it does not.
       ioBroker.connected = 0;
+      scheduleReconnect();
     });
     socket.on("reconnect", function () {
       console.debug("[Socket] reconnect");
-      ++ioBroker.connected;
+      ioBroker.connected = 1;
+      reconnectAttempt = 0;
+      clearReconnectTimer();
       socket.emit("name", namespace);
       // The subscription died with the old connection: without re-arming it,
       // the dashboard would freeze on the values it last saw — and a tile
@@ -412,14 +455,19 @@ async function connectIOBroker(options = {}) {
     socket.on("disconnect", (r) => {
       console.warn("[Socket] disconnected", r);
       ioBroker.connected = 0;
+      scheduleReconnect();
     });
     socket.on("connect_error", function (e) {
       console.error("[Socket] connect error: " + e);
-      if (!ioBroker.connected) waitconn.reject(e);
+      ioBroker.connected = 0;
+      waitconn.reject(e);
+      scheduleReconnect();
     });
     socket.on("connect", (r) => {
       console.warn("[Socket] connected", r);
       ioBroker.connected = 1;
+      reconnectAttempt = 0;
+      clearReconnectTimer();
       waitconn.resolve(socket);
       // resolve(socket);
     });
@@ -454,6 +502,7 @@ async function connectIOBroker(options = {}) {
   } catch (error) {
     console.error("Failed to connect to Socket.IO server:", error);
     ioBroker.connected = 0;
+    scheduleReconnect();
     ioBroker.connectedPromise.reject(error);
     return null;
   }
@@ -623,6 +672,8 @@ export async function setState(id, val) {
 export function startUp(options) {
   // console.log('startUp with options:', options);
   if (!options) options = ioBroker.connectOptions;
+  reconnectAttempt = 0;
+  clearReconnectTimer();
   typeof options === "object" && connectIOBroker(options);
   ioBroker.waitConnected();
 

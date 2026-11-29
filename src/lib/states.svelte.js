@@ -29,6 +29,7 @@ function isRecord(value) {
 }
 
 async function readStateBatch(ids) {
+  if (!ioBroker.connected) return;
   const bulk = await Promise.resolve(
     ioBroker.emitAsync("getStates", ids),
   ).catch(() => null);
@@ -51,6 +52,7 @@ async function readStateBatch(ids) {
 }
 
 async function readObjectBatch(ids) {
+  if (!ioBroker.connected) return;
   const bulk = await Promise.resolve(
     ioBroker.emitAsync("getObjects", ids),
   ).catch(() => null);
@@ -104,6 +106,7 @@ export async function loadUsedStates() {
     const pending = [...getUsedStateIds()].filter((id) => !loaded.has(id));
     for (const id of pending) loaded.add(id);
     for (let i = 0; i < pending.length; i += BULK) {
+      if (!ioBroker.connected) break;
       await readStateBatch(pending.slice(i, i + BULK));
       await new Promise((r) => setTimeout(r, 0));
     }
@@ -114,6 +117,7 @@ export async function loadUsedStates() {
     );
     for (const id of objectIds) objectsLoaded.add(id);
     for (let i = 0; i < objectIds.length; i += BULK) {
+      if (!ioBroker.connected) break;
       await readObjectBatch(objectIds.slice(i, i + BULK));
       await new Promise((r) => setTimeout(r, 0));
     }
