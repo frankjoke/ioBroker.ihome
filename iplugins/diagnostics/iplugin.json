@@ -1,9 +1,0 @@
-{
-  "id": "diagnostics",
-  "title": "iPlugin diagnostics",
-  "description": "Checks the iPlugin build, socket, templates and icons.",
-  "icon": "troubleshoot",
-  "optional": true,
-  "order": 900,
-  "version": "0.1.0"
-}

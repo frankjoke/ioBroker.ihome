@@ -1,9 +1,0 @@
-{
-  "id": "templates",
-  "title": "Templates (iPlugin test)",
-  "description": "Runs the Templates page inside an iPlugin without replacing the main page.",
-  "icon": "dashboard_customize",
-  "optional": true,
-  "order": 910,
-  "version": "0.1.0"
-}

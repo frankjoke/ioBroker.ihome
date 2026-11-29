@@ -7,7 +7,7 @@ async function boot(): Promise<void> {
   const target = globalThis.document.getElementById("app");
   if (!target) return;
   const context = await startIPlugin({ id: "plugins" });
-  globalThis.document.title = "Plugins - iHome (iPlugin test)";
+  globalThis.document.title = "Plugins - iHome";
   mount(App, { target, props: { context } });
 }
 
