@@ -432,6 +432,10 @@ async function connectIOBroker(options = {}) {
     await ioBroker.waitConnected();
     emitOnly("name", namespace);
     await ioBroker.wait(10);
+    // Arm the one bulk subscription before the object cache loads, so live
+    // values can already arrive while `getAllObjects` is in flight.
+    ioBroker.syncSubscriptions();
+    await ioBroker.wait(10);
     ioBroker.objects.clear();
     await ioBroker.wait(10);
     ioBroker.objects.init(await ioBroker.getAllObjects());
@@ -443,9 +447,6 @@ async function connectIOBroker(options = {}) {
     await ioBroker.wait(10);
     ioBroker.adapterConfig = objects.getObject(ioBroker.adapterConfigName);
     ioBroker.language = ioBroker.systemConfig?.common?.language || "en";
-    // Same rule as on reconnect: only what the app uses, plus ihome.0.*.
-    ioBroker.syncSubscriptions();
-    await ioBroker.wait(10);
     clearTimeout(timeout);
     ioBroker.connectedPromise.resolve(ioBroker.systemConfig);
     ioBroker.connectedPromise = Promise.resolve(ioBroker.systemConfig);
