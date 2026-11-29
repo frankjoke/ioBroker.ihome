@@ -224,46 +224,6 @@
     </select>
     {#if output.scope === "logic"}
       <span class="state-name mono" title={logicStateId}>{logicStateId}</span>
-      <select
-        class="type"
-        aria-label="Output type"
-        value={shownLogicType}
-        onchange={(e) => {
-          const type = e.currentTarget.value as OutputType;
-          onchange({
-            ...output,
-            type,
-            role:
-              type === "object" || type === "mixed" ? undefined : output.role,
-            decimals: type === "number" ? output.decimals : undefined,
-          });
-        }}
-      >
-        {#each typeOptions as type (type)}
-          <option value={type}>{type}</option>
-        {/each}
-      </select>
-      {#if shownLogicType === "number"}
-        <input
-          class="unit"
-          aria-label="Output unit"
-          placeholder="unit"
-          value={output.unit ?? ""}
-          onchange={(e) =>
-            onchange({
-              ...output,
-              unit: e.currentTarget.value.trim() || undefined,
-            })}
-        />
-        <input
-          class="decimals"
-          inputmode="numeric"
-          aria-label="Output decimals"
-          placeholder="decimals"
-          value={output.decimals ?? ""}
-          onchange={(e) => setDecimals(e.currentTarget.value)}
-        />
-      {/if}
     {:else if output.scope === "state"}
       <span
         class="state-name mono"
@@ -276,26 +236,6 @@
         title="Clear the state (use memory)"
         onclick={() => setRef("")}
       />
-      <select
-        class="type"
-        aria-label="Output type"
-        value={shownType}
-        disabled
-        title="The type comes from the selected state"
-      >
-        {#each STATE_TYPES as type (type)}
-          <option value={type}>{type}</option>
-        {/each}
-      </select>
-      {#if shownType === "number"}
-        <input
-          class="unit"
-          aria-label="Output unit"
-          value={stateUnit(stateRef)}
-          disabled
-          title="The unit comes from the selected state"
-        />
-      {/if}
     {/if}
     <label class="inline write-always"
       >write always <input
@@ -310,18 +250,100 @@
     >
   </div>
 
-  {#if output.scope === "logic" && shownLogicType !== "object" && shownLogicType !== "mixed"}
-    <div class="row role-row">
-      <span class="label-mono">Role</span>
-      <RoleSelect
-        value={output.role ?? ""}
-        options={roles}
-        label="Output role"
-        type={shownLogicType}
-        placeholder="default by type"
-        onchange={(role) =>
-          onchange({ ...output, role: role.trim() || undefined })}
-      />
+  {#if output.scope === "logic"}
+    <div class="row fields-row">
+      <label class="field">
+        <span class="label-mono">Type</span>
+        <select
+          class="type"
+          aria-label="Output type"
+          value={shownLogicType}
+          onchange={(e) => {
+            const type = e.currentTarget.value as OutputType;
+            onchange({
+              ...output,
+              type,
+              role:
+                type === "object" || type === "mixed" ? undefined : output.role,
+              decimals: type === "number" ? output.decimals : undefined,
+            });
+          }}
+        >
+          {#each typeOptions as type (type)}
+            <option value={type}>{type}</option>
+          {/each}
+        </select>
+      </label>
+      {#if shownLogicType === "number"}
+        <label class="field">
+          <span class="label-mono">Unit</span>
+          <input
+            class="unit"
+            aria-label="Output unit"
+            placeholder="unit"
+            value={output.unit ?? ""}
+            onchange={(e) =>
+              onchange({
+                ...output,
+                unit: e.currentTarget.value.trim() || undefined,
+              })}
+          />
+        </label>
+        <label class="field">
+          <span class="label-mono">Decimals</span>
+          <input
+            class="decimals"
+            inputmode="numeric"
+            aria-label="Output decimals"
+            placeholder="0-20"
+            value={output.decimals ?? ""}
+            onchange={(e) => setDecimals(e.currentTarget.value)}
+          />
+        </label>
+      {/if}
+      {#if shownLogicType !== "object" && shownLogicType !== "mixed"}
+        <div class="field role-field">
+          <span class="label-mono">Role</span>
+          <RoleSelect
+            value={output.role ?? ""}
+            options={roles}
+            label="Output role"
+            type={shownLogicType}
+            placeholder="default by type"
+            onchange={(role) =>
+              onchange({ ...output, role: role.trim() || undefined })}
+          />
+        </div>
+      {/if}
+    </div>
+  {:else if output.scope === "state"}
+    <div class="row fields-row">
+      <label class="field">
+        <span class="label-mono">Type</span>
+        <select
+          class="type"
+          aria-label="Output type"
+          value={shownType}
+          disabled
+          title="The type comes from the selected state"
+        >
+          {#each STATE_TYPES as type (type)}
+            <option value={type}>{type}</option>
+          {/each}
+        </select>
+      </label>
+      {#if shownType === "number"}
+        <label class="field">
+          <span class="label-mono">Unit</span>
+          <input
+            class="unit"
+            aria-label="Output unit"
+            value={stateUnit(stateRef)}
+            disabled
+            title="The unit comes from the selected state"
+          />
+        </label>
+      {/if}
     </div>
   {/if}
 
@@ -379,7 +401,38 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+  }
+
+  .fields-row {
+    align-items: flex-end;
+  }
+
+  .fields-row .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    flex: 0 0 auto;
+    min-width: 4.5rem;
+  }
+
+  .fields-row .field input,
+  .fields-row .field select {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .fields-row .field select.type {
+    min-width: 7rem;
+  }
+
+  .fields-row .role-field {
+    flex: 1 1 12rem;
+    min-width: 12rem;
+  }
+
+  .fields-row .role-field :global(.role-select) {
+    flex: 1 1 auto;
   }
 
   .row input:not([type="checkbox"]) {
@@ -404,17 +457,10 @@
     flex: 0 0 auto;
   }
 
+  .row input.unit,
   .row input.decimals {
-    flex: 0 0 4.5rem;
-    min-width: 4.5rem;
-  }
-
-  .role-row :global(.role-select) {
-    flex: 1 1 12rem;
-  }
-
-  .row input.unit {
     flex: 0 0 5rem;
+    width: 5rem;
     min-width: 5rem;
   }
 </style>
