@@ -100,10 +100,12 @@ export type Output =
        *  `mixed` holds any scalar and is also read-only. */
       scope: "logic";
       type: OutputType;
-      /** Number only: show the state as local date/time (role `value.time`). */
-      role?: "value.time";
+      /** The created state's `common.role`; default depends on the type. */
+      role?: string;
       /** Number only: the created state's `common.unit`. */
       unit?: string;
+      /** Number only: round the written value to this many decimals. */
+      decimals?: number;
       /** Boolean only: state names matching this glob write `true`. */
       on?: string;
       /** Legacy explicit map; still read. */

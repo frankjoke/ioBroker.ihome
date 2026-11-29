@@ -5,6 +5,8 @@
   import { getVariables } from "#lib/stores/variables.svelte.ts";
   import { variableNameFor } from "#lib/config/variables.ts";
   import IconButton from "#lib/components/common/IconButton.svelte";
+  import RoleSelect from "#lib/components/common/RoleSelect.svelte";
+  import { stateRoles } from "#lib/config/state-settings.ts";
   import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
 
   let {
@@ -162,6 +164,24 @@
     return String(ioBroker.objects.get(realId(ref))?.common?.unit ?? "");
   }
 
+  const roles = $derived(
+    stateRoles(
+      ioBroker.objects as Map<string, any>,
+      output.scope === "logic" ? (output.role ?? "") : "",
+    ),
+  );
+
+  function setDecimals(text: string): void {
+    if (output.scope !== "logic" || output.type !== "number") return;
+    const raw = text.trim();
+    const parsed = raw ? Number(raw) : NaN;
+    const decimals =
+      Number.isInteger(parsed) && parsed >= 0 && parsed <= 20
+        ? parsed
+        : undefined;
+    onchange({ ...output, decimals });
+  }
+
   /** One field: a state is the output; no state means adapter memory. */
   function setRef(ref: string) {
     if (!ref) {
@@ -213,7 +233,9 @@
           onchange({
             ...output,
             type,
-            role: type === "number" ? output.role : undefined,
+            role:
+              type === "object" || type === "mixed" ? undefined : output.role,
+            decimals: type === "number" ? output.decimals : undefined,
           });
         }}
       >
@@ -233,21 +255,14 @@
               unit: e.currentTarget.value.trim() || undefined,
             })}
         />
-        <label
-          class="inline timestamp"
-          title="Show the epoch-ms value as local date and time"
-        >
-          <input
-            type="checkbox"
-            checked={output.role === "value.time"}
-            onchange={(e) =>
-              onchange({
-                ...output,
-                role: e.currentTarget.checked ? "value.time" : undefined,
-              })}
-          />
-          value.time
-        </label>
+        <input
+          class="decimals"
+          inputmode="numeric"
+          aria-label="Output decimals"
+          placeholder="decimals"
+          value={output.decimals ?? ""}
+          onchange={(e) => setDecimals(e.currentTarget.value)}
+        />
       {/if}
     {:else if output.scope === "state"}
       <span
@@ -294,6 +309,21 @@
       /></label
     >
   </div>
+
+  {#if output.scope === "logic" && shownLogicType !== "object" && shownLogicType !== "mixed"}
+    <div class="row role-row">
+      <span class="label-mono">Role</span>
+      <RoleSelect
+        value={output.role ?? ""}
+        options={roles}
+        label="Output role"
+        type={shownLogicType}
+        placeholder="default by type"
+        onchange={(role) =>
+          onchange({ ...output, role: role.trim() || undefined })}
+      />
+    </div>
+  {/if}
 
   {#if picking}
     <SourcePicker
@@ -372,6 +402,15 @@
 
   .type {
     flex: 0 0 auto;
+  }
+
+  .row input.decimals {
+    flex: 0 0 4.5rem;
+    min-width: 4.5rem;
+  }
+
+  .role-row :global(.role-select) {
+    flex: 1 1 12rem;
   }
 
   .row input.unit {

@@ -473,8 +473,23 @@ function checkOutput(
     ) {
       add(id, "output.type", "unknown output type");
     }
-    if (output.role !== undefined && output.role !== "value.time") {
-      add(id, "output.role", "unknown output role");
+    if (
+      output.role !== undefined &&
+      (typeof output.role !== "string" || !output.role.trim())
+    ) {
+      add(id, "output.role", "role must be a non-empty string");
+    }
+    if (output.decimals !== undefined) {
+      if (
+        typeof output.decimals !== "number" ||
+        !Number.isInteger(output.decimals) ||
+        output.decimals < 0 ||
+        output.decimals > 20
+      ) {
+        add(id, "output.decimals", "decimals must be an integer 0-20");
+      } else if (output.type !== "number") {
+        add(id, "output.decimals", "decimals is only for number outputs");
+      }
     }
     if (output.on !== undefined && typeof output.on !== "string") {
       add(id, "output.on", "on must be a state-name pattern");

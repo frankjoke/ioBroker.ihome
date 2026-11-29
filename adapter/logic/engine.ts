@@ -1202,6 +1202,21 @@ export function createEngine(
     return String(value);
   }
 
+  /** A number logic output may ask for a fixed number of decimals. */
+  function roundOutput(output: Output, value: unknown): unknown {
+    if (
+      output.scope !== "logic" ||
+      output.type !== "number" ||
+      typeof output.decimals !== "number" ||
+      !Number.isInteger(output.decimals) ||
+      typeof value !== "number" ||
+      !Number.isFinite(value)
+    ) {
+      return value;
+    }
+    return Number(value.toFixed(output.decimals));
+  }
+
   function forwardAllows(
     rt: Runtime,
     value: unknown,
@@ -1225,7 +1240,8 @@ export function createEngine(
   function outputValue(rt: Runtime, value: unknown): unknown {
     const output = rt.output;
     if (output.scope === "memory") return value;
-    if (rt.def.kind !== "machine") return coerce(value, output.type);
+    if (rt.def.kind !== "machine")
+      return roundOutput(output, coerce(value, output.type));
     const name = String(value);
     if (output.map && name in output.map) return output.map[name];
     // A machine state is its index (an ihome output is `multistate`); an
@@ -1338,7 +1354,7 @@ export function createEngine(
     }
     const target = outputTargetId(rt);
     if (!target) return;
-    const mapped = coerce(value, output.type);
+    const mapped = roundOutput(output, coerce(value, output.type));
     if (!forwardAllows(rt, mapped, output.forward)) return;
     const previous = rt.lastOutput;
     const hasPrevious = rt.hasOutput;

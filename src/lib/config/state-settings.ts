@@ -59,6 +59,7 @@ export const STATE_ROLE_SEED = [
   "state",
   "indicator",
   "text",
+  "value.time",
 ] as const;
 
 /** Role choices: the seed plus every role already used by an object. */

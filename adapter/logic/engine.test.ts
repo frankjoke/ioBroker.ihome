@@ -268,6 +268,20 @@ it("writes a logic output to the adapter-created state", () => {
   expect(write?.ack).toBe(false);
 });
 
+it("rounds a number logic output to its decimals", () => {
+  const d = doc({
+    expr: code('get("temp") * 2.345'),
+    output: { scope: "logic", type: "number", decimals: 2 },
+  });
+  const { h, engine } = engineWith(d);
+  engine.start();
+  const target = "system.adapter.ihome.0.Logic.calc";
+  expect(h.writes.find((w) => w.id === target)?.value).toBe(7.04);
+  h.change("0_userdata.0.T", 3.0001);
+  // 7.0352345 rounds to the same 7.04: forward "changed" must not write again.
+  expect(h.writes.filter((w) => w.id === target)).toHaveLength(1);
+});
+
 it("maps a machine's state names to its multistate index", () => {
   const machine: LogicDocument = {
     version: 3,

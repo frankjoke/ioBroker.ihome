@@ -111,6 +111,53 @@ it("accepts the valid document", () => {
   expect(validateLogicDocument(doc)).toEqual([]);
 });
 
+it("validates output role and decimals", () => {
+  const withOutput = (output: Record<string, unknown>): LogicDocument =>
+    ({
+      version: 3,
+      logics: [
+        {
+          id: "a",
+          name: "A",
+          kind: "function",
+          inputs: {
+            e: {
+              from: { type: "state", ref: "0_userdata.0.E" },
+              kind: "event",
+            },
+          },
+          expr: { code: "1" },
+          output,
+        },
+      ],
+    }) as LogicDocument;
+
+  expect(
+    validateLogicDocument(
+      withOutput({
+        scope: "logic",
+        type: "number",
+        role: "value.power",
+        decimals: 2,
+      }),
+    ),
+  ).toEqual([]);
+  expect(
+    validateLogicDocument(
+      withOutput({ scope: "logic", type: "number", decimals: 21 }),
+    ).some((issue) => issue.path === "output.decimals"),
+  ).toBe(true);
+  expect(
+    validateLogicDocument(
+      withOutput({ scope: "logic", type: "string", decimals: 2 }),
+    ).some((issue) => issue.path === "output.decimals"),
+  ).toBe(true);
+  expect(
+    validateLogicDocument(withOutput({ scope: "logic", type: "number", role: "" }))
+      .some((issue) => issue.path === "output.role"),
+  ).toBe(true);
+});
+
 it("reports jump targets, row inputs and maps", () => {
   const broken: LogicDocument = {
     version: 3,

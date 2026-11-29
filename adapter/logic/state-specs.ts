@@ -29,27 +29,31 @@ export function logicOutputSpec(
     output.type !== "mixed";
   const numeric = indexed || output.type === "multistate";
   const states = numeric ? numberStatesOf(def) : undefined;
+  const defaultRole = numeric
+    ? "level.state"
+    : object
+      ? "text.json"
+      : mixed
+        ? "state"
+        : output.type === "boolean"
+          ? "level.switch"
+          : output.type === "number"
+            ? "level.state"
+            : "text";
   return {
     id: `${namespace}.Logic.${def.id}`,
     common: {
       name: def.name,
       type: numeric ? "number" : object ? "string" : output.type,
-      role: numeric
-        ? "level.state"
-        : object
-          ? "text.json"
-          : mixed
-            ? "state"
-            : output.type === "boolean"
-              ? "level.switch"
-              : output.type === "number"
-                ? (output.role ?? "level.state")
-                : "text",
+      role: output.role ?? defaultRole,
       read: true,
       // Object/mixed outputs hold data written by the logic itself, not a
       // command another instance may set.
       write: !object && !mixed,
       unit: indexed || output.type !== "number" ? "" : (output.unit ?? ""),
+      ...(output.type === "number" && output.decimals !== undefined
+        ? { decimals: output.decimals }
+        : {}),
       ...(states && Object.keys(states).length ? { states } : {}),
       def: numeric
         ? 0

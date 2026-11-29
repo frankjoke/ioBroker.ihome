@@ -58,6 +58,29 @@ describe("logicOutputSpec", () => {
     });
   });
 
+  it("keeps a custom role and decimals on a number output", () => {
+    expect(
+      logicOutputSpec(
+        fn({
+          scope: "logic",
+          type: "number",
+          role: "value.power",
+          unit: "W",
+          decimals: 2,
+        }),
+        "ihome.0",
+      ),
+    ).toMatchObject({
+      common: {
+        type: "number",
+        role: "value.power",
+        unit: "W",
+        decimals: 2,
+        def: 0,
+      },
+    });
+  });
+
   it("marks a timestamp number output as value.time", () => {
     expect(
       logicOutputSpec(
