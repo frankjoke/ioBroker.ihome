@@ -83,21 +83,23 @@
   {#if !solo}
     <div class="iplugin-list card">
       {#snippet pluginRow(plugin: IPluginManifest)}
-      <button
-        type="button"
-        class="iplugin-row"
-        class:active={selected?.id === plugin.id}
-        onclick={() => {
-          selected = plugin;
-          hostError = "";
-        }}
-      >
-        <Icon value={plugin.icon || "widgets"} size={22} />
-        <span class="iplugin-name">{plugin.title}</span>
-        {#if plugin.description}
-          <span class="hint text-muted iplugin-desc">{plugin.description}</span>
-        {/if}
-      </button>
+        <button
+          type="button"
+          class="iplugin-row"
+          class:active={selected?.id === plugin.id}
+          onclick={() => {
+            selected = plugin;
+            hostError = "";
+          }}
+        >
+          <Icon value={plugin.icon || "widgets"} size={22} />
+          <span class="iplugin-name">{plugin.title}</span>
+          {#if plugin.description}
+            <span class="hint text-muted iplugin-desc"
+              >{plugin.description}</span
+            >
+          {/if}
+        </button>
       {/snippet}
 
       {#each primary as plugin (plugin.id)}

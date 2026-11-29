@@ -153,8 +153,9 @@ it("validates output role and decimals", () => {
     ).some((issue) => issue.path === "output.decimals"),
   ).toBe(true);
   expect(
-    validateLogicDocument(withOutput({ scope: "logic", type: "number", role: "" }))
-      .some((issue) => issue.path === "output.role"),
+    validateLogicDocument(
+      withOutput({ scope: "logic", type: "number", role: "" }),
+    ).some((issue) => issue.path === "output.role"),
   ).toBe(true);
 });
 

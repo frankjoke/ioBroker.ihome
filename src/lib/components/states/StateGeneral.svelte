@@ -1,7 +1,11 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
-  import { formatTimestamp, formatValue, localizeName } from "#lib/config/format.ts";
+  import {
+    formatTimestamp,
+    formatValue,
+    localizeName,
+  } from "#lib/config/format.ts";
   import Age from "#lib/Age.svelte";
   import { stateRoles } from "#lib/config/state-settings.ts";
   import { normalizeStates } from "#lib/config/state-meta.ts";
@@ -503,7 +507,12 @@
     <p class="hint text-muted value-hint">
       Current: {valuePreview}
       {#if live?.ts}
-        <span> · {formatTimestamp(live.ts, "time")} · <Age ts={live.ts} st={live} /></span>
+        <span>
+          · {formatTimestamp(live.ts, "time")} · <Age
+            ts={live.ts}
+            st={live}
+          /></span
+        >
       {/if}
       {#if live}<span> · ack {live.ack ? "true" : "false"}</span>{/if}
       {#if live?.from}<span> · {live.from}</span>{/if}
