@@ -26,14 +26,15 @@
   const entries = $derived(hubEntries(index));
   const primary = $derived(entries.filter((plugin) => !plugin.optional));
   const optional = $derived(entries.filter((plugin) => plugin.optional));
+  // One iPlugin needs no picker: open it directly.
+  const solo = $derived(entries.length === 1 ? entries[0] : null);
+  const active = $derived(selected ?? solo);
   const frameSrc = $derived(
-    selected
-      ? frameUrl(base, selected, index?.builtAt ?? 0, namespace, theme)
-      : "",
+    active ? frameUrl(base, active, index?.builtAt ?? 0, namespace, theme) : "",
   );
   const externalSrc = $derived(
-    selected
-      ? frameUrl(base, selected, index?.builtAt ?? 0, namespace, theme, false)
+    active
+      ? frameUrl(base, active, index?.builtAt ?? 0, namespace, theme, false)
       : "",
   );
 
@@ -44,7 +45,7 @@
   });
 
   $effect(() => {
-    if (!frame?.contentWindow || !selected) return;
+    if (!frame?.contentWindow || !active) return;
     frame.contentWindow.postMessage(
       { type: "theme", dark: theme === "dark" },
       globalThis.location.origin,
@@ -78,9 +79,10 @@
   });
 </script>
 
-<div class="iplugin-hub">
-  <div class="iplugin-list card">
-    {#snippet pluginRow(plugin: IPluginManifest)}
+<div class="iplugin-hub" class:solo={!!solo}>
+  {#if !solo}
+    <div class="iplugin-list card">
+      {#snippet pluginRow(plugin: IPluginManifest)}
       <button
         type="button"
         class="iplugin-row"
@@ -96,27 +98,28 @@
           <span class="hint text-muted iplugin-desc">{plugin.description}</span>
         {/if}
       </button>
-    {/snippet}
+      {/snippet}
 
-    {#each primary as plugin (plugin.id)}
-      {@render pluginRow(plugin)}
-    {/each}
-    {#if optional.length}
-      <p class="iplugin-group label-mono text-muted">Optional</p>
-      {#each optional as plugin (plugin.id)}
+      {#each primary as plugin (plugin.id)}
         {@render pluginRow(plugin)}
       {/each}
-    {/if}
-    {#if !entries.length}
-      <p class="hint text-muted">No iPlugins are installed.</p>
-    {/if}
-    {#if error}<p class="hint text-danger">{error}</p>{/if}
-  </div>
+      {#if optional.length}
+        <p class="iplugin-group label-mono text-muted">Optional</p>
+        {#each optional as plugin (plugin.id)}
+          {@render pluginRow(plugin)}
+        {/each}
+      {/if}
+      {#if !entries.length}
+        <p class="hint text-muted">No iPlugins are installed.</p>
+      {/if}
+      {#if error}<p class="hint text-danger">{error}</p>{/if}
+    </div>
+  {/if}
 
-  {#if selected}
+  {#if active}
     <div class="iplugin-frame card">
       <div class="frame-head">
-        <span class="iplugin-name">{selected.title}</span>
+        <span class="iplugin-name">{active.title}</span>
         <a
           class="btn btn-sm"
           href={externalSrc}
@@ -125,7 +128,7 @@
         >
       </div>
       {#if hostError}<p class="hint text-danger">{hostError}</p>{/if}
-      <iframe bind:this={frame} src={frameSrc} title={selected.title}></iframe>
+      <iframe bind:this={frame} src={frameSrc} title={active.title}></iframe>
     </div>
   {:else}
     <div class="card iplugin-empty">
@@ -140,6 +143,10 @@
     grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr);
     gap: 1rem;
     align-items: start;
+  }
+
+  .iplugin-hub.solo {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .iplugin-list {
