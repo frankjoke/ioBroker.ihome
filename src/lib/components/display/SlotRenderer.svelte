@@ -4,6 +4,7 @@
   import ValueSlot from "./slots/ValueSlot.svelte";
   import HistoryListSlot from "./slots/HistoryListSlot.svelte";
   import FrameSlot from "./slots/FrameSlot.svelte";
+  import LinkSlot from "./slots/LinkSlot.svelte";
   import HtmlSlot from "./slots/HtmlSlot.svelte";
   import type { Slot } from "#lib/types/display.ts";
   import { labelShown } from "#lib/config/tile-parts.ts";
@@ -131,7 +132,9 @@
   {/if}
 {/snippet}
 
-{#if face}
+{#if slot.kind === "link"}
+  <LinkSlot {slot} {icon} />
+{:else if face}
   <div class="slot-face">
     {@render slotIcon()}
   </div>

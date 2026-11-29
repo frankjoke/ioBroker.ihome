@@ -390,6 +390,7 @@
     badge: "label",
     "history-list": "history",
     frame: "web_asset",
+    link: "link",
     html: "code",
   };
 
@@ -406,6 +407,7 @@
     "button",
     "history-list",
     "frame",
+    "link",
     "html",
   ];
 
@@ -998,7 +1000,9 @@
    * dormant: it exists, its state is just unavailable right now.
    */
   function slotUnresolved(slot: Slot): boolean {
-    if (slot.kind === "frame" || slot.kind === "html") return false;
+    if (slot.kind === "frame" || slot.kind === "html" || slot.kind === "link") {
+      return false;
+    }
     const source = slot.source;
     if (!source) return true;
     if (typeof source === "string") {
@@ -2061,7 +2065,62 @@
                       {/each}
                     </select>
                   </label>
-                  {#if slot.kind === "frame"}
+                  {#if slot.kind === "link"}
+                    <label class="small grow">
+                      <span class="label-mono">URL</span>
+                      <input
+                        type="text"
+                        placeholder={"https://… or {{Constant}}"}
+                        title={"A fixed address, or a template with {{Constant}}/{{Variable}}. A state source below wins while it holds a string."}
+                        value={String(slot.options?.url ?? "")}
+                        oninput={(e) =>
+                          patchOptions(i, {
+                            url: e.currentTarget.value.trim() || undefined,
+                          })}
+                      />
+                    </label>
+                    <label
+                      class="check"
+                      title="Open the link in a new browser tab"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={slot.options?.newTab === true}
+                        onchange={(e) =>
+                          patchOptions(i, {
+                            newTab: e.currentTarget.checked ? true : undefined,
+                          })}
+                      />
+                      <span>new window</span>
+                    </label>
+                    <div class="small grow">
+                      <span class="label-mono">From state</span>
+                      <button
+                        type="button"
+                        class="btn btn-sm source-pick"
+                        title="Read the link URL from a state's string value"
+                        onclick={() => (frameSourceFor = i)}
+                        oncontextmenu={(e) =>
+                          openStateCopy(e, sourceStateId(slot.source))}
+                      >
+                        <Icon value="edit" size={15} />
+                        <span class="source-name">{stateSourceLabel(slot)}</span
+                        >
+                      </button>
+                    </div>
+                    {#if slot.source}
+                      <button
+                        type="button"
+                        class="icon-btn"
+                        title="Use the fixed URL again"
+                        aria-label="Clear the link state"
+                        onclick={() =>
+                          edit((t) => patchSlot(t, i, { source: undefined }))}
+                      >
+                        <span class="material-symbols-outlined">delete</span>
+                      </button>
+                    {/if}
+                  {:else if slot.kind === "frame"}
                     <label class="small grow">
                       <span class="label-mono">URL</span>
                       <input
@@ -3004,7 +3063,9 @@
   {#if frameSourceFor !== null}
     <SourcePicker
       mode="state"
-      title="Choose a frame state"
+      title={shownSlots[frameSourceFor]?.kind === "link"
+        ? "Choose a link URL state"
+        : "Choose a frame state"}
       currentState={frameSourceFor === null
         ? ""
         : sourceStateId(shownSlots[frameSourceFor]?.source)}

@@ -319,7 +319,7 @@ export function pickSlotControls<T extends PickableControl>(
     // A frame shows a web page (A38): nothing to claim, nothing to consume —
     // it walks through control-less, so tile, modal and pane all keep it. A
     // local HTML slot has the same shape.
-    if (slot.kind === "frame" || slot.kind === "html") {
+    if (slot.kind === "frame" || slot.kind === "html" || slot.kind === "link") {
       out.push({ slot });
       continue;
     }

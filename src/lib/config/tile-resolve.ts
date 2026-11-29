@@ -103,7 +103,7 @@ export function resolveTile(
   const slots: Slot[] = [];
 
   (tile?.slots ?? []).forEach((slot, index) => {
-    if (slot.kind === "frame" || slot.kind === "html") {
+    if (slot.kind === "frame" || slot.kind === "html" || slot.kind === "link") {
       slots.push(slot);
       return;
     }

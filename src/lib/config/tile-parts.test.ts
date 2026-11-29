@@ -142,6 +142,22 @@ it("a frame slot passes through without a control", () => {
   expect(parts.modal[0].control).toBeUndefined();
 });
 
+it("a link slot passes through without a control", () => {
+  const parts = tileParts(
+    device(),
+    tile([
+      {
+        kind: "link",
+        options: { url: "https://example.test/manager" },
+        where: "both",
+      },
+    ]),
+    none,
+  );
+  expect(parts.body[0].control).toBeUndefined();
+  expect(parts.modal[0].control).toBeUndefined();
+});
+
 it("an html slot passes through and is never the tile face", () => {
   const parts = tileParts(
     device(),

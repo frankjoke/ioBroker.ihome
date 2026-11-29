@@ -237,6 +237,7 @@ export type SlotKind =
   | "badge"
   | "history-list"
   | "frame"
+  | "link"
   | "html";
 
 /** A conditional style, evaluated top-to-bottom; the last match wins. */

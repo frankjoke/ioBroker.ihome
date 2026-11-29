@@ -161,7 +161,14 @@ export function tileSourceControls(
   };
   const out: TileSourceControl[] = [];
   for (const slot of slots ?? []) {
-    if (slot.kind === "frame" || slot.kind === "html" || !slot.source) continue;
+    if (
+      slot.kind === "frame" ||
+      slot.kind === "html" ||
+      slot.kind === "link" ||
+      !slot.source
+    ) {
+      continue;
+    }
     const source = slot.source;
     if (typeof source === "string") {
       // A v1 string source (or a resolved `slot:N`): the tile's own bag knows it.
@@ -279,7 +286,11 @@ export function tileParts(
     },
   )
     .filter(
-      (r) => r.slot.kind === "frame" || r.slot.kind === "html" || r.control,
+      (r) =>
+        r.slot.kind === "frame" ||
+        r.slot.kind === "html" ||
+        r.slot.kind === "link" ||
+        r.control,
     )
     .map((r) => ({
       slot: r.slot,
@@ -309,7 +320,11 @@ export function tileParts(
     { active: true, raw },
   )
     .filter(
-      (r) => r.slot.kind === "frame" || r.slot.kind === "html" || r.control,
+      (r) =>
+        r.slot.kind === "frame" ||
+        r.slot.kind === "html" ||
+        r.slot.kind === "link" ||
+        r.control,
     )
     .map((r) => ({
       slot: r.slot,

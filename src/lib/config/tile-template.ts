@@ -169,7 +169,7 @@ export function collectTileTemplate(
   };
 
   for (const slot of tile.slots ?? []) {
-    if (slot.kind === "frame" || slot.kind === "html") {
+    if (slot.kind === "frame" || slot.kind === "html" || slot.kind === "link") {
       parts.push({ kind: "raw", slot });
       continue;
     }

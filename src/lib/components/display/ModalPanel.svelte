@@ -167,7 +167,7 @@
               r.onPrimary();
             }}
           >
-            {#if r.icon}
+            {#if r.slot.kind !== "link" && r.icon}
               {#if r.onPrimary}
                 <!-- The row's icon is its value's action in the detail view
                      too (A54): it toggles like the reading. -->
@@ -206,7 +206,7 @@
                 </span>
               {/if}
             {/if}
-            {#if labelShown(r.slot, "modal")}
+            {#if r.slot.kind !== "link" && labelShown(r.slot, "modal")}
               <span class="row-label"
                 >{r.slot.label ||
                   r.control?.label ||
@@ -224,6 +224,7 @@
                 {device}
                 control={r.control}
                 style={r.style}
+                icon={r.slot.kind === "link" ? r.icon : undefined}
                 onPrimary={r.onPrimary}
                 emphasis="secondary"
                 home="modal"

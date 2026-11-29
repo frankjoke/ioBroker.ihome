@@ -427,10 +427,13 @@
   const bodySlots = $derived(parts.body);
   /** The face icon sits above the name; its reading stays with the other rows. */
   const headlineRow = $derived(bodySlots.find((r) => r.slot === headline));
-  /** A detail-only headline still dresses the face; only its control is hidden. */
-  const faceRow = $derived(
-    headlineRow ?? parts.rows.find((row) => row.slot === headline),
-  );
+  /** A detail-only headline still dresses the face; only its control is hidden.
+   *  A link is its own complete face, so it stays in the body once. */
+  const faceRow = $derived.by(() => {
+    const candidate =
+      headlineRow ?? parts.rows.find((row) => row.slot === headline);
+    return candidate?.slot.kind === "link" ? undefined : candidate;
+  });
   const faceIcon = $derived(
     faceRow ? bodyIcon(faceRow, headlineRow ? "tile" : "modal") : undefined,
   );
