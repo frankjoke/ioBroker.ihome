@@ -430,6 +430,26 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDef[] = [
       { id: "endpoints", label: "Endpoints", fields: ["endpoints"] },
     ],
   },
+  {
+    id: "history.at",
+    name: "History value at time",
+    timeoutMs: 15000,
+    help: "Reads the last stored value at or before a timestamp from the history adapter already configured for that state. Read-only; it never writes history.",
+    usage: [
+      "**From a logic**",
+      "",
+      "```js",
+      'call("history.at", { id: "0_userdata.0.Zaehler.TVerbrauch", at: Date.now() - 86400000 }, (row, error) => {',
+      '  if (error) return log("history failed: " + error);',
+      '  log(row ? row.val : "no sample");',
+      "});",
+      "```",
+      "",
+      "The adapter is taken from the state's `common.custom` history configuration (`history.*`, `influxdb.*` or `sql.*`). Pass `adapter` explicitly to override it.",
+      "",
+      "Returns `{ val, ts, adapter }`, or `null` when no sample exists before `at`.",
+    ].join("\n"),
+  },
 ];
 
 /** Ids kept only as call aliases (`network.wake` → `network.info`); a user

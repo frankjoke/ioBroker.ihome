@@ -115,6 +115,7 @@ import {
 } from "./plugin-ops";
 import { createHttpPlugins } from "./plugins/http-in";
 import { createExternalAccessPlugins } from "./plugins/external-access";
+import { createHistoryPlugins } from "./plugins/history";
 import { createNetworkPlugins } from "./plugins/network";
 import {
   locationText,
@@ -3314,6 +3315,7 @@ class IHome extends utils.Adapter {
           },
         }),
       {
+        ...createHistoryPlugins(),
         ...createNetworkPlugins(),
         ...createHttpPlugins(),
         ...createExternalAccessPlugins(),

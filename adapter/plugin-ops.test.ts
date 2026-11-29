@@ -352,6 +352,18 @@ describe("seedBuiltinPlugins", () => {
         settingsTabs: BUILTIN_PLUGINS[1].settingsTabs,
         code: undefined,
       },
+      {
+        id: "history.at",
+        name: BUILTIN_PLUGINS[2].name,
+        enabled: true,
+        builtin: true,
+        timeoutMs: BUILTIN_PLUGINS[2].timeoutMs ?? DEFAULT_PLUGIN_TIMEOUT_MS,
+        debug: false,
+        help: BUILTIN_PLUGINS[2].help,
+        usage: BUILTIN_PLUGINS[2].usage,
+        settingsSchema: BUILTIN_PLUGINS[2].settingsSchema,
+        code: undefined,
+      },
     ]);
   });
 
