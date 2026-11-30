@@ -139,12 +139,25 @@
 {#if !context.embedded}
   <header class="tool-bar">
     <span class="tool-title">Settings</span>
-    <span class="hint text-muted"
+    <span class="tool-status hint text-muted"
       >{connected ? "Connected" : "Connecting…"}</span
     >
-    <button type="button" class="btn btn-sm" onclick={() => navigate("/")}>
-      iHome
-    </button>
+    <a
+      class="icon-btn"
+      href={`${context.appBase}#/`}
+      title="Back to the display"
+      aria-label="Back to the display"
+    >
+      <span class="material-symbols-outlined">visibility</span>
+    </a>
+    <a
+      class="icon-btn"
+      href={`${context.appBase}#/tool/settings?tab=${tab}`}
+      title="Open Settings in iHome"
+      aria-label="Open Settings in iHome"
+    >
+      <span class="material-symbols-outlined">settings</span>
+    </a>
   </header>
   <PinGate onClose={() => navigate("/")}>
     {@render settingsBody()}
@@ -164,18 +177,32 @@
   }
 
   .tool-bar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    padding: 0.6rem 1rem;
+    gap: 0.75rem;
+    min-height: 44px;
+    padding: 0.3rem 12px;
     border-bottom: 1px solid var(--border-color);
-    background: var(--surface-container-low);
+    background-color: var(--config-bar);
+  }
+
+  @media (max-width: 640px), (max-height: 500px) {
+    .tool-bar {
+      position: static;
+    }
   }
 
   .tool-title {
     font-weight: 700;
     font-size: 1rem;
     margin-right: auto;
+  }
+
+  .tool-status {
+    font-size: var(--body-sm);
   }
 
   .settings-tool {

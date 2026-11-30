@@ -8,6 +8,8 @@ async function boot(): Promise<void> {
   if (!target) return;
   const context = await startIPlugin({ id: "settings" });
   globalThis.document.title = "Settings - iHome";
+  // Clear the boot placeholder before mounting.
+  target.textContent = "";
   mount(App, { target, props: { context } });
 }
 
