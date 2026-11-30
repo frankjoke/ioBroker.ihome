@@ -9,81 +9,33 @@
     templateGroup,
     type TemplateKind,
   } from "#lib/config/template-file.ts";
+  import {
+    SETTINGS_TABS,
+    isSettingsTab,
+    type SettingsTab,
+  } from "#lib/config/settings-tabs.ts";
   import { patchView, readView } from "#lib/stores/page-view.ts";
   import ioPackage from "../../../io-package.json";
 
-  type Tab =
-    | "interface"
-    | "connection"
-    | "security"
-    | "plugins"
-    | "pages"
-    | "code"
-    | "templates"
-    | "icons";
-
-  const tabs = [
-    {
-      id: "interface",
-      label: "Interface",
-      hint: "Theme, colours, tile text and tile size.",
-    },
-    {
-      id: "pages",
-      label: "Pages",
-      hint: "Admin and plugin pages.",
-    },
-    {
-      id: "code",
-      label: "Code",
-      hint: "Formula and function snippets.",
-    },
-    {
-      id: "templates",
-      label: "Templates",
-      hint: "Device, logic, both and API templates.",
-    },
-    {
-      id: "icons",
-      label: "Icons",
-      hint: "Default role and template icons.",
-    },
-    {
-      id: "connection",
-      label: "Connection",
-      hint: "Broker address, admin page and namespace.",
-    },
-    {
-      id: "security",
-      label: "Security",
-      hint: "PIN, sessions, Caddy and phone push.",
-    },
-    {
-      id: "plugins",
-      label: "Plugins",
-      hint: "Installed iPlugins and the plugin manager.",
-    },
-  ];
-
-  function normalizeTab(value: string | null | undefined): Tab | undefined {
+  function normalizeTab(
+    value: string | null | undefined,
+  ): SettingsTab | undefined {
     if (value === "server") return "connection";
     if (value === "push") return "security";
     if (value === "about") return "interface";
-    return tabs.some((entry) => entry.id === value)
-      ? (value as Tab)
-      : undefined;
+    return isSettingsTab(value) ? value : undefined;
   }
 
-  function requestedTab(): Tab | undefined {
+  function requestedTab(): SettingsTab | undefined {
     const hash = globalThis.location.hash;
     const query = hash.includes("?") ? hash.slice(hash.indexOf("?") + 1) : "";
     return normalizeTab(new URLSearchParams(query).get("tab"));
   }
 
   const saved = readView("/setup");
-  const initial: Tab =
+  const initial: SettingsTab =
     requestedTab() ?? normalizeTab(saved?.tab) ?? "interface";
-  let tabValue = $state<Tab | null>(initial);
+  let tabValue = $state<SettingsTab | null>(initial);
   const tab = $derived(tabValue ?? "interface");
   let templateFocus = $state<{ kind: TemplateKind; id: string } | null>(null);
 
@@ -108,7 +60,7 @@
         <OptionTabs
           bind:value={tabValue}
           label="Setup section"
-          {tabs}
+          tabs={SETTINGS_TABS}
           collapsible={false}
           showHint={false}
         />

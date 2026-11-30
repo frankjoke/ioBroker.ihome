@@ -19,6 +19,8 @@
       id: T;
       label: string;
       hint: string;
+      /** Optional Material symbol shown before the label. */
+      icon?: string;
       disabled?: boolean;
     }[];
     /** The open tab; null = all closed. Bind it to keep the state. */
@@ -61,6 +63,12 @@
           onchange?.(value);
         }}
       >
+        {#if t.icon}
+          <span
+            class="material-symbols-outlined option-tab-icon"
+            aria-hidden="true">{t.icon}</span
+          >
+        {/if}
         {t.label}
       </button>
     {/each}
@@ -88,6 +96,13 @@
     margin: 0;
     font-size: var(--body-sm);
     color: var(--text-muted);
+  }
+
+  .option-tab-icon {
+    font-size: 18px;
+    line-height: 1;
+    vertical-align: -3px;
+    margin-right: 0.3rem;
   }
 
   .option-tabs-actions {
