@@ -124,18 +124,6 @@
 
 {#snippet settingsBody()}
   <div class="settings-tool" class:wide={tab === "plugins"}>
-    {#if !context.embedded}
-      <div class="items">
-        <OptionTabs
-          bind:value={tabValue}
-          tabs={SETTINGS_TABS}
-          label="Settings section"
-          collapsible={false}
-          showHint={false}
-        />
-      </div>
-    {/if}
-
     <div class="settings-body">
       {#if tab === "interface"}
         <SettingsHead
@@ -326,7 +314,15 @@
 
 {#if !context.embedded}
   <header class="tool-bar">
-    <span class="tool-title">Settings</span>
+    <div class="bar-tabs">
+      <OptionTabs
+        bind:value={tabValue}
+        tabs={SETTINGS_TABS}
+        label="Settings section"
+        collapsible={false}
+        showHint={false}
+      />
+    </div>
     <span class="tool-status hint text-muted"
       >{connected ? "Connected" : "Connecting…"}</span
     >
@@ -383,10 +379,9 @@
     }
   }
 
-  .tool-title {
-    font-weight: 700;
-    font-size: 1rem;
-    margin-right: auto;
+  .bar-tabs {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .tool-status {
