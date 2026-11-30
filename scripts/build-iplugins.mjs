@@ -98,7 +98,11 @@ fs.writeFileSync(
   `${JSON.stringify(index, null, 2)}\n`,
 );
 
-const keep = new Set(manifests.map((manifest) => `${manifest.id}.html`));
+// `plugins.html` is the static redirect for the retired manager iPlugin URL.
+const keep = new Set([
+  ...manifests.map((manifest) => `${manifest.id}.html`),
+  "plugins.html",
+]);
 for (const name of fs.readdirSync(outputDir)) {
   if (!name.endsWith(".html") || keep.has(name)) continue;
   fs.rmSync(path.join(outputDir, name));

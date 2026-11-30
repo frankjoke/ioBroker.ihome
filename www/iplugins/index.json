@@ -1,16 +1,7 @@
 {
   "version": 1,
-  "builtAt": 1796073276598,
+  "builtAt": 1796073890056,
   "plugins": [
-    {
-      "id": "plugins",
-      "title": "Plugins",
-      "description": "Manage installed adapter plugins, the catalog and plugin pages.",
-      "icon": "extension",
-      "order": 10,
-      "optional": false,
-      "version": "0.1.0"
-    },
     {
       "id": "settings",
       "title": "Settings",

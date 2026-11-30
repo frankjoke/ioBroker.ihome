@@ -1,7 +1,6 @@
 {
   "folders": [
     { "name": "iHome", "path": "." },
-    { "name": "iPlugin: Settings", "path": "iplugins/settings" },
-    { "name": "iPlugin: Plugins", "path": "iplugins/plugins" }
+    { "name": "iPlugin: Settings", "path": "iplugins/settings" }
   ]
 }
