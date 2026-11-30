@@ -47,6 +47,7 @@
   let tabValue = $state<SettingsTab | null>(initial);
   const tab = $derived(tabValue ?? "interface");
   let templateFocus = $state<{ kind: TemplateKind; id: string } | null>(null);
+  let pluginsAboutOpen = $state(false);
   let pluginPanel = $state<{
     canAct: () => boolean;
     openCreate: () => void;
@@ -85,6 +86,13 @@
     globalThis.window.addEventListener("message", onMessage);
     return () => globalThis.window.removeEventListener("message", onMessage);
   });
+
+  /** A click on the row toggles the help; the action buttons do not. */
+  function onPluginsLine(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("button, a, input, .item-actions")) return;
+    pluginsAboutOpen = !pluginsAboutOpen;
+  }
 
   function navigate(path: string): void {
     if (context.embedded) {
@@ -129,37 +137,54 @@
         </p>
         <InterfaceSettings />
       {:else if tab === "plugins"}
-        <div class="plugins-head">
-          <details class="help-fold">
-            <summary>About plugins</summary>
-            <HelpSection help={PLUGIN_GUIDE} static plain />
-          </details>
-          <div class="panel-actions">
+        <div class="item" class:open={pluginsAboutOpen}>
+          <!-- svelte-ignore a11y_click_events_have_key_events -->
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div class="item-line" onclick={onPluginsLine}>
+            <span
+              class="material-symbols-outlined plugins-icon"
+              aria-hidden="true">extension</span
+            >
             <button
               type="button"
-              class="btn btn-primary btn-sm"
-              disabled={!connected || !pluginPanel?.canAct()}
-              onclick={() => pluginPanel?.openCreate()}
+              class="name"
+              aria-expanded={pluginsAboutOpen}
+              onclick={() => (pluginsAboutOpen = !pluginsAboutOpen)}
             >
-              + Plugin
+              Plugins
             </button>
-            <button
-              type="button"
-              class="btn btn-outline btn-sm"
-              disabled={!connected || !pluginPanel?.canAct()}
-              onclick={() => pluginPanel?.openImport()}
-            >
-              Import
-            </button>
-            <button
-              type="button"
-              class="btn btn-outline btn-sm"
-              disabled={!connected || !pluginPanel?.canAct()}
-              onclick={() => void pluginPanel?.refresh()}
-            >
-              Refresh
-            </button>
+            <span class="item-actions">
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                disabled={!connected || !pluginPanel?.canAct()}
+                onclick={() => pluginPanel?.openCreate()}
+              >
+                <span class="material-symbols-outlined">add</span> Plugin
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                disabled={!connected || !pluginPanel?.canAct()}
+                onclick={() => pluginPanel?.openImport()}
+              >
+                <span class="material-symbols-outlined">upload</span> Import
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                disabled={!connected || !pluginPanel?.canAct()}
+                onclick={() => void pluginPanel?.refresh()}
+              >
+                <span class="material-symbols-outlined">refresh</span> Refresh
+              </button>
+            </span>
           </div>
+          {#if pluginsAboutOpen}
+            <div class="item-editor">
+              <HelpSection help={PLUGIN_GUIDE} static plain />
+            </div>
+          {/if}
         </div>
         <PluginManagerPanel
           bind:this={pluginPanel}
@@ -295,34 +320,12 @@
     font-size: var(--body-sm);
   }
 
-  .plugins-head {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-  }
-
-  .plugins-head .help-fold {
-    flex: 1 1 20rem;
-  }
-
-  .panel-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-
-  .help-fold {
-    padding: 0.55rem 0.75rem;
-    border: 1px solid var(--border-color);
-    border-radius: var(--border-radius-sm, 6px);
-    background: var(--surface-container-low);
-    font-size: var(--body-sm);
-  }
-
-  .help-fold summary {
-    cursor: pointer;
-    font-weight: 600;
+  .plugins-icon {
+    font-size: 20px;
+    color: var(--primary-color);
+    font-variation-settings:
+      "FILL" 1,
+      "wght" 700;
   }
 
   .settings-tool :global(.ui-page),
