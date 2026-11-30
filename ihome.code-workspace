@@ -2,5 +2,8 @@
   "folders": [
     { "name": "iHome", "path": "." },
     { "name": "iPlugin: Settings", "path": "iplugins/settings" }
-  ]
+  ],
+  "settings": {
+    "npm.scriptRunner": "npm"
+  }
 }
