@@ -56,7 +56,7 @@
       {#if help}
         <HelpSection {help} static plain />
       {:else if description}
-        {#each description.split("\n\n") as paragraph}
+        {#each description.split("\n\n") as paragraph (paragraph)}
           <p class="hint text-muted">{paragraph}</p>
         {/each}
       {/if}

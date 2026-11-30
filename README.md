@@ -149,6 +149,10 @@ IOBROKER_MCP=http://<broker>:8082/mcp/ npm run deploy:www
 `npm run build` before committing UI changes.
 
 ## Changelog
+### 0.6.11 (2026-11-30)
+
+Settings is now an internal iPlugin tool instead of an SPA page: the cog menu opens it under Tools, embedded or in its own tab, and its tabs replace the main bar entries while open. The Settings tool gathers Interface, Pages, Code, Templates, Icons, Connection, Security and Plugins, with a shared header row that folds out its description and keeps the page actions. Plugin management is native, the Pages editor lists Admin and plugin pages, and old /setup, /plugins, /templates and /formulas links redirect into it. Changes made in one tab reach other open apps live, old Setup state migrates once, and the standalone page connects immediately with the same config bar.
+
 ### 0.6.10 (2026-11-30)
 
 Settings live in one place: the top bar is States, Logic and Setup. Setup now has Interface, Pages, Code, Templates, Icons, Connection, Security and Plugins tabs; About sits at the top of Interface and phone push in Security. The Pages tab lists admin and plugin pages, and the cog menu shows them again. Templates and Code keep the description beside the create/import buttons and put search, sort and source in one row. Web links work as tile and detail slots, +History adds points through the default history adapter, and history charts cap their samples with at most two parallel reads. The logic list scrolls on its own, keeps the open row visible, and solar history filters derived points.
