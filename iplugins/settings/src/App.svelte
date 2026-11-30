@@ -3,6 +3,10 @@
   import InterfaceSettings from "#lib/components/settings/InterfaceSettings.svelte";
   import ServerSettings from "#lib/components/settings/ServerSettings.svelte";
   import PluginPagesList from "#lib/components/plugins/PluginPagesList.svelte";
+  import PluginManagerPanel from "#lib/components/plugins/PluginManagerPanel.svelte";
+  import HelpSection from "#lib/components/templates/HelpSection.svelte";
+  import { PLUGIN_GUIDE } from "#lib/config/plugin-guide.ts";
+  import ToastHost from "#lib/components/common/ToastHost.svelte";
   import TemplateSection from "#lib/components/templates/TemplateSection.svelte";
   import {
     templateGroup,
@@ -89,17 +93,11 @@
       </p>
       <InterfaceSettings />
     {:else if tab === "plugins"}
-      <div class="card empty-state">
-        <p class="text-muted">
-          Plugin management will live here. Until then, use the plugin manager.
-        </p>
-        <a
-          class="btn btn-primary btn-sm"
-          href={`${context.appBase}iplugins/plugins.html`}
-          target="_blank"
-          rel="noreferrer">Open plugin manager</a
-        >
-      </div>
+      <details class="help-fold">
+        <summary>About plugins</summary>
+        <HelpSection help={PLUGIN_GUIDE} static plain />
+      </details>
+      <PluginManagerPanel onNavigate={navigate} />
     {:else if tab === "pages"}
       <PluginPagesList onNavigate={navigate} />
     {:else if tab === "code"}
@@ -146,6 +144,8 @@
   {@render settingsBody()}
 {/if}
 
+<ToastHost />
+
 <style>
   :global(body) {
     margin: 0;
@@ -188,13 +188,17 @@
     font-size: var(--body-sm);
   }
 
-  .empty-state {
-    padding: 2rem;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.6rem;
+  .help-fold {
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm, 6px);
+    background: var(--surface-container-low);
+    font-size: var(--body-sm);
+  }
+
+  .help-fold summary {
+    cursor: pointer;
+    font-weight: 600;
   }
 
   .settings-tool :global(.ui-page),

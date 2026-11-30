@@ -4,7 +4,7 @@
   import InterfaceSettings from "#lib/components/settings/InterfaceSettings.svelte";
   import ServerSettings from "#lib/components/settings/ServerSettings.svelte";
   import PluginHub from "#lib/components/plugins/PluginHub.svelte";
-  import SetupPagesList from "#lib/components/plugins/SetupPagesList.svelte";
+  import PluginPagesList from "#lib/components/plugins/PluginPagesList.svelte";
   import TemplateSection from "#lib/components/templates/TemplateSection.svelte";
   import {
     templateGroup,
@@ -93,7 +93,7 @@
       Admin and plugin pages installed on this iHome. Plugin pages are managed
       in the plugin manager under Plugins.
     </p>
-    <SetupPagesList />
+    <PluginPagesList onNavigate={navigate} />
   {:else if tab === "code"}
     <TemplateSection
       group="code"

@@ -27,6 +27,7 @@
     onToggle,
     onselect,
     onEditCollection,
+    onNavigate,
     initialOpenId = "",
   }: {
     plugins: PluginView[];
@@ -40,6 +41,8 @@
     onselect?: (id: string | null) => void;
     /** Opens the capture wizard for a collection plugin. */
     onEditCollection?: (id: string) => void;
+    /** Opens a main-UI route path; the host owns routing. */
+    onNavigate?: (path: string) => void;
     /** The plugin that was open on the last visit, when it still exists. */
     initialOpenId?: string;
   } = $props();
@@ -277,11 +280,26 @@
         {#if plugin.removalPending}
           <p class="restart hint">
             Removal pending — restart iHome in Admin.
-            <a href="#/admin">Open Admin</a>.
+            <a
+              href="#/admin"
+              onclick={(event) => {
+                if (!onNavigate) return;
+                event.preventDefault();
+                onNavigate("/admin");
+              }}>Open Admin</a
+            >.
           </p>
         {:else if plugin.restartRequired}
           <p class="restart hint">
-            Restart iHome in Admin to apply. <a href="#/admin">Open Admin</a>.
+            Restart iHome in Admin to apply.
+            <a
+              href="#/admin"
+              onclick={(event) => {
+                if (!onNavigate) return;
+                event.preventDefault();
+                onNavigate("/admin");
+              }}>Open Admin</a
+            >.
           </p>
         {/if}
         {#if plugin.problem}
