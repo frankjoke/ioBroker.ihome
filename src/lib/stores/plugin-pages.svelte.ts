@@ -3,6 +3,7 @@
 // document write, and a refusal to overwrite a document we could not read.
 import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import { configId } from "#lib/config/config-id.ts";
+import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
 import {
   emptyPluginPages,
   parsePluginPages,
@@ -98,6 +99,8 @@ export function commitPluginPages(next: PluginPagesDocument): boolean {
 }
 
 export function initPluginPages(): Promise<void> {
+  // Subscribed so a write from another tab/tool reaches this store's onUpdate.
+  registerProgramStateId(pluginPagesId());
   if (!initPromise) {
     initPromise = (async () => {
       const until = Date.now() + 10_000;

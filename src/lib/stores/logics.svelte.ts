@@ -11,6 +11,7 @@ import {
 } from "#logic/validate.ts";
 import type { LogicDocument } from "#logic/types.ts";
 import { toStatementBodies } from "#logic/function-bodies.ts";
+import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
 
 export const logicListId = () => configId("logicList", ioBroker.namespace);
 
@@ -121,6 +122,8 @@ export function commitLogics(next: LogicDocument): boolean {
 
 /** Load the document; an absent one is a valid empty document. */
 export function initLogics(): Promise<void> {
+  // Subscribed so a write from another tab/tool reaches this store's onUpdate.
+  registerProgramStateId(logicListId());
   if (!initPromise) {
     initPromise = (async () => {
       const until = Date.now() + 10_000;
