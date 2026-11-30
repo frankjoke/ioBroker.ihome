@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { page as route } from "$app/state";
-  import { appBase } from "#lib/config/app-base.ts";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import { effectiveTheme, themeStorage } from "#lib/theme.svelte.js";
   import {
@@ -9,7 +8,11 @@
     getIPluginIndex,
     ipluginIndexLoading,
   } from "#lib/stores/iplugin-index.svelte.ts";
-  import { toolQuery, toolStartQuery } from "#lib/iplugin/tool-links.ts";
+  import {
+    toolAppBase,
+    toolQuery,
+    toolStartQuery,
+  } from "#lib/iplugin/tool-links.ts";
   import { patchView, readView } from "#lib/stores/page-view.ts";
   import {
     clearActiveTool,
@@ -57,7 +60,7 @@
   }
 
   onMount(() => {
-    base = `${globalThis.location.origin}${appBase()}`;
+    base = toolAppBase(globalThis.location.href);
     initialQuery = toolStartQuery(
       toolQuery(hashQuery(globalThis.location.hash)),
       readView(`/tool/${id}`)?.tab,

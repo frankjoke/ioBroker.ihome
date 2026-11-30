@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import {
   legacyToolTarget,
   toolHostPath,
+  toolAppBase,
   toolQuery,
   toolStandaloneUrl,
   toolStartQuery,
@@ -27,6 +28,15 @@ it("builds the host and standalone URLs", () => {
       { tab: "code" },
     ),
   ).toBe("https://h/ihome/iplugins/settings.html?v=42&tab=code");
+});
+
+it("derives the app base from the served page, not a relative BASE_URL", () => {
+  expect(toolAppBase("http://h:18084/ihome/#/tool/settings?tab=security")).toBe(
+    "http://h:18084/ihome/",
+  );
+  expect(toolAppBase("http://h:18084/ihome/index.html")).toBe(
+    "http://h:18084/ihome/",
+  );
 });
 
 it("remembers the tool tab when the URL has none", () => {

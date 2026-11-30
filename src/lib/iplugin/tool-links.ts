@@ -32,6 +32,12 @@ export function toolHostPath(
   return `/tool/${encodeURIComponent(id)}${queryString(query)}`;
 }
 
+/** The absolute directory the app is served from. Unlike `appBase()` (which is
+ *  relative in the production build), this is safe to put into a URL. */
+export function toolAppBase(href: string): string {
+  return new URL("./", href).href;
+}
+
 /** The host's start query: the URL wins, then the host's remembered tab. */
 export function toolStartQuery(
   query: Record<string, string>,
