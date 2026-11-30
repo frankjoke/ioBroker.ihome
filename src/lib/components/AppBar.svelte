@@ -133,7 +133,13 @@
   /** Relative standalone URL: Ctrl/Cmd/middle-click opens the app itself. */
   function toolHref(tool: IPluginManifest): string {
     const builtAt = ipluginIndex?.builtAt ?? 0;
-    return `${appBasePath}/iplugins/${tool.id}.html?v=${builtAt}`;
+    // The standalone app cannot derive the broker socket from Vite in dev;
+    // pass the same one the embedded frame gets so it connects immediately.
+    const socket = import.meta.env.DEV
+      ? String(import.meta.env.VITE_SOCKET_URL ?? "")
+      : "";
+    const query = socket ? `&socket=${encodeURIComponent(socket)}` : "";
+    return `${appBasePath}/iplugins/${tool.id}.html?v=${builtAt}${query}`;
   }
 
   function openTool(event: MouseEvent, tool: IPluginManifest): void {
