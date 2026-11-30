@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.9",
+    "version": "0.6.10",
     "news": {
+      "0.6.10": {
+        "en": "Settings live in one place: the top bar is States, Logic and Setup. Setup now has Interface, Pages, Code, Templates, Icons, Connection, Security and Plugins tabs; About sits at the top of Interface and phone push in Security. The Pages tab lists admin and plugin pages, and the cog menu shows them again. Templates and Code keep the description beside the create/import buttons and put search, sort and source in one row. Web links work as tile and detail slots, +History adds points through the default history adapter, and history charts cap their samples with at most two parallel reads. The logic list scrolls on its own, keeps the open row visible, and solar history filters derived points.",
+        "de": "Einstellungen liegen an einem Ort: Die Hauptleiste ist States, Logic und Setup. Setup hat jetzt die Tabs Interface, Pages, Code, Templates, Icons, Connection, Security und Plugins; About steht oben in Interface, Phone/Push in Security. Der Pages-Tab listet Admin- und Plugin-Seiten, das Zahnradmenü zeigt sie wieder. Templates und Code zeigen die Beschreibung neben den Anlegen-/Import-Buttons und legen Suche, Sortierung und Quelle in eine Zeile. Web-Links funktionieren als Tile- und Detail-Slot, +History ergänzt Punkte über den Standard-History-Adapter, und History-Diagramme begrenzen ihre Stützpunkte auf höchstens zwei parallele Abfragen. Die Logikliste scrollt eigenständig, hält die offene Zeile sichtbar, und die Solar-Historie filtert abgeleitete Punkte."
+      },
       "0.6.9": {
         "en": "Fast startup and a self-healing connection: used states load in one bulk pass, sparklines wait for the main values, and the SPA retries a lost broker connection instead of staying red. The logic editor shows the full current value in a selectable field, clips long list readings, and lets number outputs choose a role and decimals. The States detail shows the last update time, age and ack. Test iPlugins are gone and a single iPlugin opens directly; cog-page tabs stay visible while scrolling.",
         "de": "Schneller Start und selbstheilende Verbindung: Die verwendeten States werden in einem Rutsch geladen, Sparklines warten auf die Hauptwerte, und die SPA verbindet sich nach einem Ausfall automatisch neu, statt rot zu bleiben. Der Logik-Editor zeigt den vollständigen aktuellen Wert in einem auswählbaren Feld, kürzt lange Listenwerte und lässt Zahlen-Ausgänge Rolle und Dezimalstellen wählen. Die State-Details zeigen letzte Aktualisierungszeit, Alter und Ack. Die Test-iPlugins sind entfernt, ein einzelnes iPlugin öffnet direkt, und die Tabs der Konfigurationsseiten bleiben beim Scrollen sichtbar."
