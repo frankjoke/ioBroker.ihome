@@ -23,3 +23,9 @@ it("keeps the settings order and icons", () => {
   expect(isSettingsTab("icons")).toBe(true);
   expect(isSettingsTab("bogus")).toBe(false);
 });
+
+it("falls back to the old Setup view once", () => {
+  expect(resolveSettingsTab("bogus", undefined, "security")).toBe("security");
+  expect(resolveSettingsTab("code", undefined, "security")).toBe("code");
+  expect(resolveSettingsTab(null, "pages", "security")).toBe("pages");
+});

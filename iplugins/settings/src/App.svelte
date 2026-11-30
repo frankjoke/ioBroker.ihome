@@ -36,7 +36,12 @@
   }
 
   const saved = readView("/iplugins/settings");
-  const initial = resolveSettingsTab(queryParam("tab"), saved?.tab);
+  const legacy = readView("/setup");
+  const initial = resolveSettingsTab(
+    queryParam("tab"),
+    saved?.tab,
+    legacy?.tab,
+  );
   let tabValue = $state<SettingsTab | null>(initial);
   const tab = $derived(tabValue ?? "interface");
   let templateFocus = $state<{ kind: TemplateKind; id: string } | null>(null);

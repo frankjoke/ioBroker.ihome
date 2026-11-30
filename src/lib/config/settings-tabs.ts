@@ -72,12 +72,15 @@ export function isSettingsTab(value: unknown): value is SettingsTab {
   return typeof value === "string" && ids.has(value);
 }
 
-/** An explicit valid tab wins, then a valid remembered one, else Interface. */
+/** An explicit valid tab wins, then a valid remembered one, then the old
+ *  Setup view (one-time migration), else Interface. */
 export function resolveSettingsTab(
   value: unknown,
   remembered?: unknown,
+  legacy?: unknown,
 ): SettingsTab {
   if (isSettingsTab(value)) return value;
   if (isSettingsTab(remembered)) return remembered;
+  if (isSettingsTab(legacy)) return legacy;
   return "interface";
 }
