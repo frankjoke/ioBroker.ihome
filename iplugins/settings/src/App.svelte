@@ -198,12 +198,9 @@
     margin: 0 auto;
   }
 
-  .settings-tool.wide {
-    max-width: 1200px;
-  }
-
+  /* Plugins get a little more room than a form, not the full shell width. */
   .settings-tool.wide .settings-body {
-    max-width: 100%;
+    max-width: 800px;
   }
 
   .about-line {
