@@ -84,15 +84,6 @@
 </script>
 
 <div class="ui-page">
-  <div class="page-header">
-    <div class="page-heading">
-      <p class="text-muted hint">
-        These defaults apply to every device using this ioBroker. A page,
-        section or tile with its own background keeps it.
-      </p>
-    </div>
-  </div>
-
   <div class="settings-list">
     <div class="item" class:open={openSection === "theme"}>
       <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -401,19 +392,6 @@
     gap: 1.25rem;
     max-width: 720px;
     margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .page-heading {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
   }
 
   .hint {

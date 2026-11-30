@@ -141,7 +141,7 @@
         <SettingsHead
           icon="palette"
           title="Interface"
-          description={`iHome v${ioPackage.common.version} — Visual interface for ioBroker smart home control`}
+          description={`iHome v${ioPackage.common.version} — Visual interface for ioBroker smart home control\n\nThese are the iHome visual settings, which can be changed.`}
         />
         <InterfaceSettings />
       {:else if tab === "plugins"}
