@@ -94,6 +94,9 @@
     if (section) openSection = section;
   });
 
+  /** A tab with one section shows it permanently open, without a fold line. */
+  const singleConnection = $derived(section === "connection");
+
   function visible(name: string): boolean {
     if (!section) return true;
     if (section === "security") {
@@ -226,29 +229,31 @@
     <div class="settings-list">
       <div
         class="item"
-        class:open={openSection === "connection"}
+        class:open={singleConnection || openSection === "connection"}
         class:section-hidden={!visible("connection")}
       >
-        <!-- svelte-ignore a11y_click_events_have_key_events -->
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div class="item-line" onclick={(e) => onLineClick(e, "connection")}>
-          <Icon value="lan" size={18} />
-          <button
-            type="button"
-            class="name"
-            aria-expanded={openSection === "connection"}
-            onclick={() => toggle("connection")}>Connection</button
-          >
-          <span class="meta mono conn-host"
-            >{storage.hostPort || "this server"}</span
-          >
-          <span class="item-actions">
-            {#if isConnected}
-              <span class="badge badge-success">connected</span>
-            {/if}
-          </span>
-        </div>
-        {#if openSection === "connection"}
+        {#if !singleConnection}
+          <!-- svelte-ignore a11y_click_events_have_key_events -->
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div class="item-line" onclick={(e) => onLineClick(e, "connection")}>
+            <Icon value="lan" size={18} />
+            <button
+              type="button"
+              class="name"
+              aria-expanded={openSection === "connection"}
+              onclick={() => toggle("connection")}>Connection</button
+            >
+            <span class="meta mono conn-host"
+              >{storage.hostPort || "this server"}</span
+            >
+            <span class="item-actions">
+              {#if isConnected}
+                <span class="badge badge-success">connected</span>
+              {/if}
+            </span>
+          </div>
+        {/if}
+        {#if singleConnection || openSection === "connection"}
           <div class="item-editor settings-card-body">
             <div class="field">
               <label class="label-mono" for="settings-host">Host:Port</label>
