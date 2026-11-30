@@ -105,7 +105,8 @@
     "check:iplugins": "npm run check --workspaces --if-present"
   },
   "workspaces": [
-    "iplugins/settings"
+    "iplugins/settings",
+    "iplugins/workbench"
   ],
   "bugs": {
     "url": "https://github.com/frankjoke/ioBroker.ihome/issues"

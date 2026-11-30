@@ -19,7 +19,7 @@
     setActiveTool,
     setActiveToolTab,
   } from "#lib/stores/tool-view.svelte.ts";
-  import { SETTINGS_TABS } from "#lib/config/settings-tabs.ts";
+  import { toolTabs } from "#lib/config/tool-tabs.ts";
   import ToolHost from "#lib/components/iplugins/ToolHost.svelte";
 
   const id = $derived(route.params?.id ?? "");
@@ -37,15 +37,16 @@
   let initialQuery = $state<Record<string, string>>({});
   let host = $state<{ selectTab: (tab: string) => void } | null>(null);
 
-  // Settings advertises its tabs; the main bar replaces States/Logic with them
+  // The tool advertises its tabs; the main bar replaces its entries with them
   // while the tool is open. A bar click is forwarded into the iframe.
   $effect(() => {
-    if (id !== "settings" || !entry) return;
+    const tabs = toolTabs(id);
+    if (!tabs.length || !entry) return;
     setActiveTool({
       id,
       title: entry.title,
-      tabs: SETTINGS_TABS,
-      current: initialQuery.tab ?? "interface",
+      tabs,
+      current: initialQuery.tab ?? tabs[0].id,
       select: (tab) => {
         setActiveToolTab(id, tab);
         host?.selectTab(tab);

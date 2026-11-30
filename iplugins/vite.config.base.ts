@@ -21,7 +21,8 @@ export function createIPluginConfig({
     const query = new URLSearchParams();
     query.set("namespace", env.VITE_NAMESPACE || "ihome.0");
     if (env.VITE_SOCKET_URL) query.set("socket", env.VITE_SOCKET_URL);
-    if (env.VITE_IOBROKER_ORIGIN) query.set("webBase", env.VITE_IOBROKER_ORIGIN);
+    if (env.VITE_IOBROKER_ORIGIN)
+      query.set("webBase", env.VITE_IOBROKER_ORIGIN);
     const devEntry = `/${id}.html?${query.toString()}`;
 
     return {

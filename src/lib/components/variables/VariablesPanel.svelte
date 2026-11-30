@@ -236,13 +236,17 @@
 
   /** The rows to draw: the filtered list, with the draft in place of its entry. */
   const rows = $derived.by(() => {
-    if (!editing) return shown;
-    const list = shown.map((v) => (v.id === editing.id ? editing : v));
-    return shown.some((v) => v.id === editing.id) ? list : [editing, ...list];
+    const current = editing;
+    if (!current) return shown;
+    const list = shown.map((v) => (v.id === current.id ? current : v));
+    return shown.some((v) => v.id === current.id) ? list : [current, ...list];
   });
-  const storedVar = $derived(
-    editing ? (variables.find((v) => v.id === editing.id) ?? null) : null,
-  );
+  const storedVar = $derived.by(() => {
+    const current = editing;
+    return current
+      ? (variables.find((v) => v.id === current.id) ?? null)
+      : null;
+  });
   const dirty = $derived(
     !!editing &&
       (!storedVar || JSON.stringify(editing) !== JSON.stringify(storedVar)),

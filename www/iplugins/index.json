@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "builtAt": 1796080450205,
+  "builtAt": 1796082476938,
   "plugins": [
     {
       "id": "settings",
@@ -8,6 +8,16 @@
       "description": "Interface, pages, templates, connection, security and plugins.",
       "icon": "tune",
       "order": 20,
+      "version": "0.1.0",
+      "tools": true,
+      "defaultMode": "embedded"
+    },
+    {
+      "id": "workbench",
+      "title": "States & Logic",
+      "description": "States, variables, constants, logics and actions in one tool.",
+      "icon": "account_tree",
+      "order": 30,
       "version": "0.1.0",
       "tools": true,
       "defaultMode": "embedded"

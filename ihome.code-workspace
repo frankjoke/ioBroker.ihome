@@ -1,7 +1,8 @@
 {
   "folders": [
     { "name": "iHome", "path": "." },
-    { "name": "iPlugin: Settings", "path": "iplugins/settings" }
+    { "name": "iPlugin: Settings", "path": "iplugins/settings" },
+    { "name": "iPlugin: Workbench", "path": "iplugins/workbench" }
   ],
   "settings": {
     "npm.scriptRunner": "npm",
