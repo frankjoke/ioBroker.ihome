@@ -1062,7 +1062,7 @@
 
 {#if pendingDelete}
   <ConfirmModal
-    title={deleteTitle("service", pendingDelete.path)}
+    title={deleteTitle("service", pendingDelete.path ?? "")}
     confirmLabel="Delete"
     onConfirm={() => void confirmDelete()}
     onCancel={cancelDelete}

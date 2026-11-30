@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goto } from "$app/navigation";
   import OptionTabs from "#lib/components/common/OptionTabs.svelte";
   import InterfaceSettings from "#lib/components/settings/InterfaceSettings.svelte";
   import ServerSettings from "#lib/components/settings/ServerSettings.svelte";
@@ -47,6 +48,10 @@
     templateFocus = { kind, id };
     tabValue = templateGroup(kind);
   }
+
+  function navigate(path: string): void {
+    void goto(`#${path}`);
+  }
 </script>
 
 <svelte:head>
@@ -90,11 +95,26 @@
     </p>
     <SetupPagesList />
   {:else if tab === "code"}
-    <TemplateSection group="code" focus={templateFocus} {onImported} />
+    <TemplateSection
+      group="code"
+      focus={templateFocus}
+      {onImported}
+      onNavigate={navigate}
+    />
   {:else if tab === "templates"}
-    <TemplateSection group="templates" focus={templateFocus} {onImported} />
+    <TemplateSection
+      group="templates"
+      focus={templateFocus}
+      {onImported}
+      onNavigate={navigate}
+    />
   {:else if tab === "icons"}
-    <TemplateSection group="icons" focus={templateFocus} {onImported} />
+    <TemplateSection
+      group="icons"
+      focus={templateFocus}
+      {onImported}
+      onNavigate={navigate}
+    />
   {:else}
     <ServerSettings section={tab} />
   {/if}

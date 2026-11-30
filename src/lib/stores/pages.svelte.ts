@@ -399,7 +399,7 @@ export function initPages(seed?: () => PageRegistry): Promise<void> {
         return;
       }
       if (st) {
-        st.onUpdate = (_cl, state) => {
+        st.onUpdate = (_cl: unknown, state?: { val?: unknown }) => {
           const parsed = parsePageRegistry(state?.val);
           if (!parsed) return true;
           const asString = JSON.stringify(parsed);

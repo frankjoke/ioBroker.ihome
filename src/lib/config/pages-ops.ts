@@ -54,7 +54,10 @@ export interface ResolvedGroup {
  * An empty member matches **nothing** — a fresh group stays empty until it is
  * configured (spec §4.1.3), so a stray group can never swallow the registry.
  */
-export function matchesMember(d: FilterableDevice, m: Member): boolean {
+export function matchesMember(
+  d: FilterableDevice,
+  m: Member | undefined,
+): boolean {
   if (!d || !m) return false; // a half-written group matches nothing
   const checks: boolean[] = [];
   if (m.ids) checks.push(m.ids.includes(d.id));

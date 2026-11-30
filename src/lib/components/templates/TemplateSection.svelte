@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { goto } from "$app/navigation";
   import IconButton from "#lib/components/common/IconButton.svelte";
   import CodeTemplates from "#lib/components/templates/CodeTemplates.svelte";
   import TemplateBrowser from "#lib/components/templates/TemplateBrowser.svelte";
   import ImportTemplateModal from "#lib/components/templates/ImportTemplateModal.svelte";
+  import IconPoolManager from "#lib/components/icons/IconPoolManager.svelte";
   import {
     templateGroup,
     type TemplateFile,
@@ -20,6 +20,7 @@
     group,
     focus = null,
     onImported,
+    onNavigate,
     dirty = $bindable(false),
     search = $bindable(""),
     sortDir = $bindable<"asc" | "desc">("asc"),
@@ -29,6 +30,8 @@
     focus?: Focus;
     /** Imported a template that belongs to another section. */
     onImported?: (kind: TemplateKind, id: string) => void;
+    /** Opens a main-UI route path; the host owns routing. */
+    onNavigate?: (path: string) => void;
     dirty?: boolean;
     search?: string;
     sortDir?: "asc" | "desc";
@@ -173,13 +176,7 @@
   {/if}
 
   {#if group === "icons"}
-    {#await import("#lib/components/icons/IconPoolManager.svelte") then { default: IconPoolManager }}
-      <IconPoolManager mode="defaults" embedded bind:dirty />
-    {:catch error}
-      <p class="text-danger hint">
-        The icon manager could not be loaded: {error}
-      </p>
-    {/await}
+    <IconPoolManager mode="defaults" embedded bind:dirty />
   {:else}
     <div class="list-toolbar">
       <div class="list-filter">
@@ -236,7 +233,7 @@
         focus={templateFocus}
         onFocusApplied={clearFocus}
         onselect={rememberEntry}
-        onNavigate={(path) => void goto(`#${path}`)}
+        {onNavigate}
       />
     {/if}
   {/if}

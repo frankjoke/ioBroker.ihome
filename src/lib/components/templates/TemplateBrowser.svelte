@@ -94,10 +94,13 @@
   });
 
   $effect(() => {
-    // The plugin editor links here with ?plugin=<id> after the hash.
+    // The plugin editor links here with ?plugin=<id> after the hash; the
+    // Settings tool carries the same param in its own search string.
     const hash = location.hash;
     const query = hash.includes("?") ? hash.slice(hash.indexOf("?") + 1) : "";
-    const plugin = new URLSearchParams(query).get("plugin");
+    const plugin =
+      new URLSearchParams(query).get("plugin") ??
+      new URLSearchParams(location.search).get("plugin");
     if (plugin) {
       pluginFilter = plugin;
       sourceFilter = "plugins";
