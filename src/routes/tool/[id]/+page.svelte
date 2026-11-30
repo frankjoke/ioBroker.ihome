@@ -83,6 +83,6 @@
 <style>
   .tool-page {
     width: 100%;
-    padding: 0.75rem;
+    height: 100%;
   }
 </style>

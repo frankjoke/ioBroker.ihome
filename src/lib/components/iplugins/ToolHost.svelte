@@ -4,7 +4,6 @@
   import { safeNavigatePath } from "#lib/iplugin/messages.ts";
   import type { IPluginManifest } from "#lib/iplugin/manifest.ts";
   import { hostMessageAllowed, toolFrameUrl } from "./host";
-  import { toolStandaloneUrl } from "#lib/iplugin/tool-links.ts";
 
   let {
     entry,
@@ -30,11 +29,6 @@
     : "";
   const src = $derived(
     toolFrameUrl(base, entry, builtAt, namespace, theme, query, devSocket),
-  );
-  // The iframe keeps its initial query; Open in tab follows the live tab.
-  let liveQuery = $derived(query);
-  const standalone = $derived(
-    toolStandaloneUrl(base, entry, builtAt, liveQuery),
   );
 
   let frame = $state<HTMLIFrameElement | null>(null);
@@ -68,7 +62,6 @@
       } else if (message.type === "error") {
         hostError = message.message;
       } else if (message.type === "query") {
-        liveQuery = message.query;
         onQuery?.(message.query);
       }
     };
@@ -77,13 +70,7 @@
   });
 </script>
 
-<div class="tool-host card">
-  <div class="frame-head">
-    <span class="tool-name">{entry.title}</span>
-    <a class="btn btn-sm" href={standalone} target="_blank" rel="noreferrer"
-      >Open in tab</a
-    >
-  </div>
+<div class="tool-host">
   {#if hostError}<p class="hint text-danger">{hostError}</p>{/if}
   <iframe bind:this={frame} {src} title={entry.title}></iframe>
 </div>
@@ -92,27 +79,14 @@
   .tool-host {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-    padding: 0.75rem;
     min-width: 0;
-  }
-
-  .frame-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-
-  .tool-name {
-    font-weight: 600;
+    height: calc(100dvh - 4.5rem);
   }
 
   iframe {
     width: 100%;
-    height: calc(100vh - 14rem);
-    border: 1px solid var(--border-color);
-    border-radius: var(--border-radius-sm, 6px);
-    background: var(--surface-color);
+    height: 100%;
+    border: 0;
+    background: transparent;
   }
 </style>

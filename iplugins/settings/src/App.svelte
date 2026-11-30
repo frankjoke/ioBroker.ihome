@@ -82,7 +82,7 @@
 </svelte:head>
 
 {#snippet settingsBody()}
-  <div class="settings-tool" class:wide={tab === "plugins" || tab === "pages"}>
+  <div class="settings-tool" class:wide={tab === "plugins"}>
     <div class="items">
       <OptionTabs
         bind:value={tabValue}
@@ -93,44 +93,46 @@
       />
     </div>
 
-    {#if tab === "interface"}
-      <p class="about-line text-muted">
-        iHome v{ioPackage.common.version} — Visual interface for ioBroker smart home
-        control
-      </p>
-      <InterfaceSettings />
-    {:else if tab === "plugins"}
-      <details class="help-fold">
-        <summary>About plugins</summary>
-        <HelpSection help={PLUGIN_GUIDE} static plain />
-      </details>
-      <PluginManagerPanel onNavigate={navigate} />
-    {:else if tab === "pages"}
-      <PluginPagesList onNavigate={navigate} />
-    {:else if tab === "code"}
-      <TemplateSection
-        group="code"
-        focus={templateFocus}
-        {onImported}
-        onNavigate={navigate}
-      />
-    {:else if tab === "templates"}
-      <TemplateSection
-        group="templates"
-        focus={templateFocus}
-        {onImported}
-        onNavigate={navigate}
-      />
-    {:else if tab === "icons"}
-      <TemplateSection
-        group="icons"
-        focus={templateFocus}
-        {onImported}
-        onNavigate={navigate}
-      />
-    {:else}
-      <ServerSettings section={tab} />
-    {/if}
+    <div class="settings-body">
+      {#if tab === "interface"}
+        <p class="about-line text-muted">
+          iHome v{ioPackage.common.version} — Visual interface for ioBroker smart
+          home control
+        </p>
+        <InterfaceSettings />
+      {:else if tab === "plugins"}
+        <details class="help-fold">
+          <summary>About plugins</summary>
+          <HelpSection help={PLUGIN_GUIDE} static plain />
+        </details>
+        <PluginManagerPanel onNavigate={navigate} />
+      {:else if tab === "pages"}
+        <PluginPagesList onNavigate={navigate} />
+      {:else if tab === "code"}
+        <TemplateSection
+          group="code"
+          focus={templateFocus}
+          {onImported}
+          onNavigate={navigate}
+        />
+      {:else if tab === "templates"}
+        <TemplateSection
+          group="templates"
+          focus={templateFocus}
+          {onImported}
+          onNavigate={navigate}
+        />
+      {:else if tab === "icons"}
+        <TemplateSection
+          group="icons"
+          focus={templateFocus}
+          {onImported}
+          onNavigate={navigate}
+        />
+      {:else}
+        <ServerSettings section={tab} />
+      {/if}
+    </div>
   </div>
 {/snippet}
 
@@ -156,7 +158,7 @@
 <style>
   :global(body) {
     margin: 0;
-    background: var(--surface-color);
+    background: transparent;
     color: var(--text-color);
     font-family: var(--font-body, Inter, sans-serif);
   }
@@ -181,13 +183,27 @@
     flex-direction: column;
     gap: 0.75rem;
     width: 100%;
-    max-width: 720px;
+    /* The strip fits all eight tabs at this width; below it they wrap. */
+    max-width: 900px;
     margin: 0 auto;
     padding: 0.75rem;
   }
 
+  .settings-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
   .settings-tool.wide {
     max-width: 1200px;
+  }
+
+  .settings-tool.wide .settings-body {
+    max-width: 100%;
   }
 
   .about-line {
