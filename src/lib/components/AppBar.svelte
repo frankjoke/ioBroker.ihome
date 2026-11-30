@@ -40,6 +40,13 @@
     getPluginPages,
     initPluginPages,
   } from "#lib/stores/plugin-pages.svelte.ts";
+  import {
+    ensureIPluginIndex,
+    getIPluginIndex,
+    getToolList,
+  } from "#lib/stores/iplugin-index.svelte.ts";
+  import { toolHostPath } from "#lib/iplugin/tool-links.ts";
+  import type { IPluginManifest } from "#lib/iplugin/manifest.ts";
   import { getStorage } from "#lib/tools.svelte.js";
   import { pinCacheFor } from "#lib/config/pin-cache.ts";
   import { effectivePin, unlock } from "#lib/config/pin.svelte.ts";
@@ -80,6 +87,8 @@
   const currentConfig = $derived(configPages.find((p) => p.id === routeId));
   const builtinPages = $derived(withoutSecured(BUILTIN_PAGES, isLocalUi()));
   const pluginPageList = $derived(getPluginPages().pages);
+  const ipluginIndex = $derived(getIPluginIndex());
+  const toolList = $derived(getToolList());
   const currentPluginPage = $derived.by(() => {
     if (routeId !== "/plugin/[id]") return undefined;
     const id = route.params?.id ?? "";
@@ -119,6 +128,26 @@
 
   function pageMenuIcon(page: { icon: string; url: string }) {
     return pluginPageIcon(ioBroker.objects as Map<string, any>, page);
+  }
+
+  /** Relative standalone URL: Ctrl/Cmd/middle-click opens the app itself. */
+  function toolHref(tool: IPluginManifest): string {
+    const builtAt = ipluginIndex?.builtAt ?? 0;
+    return `${appBasePath}/iplugins/${tool.id}.html?v=${builtAt}`;
+  }
+
+  function openTool(event: MouseEvent, tool: IPluginManifest): void {
+    // Modifier clicks keep the native href: the standalone app in a new tab.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    if (tool.defaultMode === "tab") {
+      globalThis.open(toolHref(tool), "_blank", "noopener");
+      return;
+    }
+    cogMenuOpen = false;
+    void goto(`#${toolHostPath(tool.id)}`);
   }
 
   /** The cog menu is the configuration navigation on every screen size. */
@@ -173,6 +202,9 @@
   $effect(() => {
     if (!ioBroker.connected) return;
     void initPluginPages();
+  });
+  $effect(() => {
+    void ensureIPluginIndex(new URL(appBase(), globalThis.location.href).href);
   });
   /** The UI page can hide the pencil for everyone; until the settings document
    *  is read, hide it — an unauthorized pencil must not flash in. */
@@ -485,6 +517,23 @@
               <span>{p.label}</span>
             </a>
           {/each}
+
+          {#if toolList.length}
+            <div class="menu-sep"></div>
+            <p class="menu-heading label-mono">Tools</p>
+            {#each toolList as tool (tool.id)}
+              <a
+                class="menu-item sub"
+                href={toolHref(tool)}
+                onclick={(event) => openTool(event, tool)}
+              >
+                <span class="material-symbols-outlined" aria-hidden="true"
+                  >{tool.icon ?? "widgets"}</span
+                >
+                <span>{tool.title}</span>
+              </a>
+            {/each}
+          {/if}
 
           {#if builtinPages.length || pluginPageList.length}
             <div class="menu-sep"></div>
