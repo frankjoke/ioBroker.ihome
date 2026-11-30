@@ -416,6 +416,10 @@
                 ? "The shipped default PIN is still in use — change it to your own. It guards the whole configuration of this ioBroker for every device, and it is a convenience lock, not a security boundary."
                 : "A PIN guards the whole configuration of this ioBroker for every device. It is a convenience lock, not a security boundary."}
             </p>
+            <p class="text-danger hint">
+              Change the shipped default PIN once, then leave the PIN rules as
+              they are.
+            </p>
             <label class="check">
               <input
                 type="checkbox"

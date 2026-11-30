@@ -10,9 +10,7 @@ outside the local network.
 - **Push notifications** — the phones that receive messages from logics.
 - **External sessions** — whether a browser outside this network may open the
   configuration.
-- **Caddy services** — public routes served by Caddy.
-
-Change the shipped default PIN once, then leave the PIN rules as they are.`;
+- **Caddy services** — public routes served by Caddy.`;
 
 export const DEVICES_GUIDE = `## What this page is for
 
