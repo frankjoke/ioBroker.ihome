@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.11",
+    "version": "0.6.12",
     "news": {
+      "0.6.12": {
+        "en": "The Connection tab now keeps the shaded page header with its icon and title, plus a short description above the broker form. The form stays permanently open; nothing else changed.",
+        "de": "Der Connection-Tab behält jetzt die schattierte Seitenkopfzeile mit Icon und Titel sowie eine kurze Beschreibung über dem Broker-Formular. Das Formular bleibt dauerhaft geöffnet; sonst hat sich nichts geändert."
+      },
       "0.6.11": {
         "en": "Settings is now an internal iPlugin tool instead of an SPA page: the cog menu opens it under Tools, embedded or in its own tab, and its tabs replace the main bar entries while open. The Settings tool gathers Interface, Pages, Code, Templates, Icons, Connection, Security and Plugins, with a shared header row that folds out its description and keeps the page actions. Plugin management is native, the Pages editor lists Admin and plugin pages, and old /setup, /plugins, /templates and /formulas links redirect into it. Changes made in one tab reach other open apps live, old Setup state migrates once, and the standalone page connects immediately with the same config bar.",
         "de": "Settings ist jetzt ein internes iPlugin-Tool statt einer SPA-Seite: Das Zahnradmenü öffnet es unter Tools, eingebettet oder in einem eigenen Tab, und seine Tabs ersetzen im geöffneten Zustand die Einträge der Hauptleiste. Das Settings-Tool bündelt Interface, Pages, Code, Templates, Icons, Connection, Security und Plugins, mit einer gemeinsamen Kopfzeile, die ihre Beschreibung aufklappt und die Seitenaktionen behält. Die Plugin-Verwaltung ist nativ, der Pages-Editor listet Admin- und Plugin-Seiten, und alte Links /setup, /plugins, /templates und /formulas leiten dorthin um. Änderungen in einem Tab erreichen andere offene Apps live, der alte Setup-Zustand wird einmalig übernommen, und die eigenständige Seite verbindet sich sofort und nutzt dieselbe Konfigurationsleiste."

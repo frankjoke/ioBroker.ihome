@@ -149,6 +149,10 @@ IOBROKER_MCP=http://<broker>:8082/mcp/ npm run deploy:www
 `npm run build` before committing UI changes.
 
 ## Changelog
+### 0.6.12 (2026-11-30)
+
+The Connection tab now keeps the shaded page header with its icon and title, plus a short description above the broker form. The form stays permanently open; nothing else changed.
+
 ### 0.6.11 (2026-11-30)
 
 Settings is now an internal iPlugin tool instead of an SPA page: the cog menu opens it under Tools, embedded or in its own tab, and its tabs replace the main bar entries while open. The Settings tool gathers Interface, Pages, Code, Templates, Icons, Connection, Security and Plugins, with a shared header row that folds out its description and keeps the page actions. Plugin management is native, the Pages editor lists Admin and plugin pages, and old /setup, /plugins, /templates and /formulas links redirect into it. Changes made in one tab reach other open apps live, old Setup state migrates once, and the standalone page connects immediately with the same config bar.
