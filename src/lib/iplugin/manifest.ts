@@ -6,6 +6,10 @@ export interface IPluginManifest {
   order?: number;
   optional?: boolean;
   version?: string;
+  /** Internal tool apps are listed in the cog menu's Tools group. */
+  tools?: boolean;
+  /** Plain-click behavior; the shell default is embedded. */
+  defaultMode?: "embedded" | "tab";
 }
 
 export interface IPluginIndex {
@@ -41,6 +45,10 @@ export function parseIPluginManifest(value: unknown): IPluginManifest | null {
   if (typeof value.version === "string" && value.version.trim()) {
     manifest.version = value.version.trim();
   }
+  if (value.tools === true) manifest.tools = true;
+  if (value.defaultMode === "embedded" || value.defaultMode === "tab") {
+    manifest.defaultMode = value.defaultMode;
+  }
   return manifest;
 }
 
@@ -69,6 +77,13 @@ export function sortIPlugins(plugins: IPluginManifest[]): IPluginManifest[] {
       (left.order ?? 100) - (right.order ?? 100) ||
       left.title.localeCompare(right.title) ||
       left.id.localeCompare(right.id),
+  );
+}
+
+/** The entries the cog menu lists as tools, in menu order. */
+export function toolEntries(index: IPluginIndex | null): IPluginManifest[] {
+  return sortIPlugins(
+    (index?.plugins ?? []).filter((plugin) => plugin.tools === true),
   );
 }
 

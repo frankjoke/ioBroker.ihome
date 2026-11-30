@@ -6,6 +6,7 @@ import {
   parseIPluginIndex,
   parseIPluginManifest,
   sortIPlugins,
+  toolEntries,
 } from "./manifest";
 
 it("parses a manifest and the index", () => {
@@ -24,6 +25,37 @@ it("parses a manifest and the index", () => {
   expect(parseIPluginManifest({ id: "Bad Id", title: "x" })).toBeNull();
   expect(parseIPluginManifest({ id: "x", title: "" })).toBeNull();
   expect(parseIPluginIndex({ version: 2, builtAt: 1, plugins: [] })).toBeNull();
+});
+
+it("parses tool flags and filters the tools list", () => {
+  expect(
+    parseIPluginManifest({
+      id: "settings",
+      title: "Settings",
+      tools: true,
+      defaultMode: "tab",
+    }),
+  ).toEqual({
+    id: "settings",
+    title: "Settings",
+    tools: true,
+    defaultMode: "tab",
+  });
+  expect(
+    parseIPluginManifest({ id: "x", title: "X", defaultMode: "popup" }),
+  ).toEqual({ id: "x", title: "X" });
+  expect(
+    toolEntries({
+      version: 1,
+      builtAt: 1,
+      plugins: [
+        { id: "settings", title: "Settings", order: 20, tools: true },
+        { id: "plugins", title: "Plugins", order: 10 },
+        { id: "chart", title: "Chart", order: 30, tools: true },
+      ],
+    }).map((entry) => entry.id),
+  ).toEqual(["settings", "chart"]);
+  expect(toolEntries(null)).toEqual([]);
 });
 
 it("sorts by order then title", () => {
