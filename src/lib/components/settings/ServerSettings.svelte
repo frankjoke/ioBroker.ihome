@@ -393,7 +393,7 @@
             type="button"
             class="name"
             aria-expanded={openSection === "security"}
-            onclick={() => toggle("security")}>Security</button
+            onclick={() => toggle("security")}>Security Pin</button
           >
           <span class="item-actions">
             <span

@@ -1,4 +1,19 @@
 /** Page-level help text, shown when a list page's header row is opened. */
+export const SECURITY_GUIDE = `## What this page is for
+
+Security guards the configuration and controls who may reach this iHome from
+outside the local network.
+
+- **Security Pin** — the shared PIN for configuration. It is a convenience
+  lock against a curious tap, not a security boundary; anyone with broker
+  access can read or remove it.
+- **Push notifications** — the phones that receive messages from logics.
+- **External sessions** — whether a browser outside this network may open the
+  configuration.
+- **Caddy services** — public routes served by Caddy.
+
+Change the shipped default PIN once, then leave the PIN rules as they are.`;
+
 export const DEVICES_GUIDE = `## What this page is for
 
 A device is one thing iHome monitors and controls — a lamp, a thermostat, a

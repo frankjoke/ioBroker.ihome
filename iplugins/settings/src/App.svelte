@@ -6,6 +6,7 @@
   import PluginManagerPanel from "#lib/components/plugins/PluginManagerPanel.svelte";
   import HelpSection from "#lib/components/templates/HelpSection.svelte";
   import { PLUGIN_GUIDE } from "#lib/config/plugin-guide.ts";
+  import { SECURITY_GUIDE } from "#lib/config/page-guides.ts";
   import ToastHost from "#lib/components/common/ToastHost.svelte";
   import TemplateSection from "#lib/components/templates/TemplateSection.svelte";
   import {
@@ -48,6 +49,7 @@
   const tab = $derived(tabValue ?? "interface");
   let templateFocus = $state<{ kind: TemplateKind; id: string } | null>(null);
   let pluginsAboutOpen = $state(false);
+  let securityHelpOpen = $state(false);
   let pluginPanel = $state<{
     canAct: () => boolean;
     openCreate: () => void;
@@ -92,6 +94,12 @@
     const target = event.target as HTMLElement | null;
     if (target?.closest("button, a, input, .item-actions")) return;
     pluginsAboutOpen = !pluginsAboutOpen;
+  }
+
+  function onSecurityLine(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("button, a, input, .item-actions")) return;
+    securityHelpOpen = !securityHelpOpen;
   }
 
   function navigate(path: string): void {
@@ -141,9 +149,8 @@
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <!-- svelte-ignore a11y_no_static_element_interactions -->
           <div class="item-line" onclick={onPluginsLine}>
-            <span
-              class="material-symbols-outlined plugins-icon"
-              aria-hidden="true">extension</span
+            <span class="material-symbols-outlined page-icon" aria-hidden="true"
+              >extension</span
             >
             <button
               type="button"
@@ -214,6 +221,30 @@
           {onImported}
           onNavigate={navigate}
         />
+      {:else if tab === "security"}
+        <div class="item" class:open={securityHelpOpen}>
+          <!-- svelte-ignore a11y_click_events_have_key_events -->
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div class="item-line" onclick={onSecurityLine}>
+            <span class="material-symbols-outlined page-icon" aria-hidden="true"
+              >shield</span
+            >
+            <button
+              type="button"
+              class="name"
+              aria-expanded={securityHelpOpen}
+              onclick={() => (securityHelpOpen = !securityHelpOpen)}
+            >
+              Security
+            </button>
+          </div>
+          {#if securityHelpOpen}
+            <div class="item-editor">
+              <HelpSection help={SECURITY_GUIDE} static plain />
+            </div>
+          {/if}
+        </div>
+        <ServerSettings section={tab} />
       {:else}
         <ServerSettings section={tab} />
       {/if}
@@ -320,7 +351,7 @@
     font-size: var(--body-sm);
   }
 
-  .plugins-icon {
+  .page-icon {
     font-size: 20px;
     color: var(--primary-color);
     font-variation-settings:
