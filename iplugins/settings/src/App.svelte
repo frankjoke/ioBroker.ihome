@@ -145,7 +145,7 @@
         </p>
         <InterfaceSettings />
       {:else if tab === "plugins"}
-        <div class="item" class:open={pluginsAboutOpen}>
+        <div class="item page-head" class:open={pluginsAboutOpen}>
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <!-- svelte-ignore a11y_no_static_element_interactions -->
           <div class="item-line" onclick={onPluginsLine}>
@@ -222,7 +222,7 @@
           onNavigate={navigate}
         />
       {:else if tab === "security"}
-        <div class="item" class:open={securityHelpOpen}>
+        <div class="item page-head" class:open={securityHelpOpen}>
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <!-- svelte-ignore a11y_no_static_element_interactions -->
           <div class="item-line" onclick={onSecurityLine}>
@@ -357,6 +357,12 @@
     font-variation-settings:
       "FILL" 1,
       "wght" 700;
+  }
+
+  /* The page's own first row keeps the open (dimmed) surface even closed, so
+     it reads as the page header above its content entries. */
+  .item.page-head {
+    background: var(--row-hover);
   }
 
   .settings-tool :global(.ui-page),
