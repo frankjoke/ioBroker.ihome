@@ -62,8 +62,6 @@
   const routeId = $derived(route.route?.id ?? "/");
   const appBasePath = $derived(appBase().replace(/\/$/, ""));
   const isDisplay = $derived(routeId === "/" || routeId.startsWith("/p/"));
-  /** The ioBroker Admin tabs are local-only. */
-  const builtinPages = $derived(withoutSecured(BUILTIN_PAGES, isLocalUi()));
   /** An external session over plain http is the unsafe exposure case. */
   const session = $derived(sessionClass());
   const insecureExternal = $derived(
@@ -80,6 +78,7 @@
     return tab === "objects" || tab === "enums" ? tab : "overview";
   });
   const currentConfig = $derived(configPages.find((p) => p.id === routeId));
+  const builtinPages = $derived(withoutSecured(BUILTIN_PAGES, isLocalUi()));
   const pluginPageList = $derived(getPluginPages().pages);
   const currentPluginPage = $derived.by(() => {
     if (routeId !== "/plugin/[id]") return undefined;
@@ -122,29 +121,13 @@
     return pluginPageIcon(ioBroker.objects as Map<string, any>, page);
   }
 
-  // The cog menu: the static config pages around one Plugins group.
-  const pluginGroupIndex = $derived(
-    configPages.findIndex((p) => p.id === "/plugins"),
-  );
-  const menuBefore = $derived(
-    configPages.slice(0, pluginGroupIndex).filter((p) => p.id !== "/admin"),
-  );
-  const menuAfter = $derived(
-    configPages
-      .slice(pluginGroupIndex + 1)
-      .filter((p) => p.id !== "/admin" && p.id !== "/plugins"),
-  );
-  const pluginsPage = $derived(configPages.find((p) => p.id === "/plugins"));
-  const adminPage = $derived(configPages.find((p) => p.id === "/admin"));
   /** The cog menu is the configuration navigation on every screen size. */
   let cogMenuOpen = $state(false);
   let pageMenuOpen = $state(false);
-  let pluginMenuOpen = $state(false);
   $effect(() => {
     routeId;
     cogMenuOpen = false;
     pageMenuOpen = false;
-    pluginMenuOpen = false;
   });
 
   const treePages = $derived(getPageRegistry().pages ?? []);
@@ -278,22 +261,20 @@
     if (e.key === "Escape") {
       cogMenuOpen = false;
       pageMenuOpen = false;
-      pluginMenuOpen = false;
     }
   }}
   onclick={(e) => {
-    if (!cogMenuOpen && !pageMenuOpen && !pluginMenuOpen) return;
+    if (!cogMenuOpen && !pageMenuOpen) return;
     const target = e.target as Element | null;
     if (
       target?.closest(
-        ".cog-menu, .pages-menu, .menu-panel, .menu-backdrop, .config-menu, .plugin-tab",
+        ".cog-menu, .pages-menu, .menu-panel, .menu-backdrop, .config-menu",
       )
     ) {
       return;
     }
     cogMenuOpen = false;
     pageMenuOpen = false;
-    pluginMenuOpen = false;
   }}
 />
 
@@ -339,126 +320,23 @@
         <span class="menu-current">{currentLabel}</span>
       </div>
       <div class="config-tabs" role="navigation" aria-label="Configuration">
-        {#each configPages.filter((p) => p.id !== "/admin") as p (p.id)}
-          {#if p.id === "/plugins"}
-            <div class="plugin-tab">
-              <a
-                class="tab"
-                class:active={routeId === p.id ||
-                  routeId === "/plugin/[id]" ||
-                  routeId === "/admin"}
-                href={pageHref(p.id, appBasePath)}
-                aria-current={routeId === p.id ? "page" : undefined}
-              >
-                <span class="material-symbols-outlined" aria-hidden="true"
-                  >{p.icon}</span
-                >
-                <span class="tab-label">{p.label}</span>
-              </a>
-              <button
-                type="button"
-                class="icon-btn plugin-chev"
-                title="Plugin pages"
-                aria-label="Plugin pages"
-                aria-haspopup="true"
-                aria-expanded={pluginMenuOpen}
-                onclick={() => {
-                  pluginMenuOpen = !pluginMenuOpen;
-                  cogMenuOpen = false;
-                  pageMenuOpen = false;
-                }}
-              >
-                <span class="material-symbols-outlined">expand_more</span>
-              </button>
-              {#if pluginMenuOpen}
-                <nav class="menu-panel plugin-panel" aria-label="Plugin pages">
-                  {#if adminPage}
-                    {#each builtinPages as entry (entry.id)}
-                      {@const active =
-                        routeId === "/admin" && adminTab === entry.tab}
-                      <a
-                        class="menu-item"
-                        class:active
-                        href={adminPageHref(entry.tab, appBasePath)}
-                        aria-current={active ? "page" : undefined}
-                        onclick={() => (pluginMenuOpen = false)}
-                      >
-                        {#if entry.id === "admin" && adminIcon}
-                          <Icon
-                            value={adminIcon.value}
-                            owner={adminIcon.owner}
-                            size={18}
-                          />
-                        {:else if entry.svg}
-                          <Icon
-                            value={entry.svg}
-                            data={{ $color: "var(--text-color)" }}
-                            size={18}
-                          />
-                        {:else}
-                          <span
-                            class="material-symbols-outlined"
-                            aria-hidden="true">{entry.glyph}</span
-                          >
-                        {/if}
-                        <span>{entry.title}</span>
-                      </a>
-                    {/each}
-                    <div class="menu-sep"></div>
-                  {/if}
-                  {#each pluginPageList as page (page.id)}
-                    {@const pageIcon = pageMenuIcon(page)}
-                    {@const active =
-                      routeId === "/plugin/[id]" &&
-                      route.params?.id === page.id}
-                    {#if page.open === "tab"}
-                      <a
-                        class="menu-item"
-                        href={page.url}
-                        target="_blank"
-                        rel="noopener"
-                        onclick={() => (pluginMenuOpen = false)}
-                      >
-                        <Icon
-                          value={pageIcon?.value ?? "web_asset"}
-                          owner={pageIcon?.owner}
-                          size={18}
-                        />
-                        <span>{page.title}</span>
-                      </a>
-                    {:else}
-                      <a
-                        class="menu-item"
-                        class:active
-                        href={pluginPageHref(page.id, appBasePath)}
-                        aria-current={active ? "page" : undefined}
-                        onclick={() => (pluginMenuOpen = false)}
-                      >
-                        <Icon
-                          value={pageIcon?.value ?? "web_asset"}
-                          owner={pageIcon?.owner}
-                          size={18}
-                        />
-                        <span>{page.title}</span>
-                      </a>
-                    {/if}
-                  {/each}
-                </nav>
-              {/if}
-            </div>
-          {:else}
-            <a
-              class="tab"
-              class:active={routeId === p.id}
-              href={pageHref(p.id, appBasePath)}
-              aria-current={routeId === p.id ? "page" : undefined}
+        {#each configPages.filter((p) => p.id !== "/admin" && p.id !== "/plugins" && p.id !== "/templates") as p (p.id)}
+          <a
+            class="tab"
+            class:active={routeId === p.id ||
+              (p.id === "/setup" &&
+                (routeId === "/plugin/[id]" ||
+                  routeId === "/admin" ||
+                  routeId === "/plugins" ||
+                  routeId === "/templates"))}
+            href={pageHref(p.id, appBasePath)}
+            aria-current={routeId === p.id ? "page" : undefined}
+          >
+            <span class="material-symbols-outlined" aria-hidden="true"
+              >{p.icon}</span
             >
-              <span class="material-symbols-outlined" aria-hidden="true"
-                >{p.icon}</span
-              >
-              <span class="tab-label">{p.label}</span>
-            </a>
-          {/if}
+            <span class="tab-label">{p.label}</span>
+          </a>
         {/each}
       </div>
     {/if}
@@ -588,10 +466,15 @@
           </a>
           <div class="menu-sep"></div>
 
-          {#each menuBefore as p (p.id)}
+          {#each configPages.filter((p) => p.id !== "/admin" && p.id !== "/plugins" && p.id !== "/templates") as p (p.id)}
             <a
               class="menu-item"
-              class:active={routeId === p.id}
+              class:active={routeId === p.id ||
+                (p.id === "/setup" &&
+                  (routeId === "/plugin/[id]" ||
+                    routeId === "/admin" ||
+                    routeId === "/plugins" ||
+                    routeId === "/templates"))}
               href={pageHref(p.id, appBasePath)}
               aria-current={routeId === p.id ? "page" : undefined}
               onclick={() => (cogMenuOpen = false)}
@@ -603,19 +486,9 @@
             </a>
           {/each}
 
-          <a
-            class="menu-item"
-            class:active={routeId === "/plugins"}
-            href={pageHref("/plugins", appBasePath)}
-            aria-current={routeId === "/plugins" ? "page" : undefined}
-            onclick={() => (cogMenuOpen = false)}
-          >
-            <span class="material-symbols-outlined" aria-hidden="true"
-              >{pluginsPage?.icon ?? "extension"}</span
-            >
-            <span>Plugins</span>
-          </a>
-          {#if adminPage}
+          {#if builtinPages.length || pluginPageList.length}
+            <div class="menu-sep"></div>
+            <p class="menu-heading label-mono">Pages</p>
             {#each builtinPages as entry (entry.id)}
               {@const active = routeId === "/admin" && adminTab === entry.tab}
               <a
@@ -645,63 +518,45 @@
                 <span>{entry.title}</span>
               </a>
             {/each}
+            {#each pluginPageList as page (page.id)}
+              {@const pageIcon = pageMenuIcon(page)}
+              {#if page.open === "tab"}
+                <a
+                  class="menu-item sub"
+                  href={page.url}
+                  target="_blank"
+                  rel="noopener"
+                  onclick={() => (cogMenuOpen = false)}
+                >
+                  <Icon
+                    value={pageIcon?.value ?? "web_asset"}
+                    owner={pageIcon?.owner}
+                    size={18}
+                  />
+                  <span>{page.title}</span>
+                </a>
+              {:else}
+                <a
+                  class="menu-item sub"
+                  class:active={routeId === "/plugin/[id]" &&
+                    route.params?.id === page.id}
+                  href={pluginPageHref(page.id, appBasePath)}
+                  aria-current={routeId === "/plugin/[id]" &&
+                  route.params?.id === page.id
+                    ? "page"
+                    : undefined}
+                  onclick={() => (cogMenuOpen = false)}
+                >
+                  <Icon
+                    value={pageIcon?.value ?? "web_asset"}
+                    owner={pageIcon?.owner}
+                    size={18}
+                  />
+                  <span>{page.title}</span>
+                </a>
+              {/if}
+            {/each}
           {/if}
-          {#each pluginPageList as page (page.id)}
-            {@const pageIcon = pageMenuIcon(page)}
-            {#if page.open === "tab"}
-              <a
-                class="menu-item sub"
-                href={page.url}
-                target="_blank"
-                rel="noopener"
-                onclick={() => (cogMenuOpen = false)}
-              >
-                <Icon
-                  value={pageIcon?.value ?? "web_asset"}
-                  owner={pageIcon?.owner}
-                  size={18}
-                />
-                <span>{page.title}</span>
-              </a>
-            {:else}
-              <a
-                class="menu-item sub"
-                class:active={routeId === "/plugin/[id]" &&
-                  route.params?.id === page.id}
-                href={pluginPageHref(page.id, appBasePath)}
-                aria-current={routeId === "/plugin/[id]" &&
-                route.params?.id === page.id
-                  ? "page"
-                  : undefined}
-                onclick={() => (cogMenuOpen = false)}
-              >
-                <Icon
-                  value={pageIcon?.value ?? "web_asset"}
-                  owner={pageIcon?.owner}
-                  size={18}
-                />
-                <span>{page.title}</span>
-              </a>
-            {/if}
-          {/each}
-
-          {#if menuAfter.length}
-            <div class="menu-sep"></div>
-          {/if}
-          {#each menuAfter as p (p.id)}
-            <a
-              class="menu-item"
-              class:active={routeId === p.id}
-              href={pageHref(p.id, appBasePath)}
-              aria-current={routeId === p.id ? "page" : undefined}
-              onclick={() => (cogMenuOpen = false)}
-            >
-              <span class="material-symbols-outlined" aria-hidden="true"
-                >{p.icon}</span
-              >
-              <span>{p.label}</span>
-            </a>
-          {/each}
         </nav>
       {/if}
     </div>
@@ -902,11 +757,6 @@
     margin: 0.2rem 0;
   }
 
-  .menu-item.sub {
-    padding-left: 2.1rem;
-    font-weight: 400;
-  }
-
   /* The configuration pages as folder tabs on tablet/desktop; phones keep the
      current-page label and the cog menu. */
   .config-tabs {
@@ -915,24 +765,6 @@
     gap: 2px;
     flex: 1 1 auto;
     min-width: 0;
-  }
-
-  .plugin-tab {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    gap: 1px;
-  }
-
-  .plugin-chev {
-    align-self: center;
-    margin-bottom: 2px;
-  }
-
-  .plugin-panel {
-    left: 0;
-    right: auto;
-    top: calc(100% + 0.35rem);
   }
 
   @media (min-width: 768px) {
@@ -1032,6 +864,16 @@
 
   .menu-item .material-symbols-outlined {
     font-size: 18px;
+  }
+
+  .menu-item.sub {
+    padding-left: 2.1rem;
+    font-weight: 400;
+  }
+
+  .menu-heading {
+    margin: 0.2rem 0 0;
+    padding: 0 0.6rem;
   }
 
   @media (max-width: 820px) {

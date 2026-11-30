@@ -255,10 +255,13 @@ export function hasHistoryFeature(reply: unknown, feature: string): boolean {
   return historyFeatures(reply).includes(feature);
 }
 
-/** Numeric chart points; boolean samples become 0/1, other values are skipped. */
+/** One raw history row (any value type), sorted by time. */
 export interface HistoryRow {
   ts: number;
   val: unknown;
+  /** The stored ack flag, when the adapter reports it. Derived points use it. */
+  ack?: boolean;
+  from?: string;
 }
 
 /** Every raw history row (any value type), sorted by time. */
@@ -271,7 +274,12 @@ export function historyRows(reply: unknown): HistoryRow[] {
   const out: HistoryRow[] = [];
   for (const row of rows) {
     if (!record(row) || typeof row.ts !== "number") continue;
-    out.push({ ts: row.ts, val: row.val });
+    out.push({
+      ts: row.ts,
+      val: row.val,
+      ...(typeof row.ack === "boolean" ? { ack: row.ack } : {}),
+      ...(typeof row.from === "string" ? { from: row.from } : {}),
+    });
   }
   return out.sort((left, right) => left.ts - right.ts);
 }
@@ -281,11 +289,11 @@ export function newestHistoryTs(reply: unknown): number | undefined {
   return historyRows(reply).at(-1)?.ts;
 }
 
-export function chartPoints(
-  reply: unknown,
+export function chartPointsFromRows(
+  rows: HistoryRow[],
 ): Array<{ ts: number; val: number }> {
   const points: Array<{ ts: number; val: number }> = [];
-  for (const row of historyRows(reply)) {
+  for (const row of rows) {
     const value =
       typeof row.val === "number"
         ? row.val
@@ -298,6 +306,12 @@ export function chartPoints(
     points.push({ ts: row.ts, val: value });
   }
   return points;
+}
+
+export function chartPoints(
+  reply: unknown,
+): Array<{ ts: number; val: number }> {
+  return chartPointsFromRows(historyRows(reply));
 }
 
 /** The array shape the history adapters accept for one state's range. */

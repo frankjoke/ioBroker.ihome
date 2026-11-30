@@ -6,6 +6,7 @@ import {
   hasHistoryFeature,
   historyFeatures,
   historyKeys,
+  historyCandidates,
   historyRows,
   instanceOf,
   isHistoryAdapter,
@@ -204,6 +205,26 @@ describe("instances and restore", () => {
     expect(defaultHistoryAdapter(new Map())).toBe("");
   });
 
+  it("puts the default history adapter first", () => {
+    const objects = new Map<string, any>([
+      ["system.config", { common: { defaultHistory: "influxdb.0" } }],
+      [
+        "a.0.s",
+        {
+          common: {
+            custom: { "history.0": { enabled: true, debounceTime: 0 } },
+          },
+        },
+      ],
+      ["system.adapter.sql.0.alive", {}],
+    ]);
+    expect(historyCandidates(objects)).toEqual([
+      "influxdb.0",
+      "history.0",
+      "sql.0",
+    ]);
+  });
+
   it("restores the remembered state, else a sibling, else the first", () => {
     const row = (id: string): StateEntry => ({
       id,
@@ -289,6 +310,18 @@ describe("history adapter helpers", () => {
       { ts: 1, val: 3 },
       { ts: 2, val: "text" },
       { ts: 3, val: null },
+    ]);
+  });
+
+  it("keeps the ack flag on history rows", () => {
+    expect(
+      historyRows([
+        { ts: 1, val: 3, ack: false, from: "ihome.0" },
+        { ts: 2, val: 4, ack: true, from: "ihome.0" },
+      ]),
+    ).toEqual([
+      { ts: 1, val: 3, ack: false, from: "ihome.0" },
+      { ts: 2, val: 4, ack: true, from: "ihome.0" },
     ]);
   });
 

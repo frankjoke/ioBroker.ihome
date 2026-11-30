@@ -17,7 +17,10 @@
     seedOverrideName,
   } from "#lib/config/source-overrides.ts";
   import { normalizeStates } from "#lib/config/state-meta.ts";
-  import { historyKeys } from "#lib/config/state-settings.ts";
+  import {
+    defaultHistoryAdapter,
+    historyKeys,
+  } from "#lib/config/state-settings.ts";
   import { addStateHistory } from "#lib/config/state-history.ts";
   import { statesForOverride } from "#lib/config/override-states.ts";
   import { isInfrastructure } from "#lib/config/template-suggest.ts";
@@ -113,6 +116,7 @@
   const stateHasHistory = $derived(
     historyKeys(common.custom).length > 0 || stateHistoryAdded,
   );
+  const defaultHistory = $derived(defaultHistoryAdapter(objects));
   const anchorId = $derived(stateIdFor(stateId, variables));
   const liveValue = $derived(states.get(anchorId)?.val);
   const roleOptions = $derived.by(() => {
@@ -563,11 +567,21 @@
     {#if !stateHasHistory}
       <div class="feed">
         <span class="label-mono">History / sparkline</span>
-        <span class="text-muted hint">No history for this state.</span>
+        <span class="text-muted hint">
+          No history for this state.
+          {#if defaultHistory}
+            Adds {defaultHistory}.
+          {:else}
+            No default history adapter is configured.
+          {/if}
+        </span>
         <button
           type="button"
           class="btn btn-primary btn-sm"
-          disabled={addingHistory}
+          disabled={addingHistory || !defaultHistory}
+          title={defaultHistory
+            ? `Add ${defaultHistory} to this state`
+            : "No default history adapter is configured"}
           onclick={() => void enableStateHistory()}
         >
           <span class="material-symbols-outlined">timeline</span>

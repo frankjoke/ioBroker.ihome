@@ -13,11 +13,14 @@
   let {
     series,
     wide = false,
+    showRange = false,
     area = false,
     decimals,
   }: {
     series: ChartSeries[];
     wide?: boolean;
+    /** Show the quiet min/max corners without the full-band width. */
+    showRange?: boolean;
     area?: boolean;
     /** Min/max label precision; absent → the slot's decimals, else 1. */
     decimals?: number;
@@ -99,6 +102,8 @@
             to: end,
             width: 120,
             height: 28,
+            // Keep the 1.5px stroke inside the viewBox at the min/max.
+            pad: 2,
           }),
           min: values.length ? Math.min(...values) : undefined,
           max: values.length ? Math.max(...values) : undefined,
@@ -179,7 +184,7 @@
         <polyline points={l.points} style:stroke={l.color} />
       {/each}
     </svg>
-    {#if wide && range}
+    {#if (wide || showRange) && range}
       <span class="chart-min">{range.min}</span>
       <span class="chart-max">{range.max}</span>
     {/if}

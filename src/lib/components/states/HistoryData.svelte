@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import {
-    chartPoints,
+    chartPointsFromRows,
     deleteAllPayload,
     deleteRangePayload,
     hasHistoryFeature,
@@ -353,8 +353,8 @@
     const hadDerived = !!derivedEntryOf(key);
     try {
       // Removing first avoids the service writing while the item is switched
-      // off; adding writes the raw-off config first so the adapter never sees
-      // both raw and derived active.
+      // off; adding writes the raw-off config first. Some history adapters
+      // (influxdb) keep the old raw subscription until they are restarted.
       if (mode !== "derived" && hadDerived) {
         if (!(await saveHistoryDerived(entries))) {
           throw new Error("Derived history config could not be removed.");
@@ -377,7 +377,7 @@
         savedDays === undefined ? "" : String(Math.round(savedDays));
       const savedMessage =
         mode === "derived"
-          ? `${key}: derived logging saved.`
+          ? `${key}: derived logging saved. Restart ${key} once if raw points still appear.`
           : alias
             ? `${key}: history alias ${alias}.`
             : `${key} ${mode === "raw" ? "enabled" : "off"}.`;
@@ -519,8 +519,13 @@
       });
       const errorText = replyError(reply);
       if (errorText) throw new Error(errorText);
-      rows = historyRows(reply);
-      points = chartPoints(reply);
+      const allRows = historyRows(reply);
+      // A derived entry writes ack:true points; old raw rows are ack:false.
+      // When derived is configured, the table/chart show only those points.
+      rows = derivedEntryOf(adapter)
+        ? allRows.filter((row) => row.ack === true)
+        : allRows;
+      points = chartPointsFromRows(rows);
       dataEnd = rows.at(-1)?.ts ?? null;
     } catch (failure) {
       points = [];
@@ -967,6 +972,11 @@
                 </p>
               {/if}
               {#if draftMode === "derived"}
+                <p class="hint text-muted">
+                  Switching from raw: save, then restart {key} once so it drops its
+                  old raw subscription. The first derived point appears after the
+                  interval.
+                </p>
                 <div class="row wrap">
                   <label class="small">
                     <span class="label-mono">Interval</span>
@@ -1132,6 +1142,12 @@
                           for the full range.
                         </p>
                       {/if}
+                    {/if}
+                    {#if derivedEntryOf(adapter)}
+                      <p class="hint text-muted">
+                        Showing derived {derivedEntryOf(adapter)?.interval}
+                        points; raw logging is off.
+                      </p>
                     {/if}
                     {#if dataEnd !== null}
                       <p class="hint text-muted">

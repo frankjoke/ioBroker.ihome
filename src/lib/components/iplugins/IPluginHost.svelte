@@ -29,12 +29,36 @@
   // One iPlugin needs no picker: open it directly.
   const solo = $derived(entries.length === 1 ? entries[0] : null);
   const active = $derived(selected ?? solo);
+  // The built iPlugin derives its socket from the page host. In Vite dev that
+  // is the dev server, which has no broker socket; point it at the broker the
+  // SPA itself uses. Production keeps its relative `../` base.
+  const devSocket = import.meta.env.DEV
+    ? String(import.meta.env.VITE_SOCKET_URL ?? "")
+    : "";
   const frameSrc = $derived(
-    active ? frameUrl(base, active, index?.builtAt ?? 0, namespace, theme) : "",
+    active
+      ? frameUrl(
+          base,
+          active,
+          index?.builtAt ?? 0,
+          namespace,
+          theme,
+          true,
+          devSocket,
+        )
+      : "",
   );
   const externalSrc = $derived(
     active
-      ? frameUrl(base, active, index?.builtAt ?? 0, namespace, theme, false)
+      ? frameUrl(
+          base,
+          active,
+          index?.builtAt ?? 0,
+          namespace,
+          theme,
+          false,
+          devSocket,
+        )
       : "",
   );
 

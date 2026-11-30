@@ -3,6 +3,46 @@ import { loadEnv } from "vite";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import adapter from "@sveltejs/adapter-static";
+import fs from "node:fs";
+import path from "node:path";
+
+/** The iPlugins are built into www/iplugins after the SPA build, which Vite
+ *  dev does not serve. Serve that folder for the dev session; production is
+ *  still the web adapter's own files. */
+function ipluginsDev() {
+  return {
+    name: "ihome-iplugins-dev",
+    apply: "serve",
+    configureServer(server) {
+      const root = path.resolve(process.cwd(), "www");
+      const types = {
+        ".css": "text/css",
+        ".html": "text/html; charset=utf-8",
+        ".js": "text/javascript",
+        ".json": "application/json",
+        ".png": "image/png",
+        ".svg": "image/svg+xml",
+        ".woff2": "font/woff2",
+      };
+      server.middlewares.use((req, res, next) => {
+        const raw = (req.url ?? "").split("?")[0];
+        if (!raw.startsWith("/iplugins/")) return next();
+        const file = path.resolve(root, `.${decodeURIComponent(raw)}`);
+        if (!file.startsWith(root + path.sep)) return next();
+        fs.readFile(file, (error, data) => {
+          if (error) return next();
+          res.setHeader(
+            "Content-Type",
+            types[path.extname(file).toLowerCase()] ??
+              "application/octet-stream",
+          );
+          res.setHeader("Cache-Control", "no-store");
+          res.end(data);
+        });
+      });
+    },
+  };
+}
 
 // The SvelteKit config lives here rather than in svelte.config.js: this package
 // is CommonJS (main.js), so Node cannot import an ESM svelte.config.js.
@@ -48,6 +88,7 @@ export default defineConfig(({ mode }) => {
           bundleStrategy: "inline",
         },
       }),
+      ipluginsDev(),
     ],
     server: {
       proxy,

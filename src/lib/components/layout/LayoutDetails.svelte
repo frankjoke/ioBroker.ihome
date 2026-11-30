@@ -63,6 +63,9 @@
     type SourceLook,
   } from "#lib/config/slot-source.ts";
   import { stateIdFor } from "#lib/config/variables.ts";
+  import { frameUrl, safeFrameUrl } from "#lib/config/frame-url.ts";
+  import { renderHtmlTemplate } from "#lib/config/html-template.ts";
+  import { placeholderValue } from "#lib/slot-placeholders.ts";
   import { getVariables } from "#lib/stores/variables.svelte.ts";
   import {
     getDerived,
@@ -943,6 +946,46 @@
     }
     if (source.kind === "device") return source.device;
     return `${source.device}.${source.control}`;
+  }
+
+  /** The URL held by the selected state, or "" when it is empty/not a string. */
+  function linkStateValue(slot: Slot): string {
+    const source = slot.source;
+    const stateId =
+      source && typeof source === "object" && source.kind === "state"
+        ? stateIdFor(source.stateId, getVariables())
+        : "";
+    const value = stateId ? ioBroker.states.get(stateId)?.val : undefined;
+    return typeof value === "string" ? value.trim() : "";
+  }
+
+  /** The configured link URL before placeholders: the state's string wins. */
+  function linkRawUrl(slot: Slot): string {
+    return (
+      linkStateValue(slot) ||
+      (typeof slot.options?.url === "string" ? slot.options.url : "")
+    );
+  }
+
+  /** The link exactly as the tile would open it, or "" when it is unsafe. */
+  function linkTestUrl(slot: Slot): string {
+    const raw = renderHtmlTemplate(linkRawUrl(slot), placeholderValue).trim();
+    if (!raw) return "";
+    const checked = safeFrameUrl(raw);
+    return checked
+      ? frameUrl(checked, {
+          dev: import.meta.env.DEV,
+          origin:
+            import.meta.env.VITE_IOBROKER_ORIGIN || "http://localhost:8082",
+          pageOrigin: globalThis.location?.origin ?? "",
+        })
+      : "";
+  }
+
+  /** Follow the link in a new tab so the editor stays where it is. */
+  function openLinkTest(slot: Slot): void {
+    const url = linkTestUrl(slot);
+    if (url) window.open(url, "_blank", "noopener,noreferrer");
   }
 
   /** The state an HTML slot or frame reads from, or the picker's prompt. */
@@ -2051,7 +2094,7 @@
             {/if}
             {#if expandedSlot === i}
               <div class="item-editor slot-editor">
-                <div class="row">
+                <div class="row wrap">
                   <label class="small">
                     <span class="label-mono">Kind</span>
                     <select
@@ -2069,32 +2112,28 @@
                     </select>
                   </label>
                   {#if slot.kind === "link"}
+                    {@const testUrl = linkTestUrl(slot)}
+                    {@const sourceUrl = linkStateValue(slot)}
+                    {@const hasSource = !!slot.source}
                     <label class="small grow">
                       <span class="label-mono">URL</span>
                       <input
                         type="text"
-                        placeholder={"https://… or {{Constant}}"}
-                        title={"A fixed address, or a template with {{Constant}}/{{Variable}}. A state source below wins while it holds a string."}
-                        value={String(slot.options?.url ?? "")}
+                        disabled={hasSource}
+                        placeholder={hasSource
+                          ? "state has no string value — fixed URL fallback"
+                          : "https://… or {{Constant}}"}
+                        title={hasSource
+                          ? "The selected state supplies the link URL; the fixed URL is only the fallback when the state is empty."
+                          : "A fixed address, or a template with {{Constant}}/{{Variable}}. A state source wins while it holds a string."}
+                        value={hasSource
+                          ? sourceUrl
+                          : String(slot.options?.url ?? "")}
                         oninput={(e) =>
                           patchOptions(i, {
                             url: e.currentTarget.value.trim() || undefined,
                           })}
                       />
-                    </label>
-                    <label
-                      class="check"
-                      title="Open the link in a new browser tab"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={slot.options?.newTab === true}
-                        onchange={(e) =>
-                          patchOptions(i, {
-                            newTab: e.currentTarget.checked ? true : undefined,
-                          })}
-                      />
-                      <span>new window</span>
                     </label>
                     <div class="small grow">
                       <span class="label-mono">From state</span>
@@ -2122,6 +2161,45 @@
                       >
                         <span class="material-symbols-outlined">delete</span>
                       </button>
+                    {/if}
+                    <div class="row wrap link-actions">
+                      <button
+                        type="button"
+                        class="btn btn-sm link-test"
+                        disabled={!testUrl}
+                        title={testUrl || "Set a safe URL or a URL state first"}
+                        onclick={() => openLinkTest(slot)}
+                      >
+                        <Icon value="open_in_new" size={15} />
+                        <span>Test link</span>
+                      </button>
+                      <label
+                        class="check"
+                        title="Open the link in a new browser tab"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={slot.options?.newTab === true}
+                          onchange={(e) =>
+                            patchOptions(i, {
+                              newTab: e.currentTarget.checked
+                                ? true
+                                : undefined,
+                            })}
+                        />
+                        <span>new window</span>
+                      </label>
+                    </div>
+                    {#if hasSource && !sourceUrl}
+                      <p class="hint text-muted">
+                        The selected state has no string value;
+                        {#if slot.options?.url}
+                          using the fixed URL
+                          <span class="mono">{slot.options.url}</span>.
+                        {:else}
+                          clear the state or set a URL after clearing it.
+                        {/if}
+                      </p>
                     {/if}
                   {:else if slot.kind === "frame"}
                     <label class="small grow">
@@ -3411,6 +3489,16 @@
     flex: 1 1 auto;
     min-width: 0;
     justify-content: flex-start;
+  }
+
+  /* The link's test button, new-window tick and source picker sit on their
+     own line under the URL. */
+  .link-actions {
+    flex: 1 1 100%;
+  }
+
+  .link-test {
+    flex: 0 0 auto;
   }
 
   .source-name {

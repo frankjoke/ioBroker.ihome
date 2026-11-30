@@ -216,7 +216,9 @@
               >
             {/if}
             {#if r.spark}
-              <div class="row-chart"><TileChart series={[r.spark]} /></div>
+              <div class="row-chart">
+                <TileChart series={[r.spark]} showRange />
+              </div>
             {/if}
             <div class="row-control">
               <SlotRenderer
@@ -399,6 +401,7 @@
   .row-chart {
     flex: 1;
     min-width: 0;
+    height: 28px;
   }
 
   .row-chart + .row-control {
@@ -407,6 +410,6 @@
 
   .row-chart :global(.chart) {
     max-width: none;
-    height: 24px;
+    height: 28px;
   }
 </style>

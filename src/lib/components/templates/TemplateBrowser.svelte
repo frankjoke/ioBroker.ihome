@@ -61,6 +61,9 @@
     dirty = $bindable(false),
     search = $bindable(""),
     sortDir = $bindable<"asc" | "desc">("asc"),
+    sourceFilter = $bindable<TemplateSource>("all"),
+    /** Off when the host renders the Source filter next to its own toolbar. */
+    showSourceFilter = true,
     focus = null,
     onFocusApplied,
     onselect,
@@ -69,6 +72,8 @@
     dirty?: boolean;
     search?: string;
     sortDir?: "asc" | "desc";
+    sourceFilter?: TemplateSource;
+    showSourceFilter?: boolean;
     focus?: {
       kind: "device" | "logic" | "api" | "bundle";
       id: string;
@@ -100,7 +105,6 @@
   });
 
   let selected = $state<TemplateEntry | null>(null);
-  let sourceFilter = $state<TemplateSource>("all");
   let pluginFilter = $state("");
   let editorDirty = $state(false);
   let editorRef = $state<{
@@ -743,17 +747,19 @@
     <p class="text-danger hint">{pluginSet.problems.join(" ")}</p>
   {/if}
 
-  <div class="template-filter">
-    <label class="filter">
-      <span class="label-mono">Source</span>
-      <select bind:value={sourceFilter}>
-        <option value="all">All</option>
-        <option value="builtin">Built-in</option>
-        <option value="mine">Mine</option>
-        <option value="plugins">Plugins</option>
-      </select>
-    </label>
-  </div>
+  {#if showSourceFilter}
+    <div class="template-filter">
+      <label class="filter">
+        <span class="label-mono">Source</span>
+        <select bind:value={sourceFilter}>
+          <option value="all">All</option>
+          <option value="builtin">Built-in</option>
+          <option value="mine">Mine</option>
+          <option value="plugins">Plugins</option>
+        </select>
+      </label>
+    </div>
+  {/if}
 
   {#if rows.length === 0}
     <div class="card empty-state">

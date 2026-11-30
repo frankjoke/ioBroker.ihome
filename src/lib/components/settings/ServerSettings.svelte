@@ -97,7 +97,12 @@
   function visible(name: string): boolean {
     if (!section) return true;
     if (section === "security") {
-      return name === "security" || name === "external" || name === "caddy";
+      return (
+        name === "security" ||
+        name === "external" ||
+        name === "caddy" ||
+        name === "push"
+      );
     }
     return section === name;
   }

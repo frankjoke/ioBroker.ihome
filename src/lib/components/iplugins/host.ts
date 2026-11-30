@@ -20,10 +20,15 @@ export function frameUrl(
   namespace: string,
   theme: "light" | "dark",
   embedded = true,
+  socket = "",
 ): string {
   const url = new URL(ipluginUrl(base, plugin.id, builtAt));
   url.searchParams.set("namespace", namespace);
   url.searchParams.set("theme", theme);
+  // The built iPlugin otherwise derives the socket from its own host (the
+  // Vite dev server) and waits ~10 s before giving up. In dev, point it at
+  // the broker socket the SPA already uses.
+  if (socket) url.searchParams.set("socket", socket);
   if (embedded) url.searchParams.set("embedded", "1");
   return url.href;
 }
