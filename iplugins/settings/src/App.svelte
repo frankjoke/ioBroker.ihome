@@ -26,7 +26,9 @@
   let { context }: { context: IPluginContext } = $props();
 
   function queryParam(name: string): string {
-    const fromSearch = new URLSearchParams(globalThis.location.search).get(name);
+    const fromSearch = new URLSearchParams(globalThis.location.search).get(
+      name,
+    );
     if (fromSearch) return fromSearch;
     const hash = globalThis.location.hash;
     const query = hash.includes("?") ? hash.slice(hash.indexOf("?") + 1) : "";
@@ -88,8 +90,8 @@
 
     {#if tab === "interface"}
       <p class="about-line text-muted">
-        iHome v{ioPackage.common.version} — Visual interface for ioBroker smart
-        home control
+        iHome v{ioPackage.common.version} — Visual interface for ioBroker smart home
+        control
       </p>
       <InterfaceSettings />
     {:else if tab === "plugins"}

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "builtAt": 1796054790419,
+  "builtAt": 1796061955446,
   "plugins": [
     {
       "id": "plugins",
@@ -10,6 +10,16 @@
       "order": 10,
       "optional": false,
       "version": "0.1.0"
+    },
+    {
+      "id": "settings",
+      "title": "Settings",
+      "description": "Interface, pages, templates, connection, security and plugins.",
+      "icon": "tune",
+      "order": 20,
+      "version": "0.1.0",
+      "tools": true,
+      "defaultMode": "embedded"
     }
   ]
 }

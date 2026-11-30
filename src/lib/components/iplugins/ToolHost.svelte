@@ -31,7 +31,11 @@
   const src = $derived(
     toolFrameUrl(base, entry, builtAt, namespace, theme, query, devSocket),
   );
-  const standalone = $derived(toolStandaloneUrl(base, entry, builtAt, query));
+  // The iframe keeps its initial query; Open in tab follows the live tab.
+  let liveQuery = $derived(query);
+  const standalone = $derived(
+    toolStandaloneUrl(base, entry, builtAt, liveQuery),
+  );
 
   let frame = $state<HTMLIFrameElement | null>(null);
   let hostError = $state("");
@@ -64,6 +68,7 @@
       } else if (message.type === "error") {
         hostError = message.message;
       } else if (message.type === "query") {
+        liveQuery = message.query;
         onQuery?.(message.query);
       }
     };
