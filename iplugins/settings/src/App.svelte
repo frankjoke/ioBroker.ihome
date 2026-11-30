@@ -69,6 +69,9 @@
   } | null>(null);
 
   const connected = $derived(ioBroker.connected === 1);
+  const instance = $derived(
+    ioBroker.namespace || context.namespace || "ihome.0",
+  );
 
   $effect(() => {
     patchView("/iplugins/settings", { tab });
@@ -323,9 +326,7 @@
         showHint={false}
       />
     </div>
-    <span class="tool-status hint text-muted"
-      >{connected ? "Connected" : "Connecting…"}</span
-    >
+    <span class="tool-status hint text-muted">{instance}</span>
     <a
       class="icon-btn"
       href={`${context.appBase}#/`}
@@ -336,9 +337,15 @@
     </a>
     <a
       class="icon-btn"
+      class:status-ok={connected}
+      class:status-error={!connected}
       href={`${context.appBase}#/tool/settings?tab=${tab}`}
-      title="Open Settings in iHome"
-      aria-label="Open Settings in iHome"
+      title={connected
+        ? `Connected to ${instance} — open Settings in iHome`
+        : `Not connected to ${instance} — open Settings in iHome`}
+      aria-label={connected
+        ? `Connected to ${instance}; open Settings in iHome`
+        : `Not connected to ${instance}; open Settings in iHome`}
     >
       <span class="material-symbols-outlined">settings</span>
     </a>
@@ -386,6 +393,14 @@
 
   .tool-status {
     font-size: var(--body-sm);
+  }
+
+  .icon-btn.status-ok {
+    color: var(--primary-color);
+  }
+
+  .icon-btn.status-error {
+    color: var(--danger-color);
   }
 
   .settings-tool {
