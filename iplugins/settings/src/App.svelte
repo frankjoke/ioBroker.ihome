@@ -2,9 +2,9 @@
   import OptionTabs from "#lib/components/common/OptionTabs.svelte";
   import InterfaceSettings from "#lib/components/settings/InterfaceSettings.svelte";
   import ServerSettings from "#lib/components/settings/ServerSettings.svelte";
+  import SettingsHead from "#lib/components/settings/SettingsHead.svelte";
   import PluginPagesList from "#lib/components/plugins/PluginPagesList.svelte";
   import PluginManagerPanel from "#lib/components/plugins/PluginManagerPanel.svelte";
-  import HelpSection from "#lib/components/templates/HelpSection.svelte";
   import { PLUGIN_GUIDE } from "#lib/config/plugin-guide.ts";
   import { SECURITY_GUIDE } from "#lib/config/page-guides.ts";
   import ToastHost from "#lib/components/common/ToastHost.svelte";
@@ -56,6 +56,17 @@
     openImport: () => void;
     refresh: () => Promise<void>;
   } | null>(null);
+  let pagesRef = $state<{ startCreate: () => void } | null>(null);
+  let pagesCanCreate = $state(false);
+  let codeSection = $state<{
+    startFormula: () => void;
+    startFunction: () => void;
+    openImport: () => void;
+  } | null>(null);
+  let templateSection = $state<{
+    startTemplate: (kind: "logic" | "api" | "both") => void;
+    openImport: () => void;
+  } | null>(null);
 
   const connected = $derived(ioBroker.connected === 1);
 
@@ -90,18 +101,6 @@
   });
 
   /** A click on the row toggles the help; the action buttons do not. */
-  function onPluginsLine(event: MouseEvent): void {
-    const target = event.target as HTMLElement | null;
-    if (target?.closest("button, a, input, .item-actions")) return;
-    pluginsAboutOpen = !pluginsAboutOpen;
-  }
-
-  function onSecurityLine(event: MouseEvent): void {
-    const target = event.target as HTMLElement | null;
-    if (target?.closest("button, a, input, .item-actions")) return;
-    securityHelpOpen = !securityHelpOpen;
-  }
-
   function navigate(path: string): void {
     if (context.embedded) {
       globalThis.parent.postMessage(
@@ -139,111 +138,176 @@
 
     <div class="settings-body">
       {#if tab === "interface"}
-        <p class="about-line text-muted">
-          iHome v{ioPackage.common.version} — Visual interface for ioBroker smart
-          home control
-        </p>
+        <SettingsHead
+          icon="palette"
+          title="Interface"
+          description={`iHome v${ioPackage.common.version} — Visual interface for ioBroker smart home control`}
+        />
         <InterfaceSettings />
       {:else if tab === "plugins"}
-        <div class="item page-head" class:open={pluginsAboutOpen}>
-          <!-- svelte-ignore a11y_click_events_have_key_events -->
-          <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <div class="item-line" onclick={onPluginsLine}>
-            <span class="material-symbols-outlined page-icon" aria-hidden="true"
-              >extension</span
-            >
+        <SettingsHead
+          icon="extension"
+          title="Plugins"
+          help={PLUGIN_GUIDE}
+          bind:open={pluginsAboutOpen}
+        >
+          {#snippet actions()}
             <button
               type="button"
-              class="name"
-              aria-expanded={pluginsAboutOpen}
-              onclick={() => (pluginsAboutOpen = !pluginsAboutOpen)}
+              class="btn btn-primary btn-sm"
+              disabled={!connected || !pluginPanel?.canAct()}
+              onclick={() => pluginPanel?.openCreate()}
             >
-              Plugins
+              <span class="material-symbols-outlined">add</span> Plugin
             </button>
-            <span class="item-actions">
-              <button
-                type="button"
-                class="btn btn-primary btn-sm"
-                disabled={!connected || !pluginPanel?.canAct()}
-                onclick={() => pluginPanel?.openCreate()}
-              >
-                <span class="material-symbols-outlined">add</span> Plugin
-              </button>
-              <button
-                type="button"
-                class="btn btn-outline btn-sm"
-                disabled={!connected || !pluginPanel?.canAct()}
-                onclick={() => pluginPanel?.openImport()}
-              >
-                <span class="material-symbols-outlined">upload</span> Import
-              </button>
-              <button
-                type="button"
-                class="btn btn-outline btn-sm"
-                disabled={!connected || !pluginPanel?.canAct()}
-                onclick={() => void pluginPanel?.refresh()}
-              >
-                <span class="material-symbols-outlined">refresh</span> Refresh
-              </button>
-            </span>
-          </div>
-          {#if pluginsAboutOpen}
-            <div class="item-editor">
-              <HelpSection help={PLUGIN_GUIDE} static plain />
-            </div>
-          {/if}
-        </div>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              disabled={!connected || !pluginPanel?.canAct()}
+              onclick={() => pluginPanel?.openImport()}
+            >
+              <span class="material-symbols-outlined">upload</span> Import
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              disabled={!connected || !pluginPanel?.canAct()}
+              onclick={() => void pluginPanel?.refresh()}
+            >
+              <span class="material-symbols-outlined">refresh</span> Refresh
+            </button>
+          {/snippet}
+        </SettingsHead>
         <PluginManagerPanel
           bind:this={pluginPanel}
           showActions={false}
           onNavigate={navigate}
         />
       {:else if tab === "pages"}
-        <PluginPagesList onNavigate={navigate} />
+        <SettingsHead
+          icon="web"
+          title="Pages"
+          description="Admin and plugin pages installed on this iHome. Plugin pages are managed in the plugin manager under Plugins."
+        >
+          {#snippet actions()}
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              disabled={!pagesCanCreate}
+              onclick={() => pagesRef?.startCreate()}
+            >
+              <span class="material-symbols-outlined">add</span> Page
+            </button>
+          {/snippet}
+        </SettingsHead>
+        <PluginPagesList
+          bind:this={pagesRef}
+          bind:canCreate={pagesCanCreate}
+          onNavigate={navigate}
+        />
       {:else if tab === "code"}
+        <SettingsHead
+          icon="code"
+          title="Code"
+          description="Reusable formulas and functions for device-control and logic fields. Create one here or import a JSON template."
+        >
+          {#snippet actions()}
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              onclick={() => codeSection?.startFormula()}
+            >
+              <span class="material-symbols-outlined">add</span> Formula
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              onclick={() => codeSection?.startFunction()}
+            >
+              <span class="material-symbols-outlined">add</span> Function
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              onclick={() => codeSection?.openImport()}
+            >
+              <span class="material-symbols-outlined">upload</span> Import
+            </button>
+          {/snippet}
+        </SettingsHead>
         <TemplateSection
+          headless
           group="code"
+          bind:this={codeSection}
           focus={templateFocus}
           {onImported}
           onNavigate={navigate}
         />
       {:else if tab === "templates"}
+        <SettingsHead
+          icon="dashboard_customize"
+          title="Templates"
+          description="Device, logic, both and API templates. Create one with the buttons or import a JSON file; export from an open template."
+        >
+          {#snippet actions()}
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              onclick={() => templateSection?.startTemplate("logic")}
+            >
+              <span class="material-symbols-outlined">add</span> Logic
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              onclick={() => templateSection?.startTemplate("api")}
+            >
+              <span class="material-symbols-outlined">add</span> API
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              onclick={() => templateSection?.startTemplate("both")}
+            >
+              <span class="material-symbols-outlined">add</span> Both
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              onclick={() => templateSection?.openImport()}
+            >
+              <span class="material-symbols-outlined">upload</span> Import
+            </button>
+          {/snippet}
+        </SettingsHead>
         <TemplateSection
+          headless
           group="templates"
+          bind:this={templateSection}
           focus={templateFocus}
           {onImported}
           onNavigate={navigate}
         />
       {:else if tab === "icons"}
+        <SettingsHead
+          icon="emoji_emotions"
+          title="Icons"
+          description="Default icons for roles and templates. Changes apply where an item has no icon of its own."
+        />
         <TemplateSection
+          headless
           group="icons"
           focus={templateFocus}
           {onImported}
           onNavigate={navigate}
         />
       {:else if tab === "security"}
-        <div class="item page-head" class:open={securityHelpOpen}>
-          <!-- svelte-ignore a11y_click_events_have_key_events -->
-          <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <div class="item-line" onclick={onSecurityLine}>
-            <span class="material-symbols-outlined page-icon" aria-hidden="true"
-              >shield</span
-            >
-            <button
-              type="button"
-              class="name"
-              aria-expanded={securityHelpOpen}
-              onclick={() => (securityHelpOpen = !securityHelpOpen)}
-            >
-              Security
-            </button>
-          </div>
-          {#if securityHelpOpen}
-            <div class="item-editor">
-              <HelpSection help={SECURITY_GUIDE} static plain />
-            </div>
-          {/if}
-        </div>
+        <SettingsHead
+          icon="shield"
+          title="Security"
+          help={SECURITY_GUIDE}
+          bind:open={securityHelpOpen}
+        />
         <ServerSettings section={tab} />
       {:else}
         <ServerSettings section={tab} />
@@ -344,25 +408,6 @@
   /* Plugins get a little more room than a form, not the full shell width. */
   .settings-tool.wide .settings-body {
     max-width: 800px;
-  }
-
-  .about-line {
-    margin: 0;
-    font-size: var(--body-sm);
-  }
-
-  .page-icon {
-    font-size: 20px;
-    color: var(--primary-color);
-    font-variation-settings:
-      "FILL" 1,
-      "wght" 700;
-  }
-
-  /* The page's own first row keeps the open (dimmed) surface even closed, so
-     it reads as the page header above its content entries. */
-  .item.page-head {
-    background: var(--row-hover);
   }
 
   .settings-tool :global(.ui-page),

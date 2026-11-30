@@ -21,6 +21,7 @@
     focus = null,
     onImported,
     onNavigate,
+    headless = false,
     dirty = $bindable(false),
     search = $bindable(""),
     sortDir = $bindable<"asc" | "desc">("asc"),
@@ -32,6 +33,8 @@
     onImported?: (kind: TemplateKind, id: string) => void;
     /** Opens a main-UI route path; the host owns routing. */
     onNavigate?: (path: string) => void;
+    /** The host renders the description/actions row itself. */
+    headless?: boolean;
     dirty?: boolean;
     search?: string;
     sortDir?: "asc" | "desc";
@@ -103,73 +106,93 @@
   function clearFocus(): void {
     localFocus = null;
   }
+
+  // The settings header row owns the actions when this section is headless.
+  export function startFormula(): void {
+    codeRef?.startNew("formula");
+  }
+
+  export function startFunction(): void {
+    codeRef?.startNew("function");
+  }
+
+  export function startTemplate(kind: "logic" | "api" | "both"): void {
+    templateRef?.startNew(kind);
+  }
+
+  export function openImport(): void {
+    importError = "";
+    importOpen = true;
+  }
 </script>
 
 <div class="template-section">
-  <div class="section-head">
-    <p class="hint text-muted section-description">{description}</p>
+  {#if !headless}
+    <div class="section-head">
+      <p class="hint text-muted section-description">{description}</p>
 
-    {#if group === "code"}
-      <div class="section-actions">
-        <button
-          type="button"
-          class="btn btn-primary btn-sm"
-          onclick={() => codeRef?.startNew("formula")}
-        >
-          + Formula
-        </button>
-        <button
-          type="button"
-          class="btn btn-outline btn-sm"
-          onclick={() => codeRef?.startNew("function")}
-        >
-          + Function
-        </button>
-        <IconButton
-          icon="upload"
-          label="Import template"
-          title="Import"
-          onclick={() => {
-            importError = "";
-            importOpen = true;
-          }}
-        />
-      </div>
-    {:else if group === "templates"}
-      <div class="section-actions">
-        <button
-          type="button"
-          class="btn btn-primary btn-sm"
-          onclick={() => templateRef?.startNew("logic")}
-        >
-          + Logic
-        </button>
-        <button
-          type="button"
-          class="btn btn-outline btn-sm"
-          onclick={() => templateRef?.startNew("api")}
-        >
-          + API
-        </button>
-        <button
-          type="button"
-          class="btn btn-outline btn-sm"
-          onclick={() => templateRef?.startNew("both")}
-        >
-          + Both
-        </button>
-        <IconButton
-          icon="upload"
-          label="Import template"
-          title="Import"
-          onclick={() => {
-            importError = "";
-            importOpen = true;
-          }}
-        />
-      </div>
-    {/if}
-  </div>
+      {#if group === "code"}
+        <div class="section-actions">
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            onclick={() => codeRef?.startNew("formula")}
+          >
+            + Formula
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            onclick={() => codeRef?.startNew("function")}
+          >
+            + Function
+          </button>
+          <IconButton
+            icon="upload"
+            label="Import template"
+            title="Import"
+            onclick={() => {
+              importError = "";
+              importOpen = true;
+            }}
+          />
+        </div>
+      {:else if group === "templates"}
+        <div class="section-actions">
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            onclick={() => templateRef?.startNew("logic")}
+          >
+            + Logic
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            onclick={() => templateRef?.startNew("api")}
+          >
+            + API
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            onclick={() => templateRef?.startNew("both")}
+          >
+            + Both
+          </button>
+          <IconButton
+            icon="upload"
+            label="Import template"
+            title="Import"
+            onclick={() => {
+              importError = "";
+              importOpen = true;
+            }}
+          />
+        </div>
+      {/if}
+    </div>
+  {/if}
 
   {#if importError}
     <p class="text-danger hint">{importError}</p>
