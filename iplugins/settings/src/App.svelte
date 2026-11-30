@@ -47,6 +47,12 @@
   let tabValue = $state<SettingsTab | null>(initial);
   const tab = $derived(tabValue ?? "interface");
   let templateFocus = $state<{ kind: TemplateKind; id: string } | null>(null);
+  let pluginPanel = $state<{
+    canAct: () => boolean;
+    openCreate: () => void;
+    openImport: () => void;
+    refresh: () => Promise<void>;
+  } | null>(null);
 
   const connected = $derived(ioBroker.connected === 1);
 
@@ -123,11 +129,43 @@
         </p>
         <InterfaceSettings />
       {:else if tab === "plugins"}
-        <details class="help-fold">
-          <summary>About plugins</summary>
-          <HelpSection help={PLUGIN_GUIDE} static plain />
-        </details>
-        <PluginManagerPanel onNavigate={navigate} />
+        <div class="plugins-head">
+          <details class="help-fold">
+            <summary>About plugins</summary>
+            <HelpSection help={PLUGIN_GUIDE} static plain />
+          </details>
+          <div class="panel-actions">
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              disabled={!connected || !pluginPanel?.canAct()}
+              onclick={() => pluginPanel?.openCreate()}
+            >
+              + Plugin
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              disabled={!connected || !pluginPanel?.canAct()}
+              onclick={() => pluginPanel?.openImport()}
+            >
+              Import
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              disabled={!connected || !pluginPanel?.canAct()}
+              onclick={() => void pluginPanel?.refresh()}
+            >
+              Refresh
+            </button>
+          </div>
+        </div>
+        <PluginManagerPanel
+          bind:this={pluginPanel}
+          showActions={false}
+          onNavigate={navigate}
+        />
       {:else if tab === "pages"}
         <PluginPagesList onNavigate={navigate} />
       {:else if tab === "code"}
@@ -255,6 +293,23 @@
   .about-line {
     margin: 0;
     font-size: var(--body-sm);
+  }
+
+  .plugins-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .plugins-head .help-fold {
+    flex: 1 1 20rem;
+  }
+
+  .panel-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
   }
 
   .help-fold {

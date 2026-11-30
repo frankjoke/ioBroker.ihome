@@ -1,7 +1,7 @@
 /** Static help for writing, installing and debugging an iHome plugin. */
 export const PLUGIN_GUIDE = `## What a plugin is
 
-A plugin adds a function to iHome. It runs inside the iHome adapter alongside ioBroker, so **only import plugins you trust**. The adapter loads plugins when it starts.
+A plugin adds a function to iHome. It runs inside the iHome adapter alongside ioBroker, so **only import plugins you trust**. Plugin settings are visible in ioBroker — do not store passwords or tokens there. The adapter loads plugins when it starts.
 
 The rest of this guide is for people who write or update a plugin. To install one, use Import and follow the steps below.
 

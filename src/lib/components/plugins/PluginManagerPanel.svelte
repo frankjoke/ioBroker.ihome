@@ -24,9 +24,12 @@
 
   let {
     onNavigate,
+    showActions = true,
   }: {
     /** Opens a main-UI route path; the host owns routing. */
     onNavigate?: (path: string) => void;
+    /** False when the host renders its own action buttons in the header. */
+    showActions?: boolean;
   } = $props();
 
   const savedView = readView("/iplugins/plugins");
@@ -50,7 +53,21 @@
     }
   });
 
-  async function refresh(): Promise<void> {
+  /** Whether a plugin action may run right now. */
+  export function canAct(): boolean {
+    return !busy && !!ioBroker.connected;
+  }
+
+  export function openCreate(): void {
+    wizardPlugin = undefined;
+    wizardOpen = true;
+  }
+
+  export function openImport(): void {
+    importOpen = true;
+  }
+
+  export async function refresh(): Promise<void> {
     busy = true;
     try {
       await loadPlugins();
@@ -98,35 +115,28 @@
 </script>
 
 <div class="plugin-manager-panel">
-  <div class="panel-actions">
-    <IconButton
-      icon="add"
-      label="Create plugin"
-      disabled={busy || !ioBroker.connected}
-      onclick={() => {
-        wizardPlugin = undefined;
-        wizardOpen = true;
-      }}
-    />
-    <IconButton
-      icon="upload"
-      label="Import plugin"
-      disabled={busy || !ioBroker.connected}
-      onclick={() => (importOpen = true)}
-    />
-    <IconButton
-      icon="refresh"
-      label="Refresh plugins"
-      disabled={busy || !ioBroker.connected}
-      onclick={refresh}
-    />
-  </div>
-
-  <p class="warning-banner">
-    Plugins add extra functions to iHome. They run inside the iHome adapter
-    alongside ioBroker, so only import plugins you trust. Settings are visible
-    in ioBroker — do not store passwords or tokens there.
-  </p>
+  {#if showActions}
+    <div class="panel-actions">
+      <IconButton
+        icon="add"
+        label="Create plugin"
+        disabled={!canAct()}
+        onclick={openCreate}
+      />
+      <IconButton
+        icon="upload"
+        label="Import plugin"
+        disabled={!canAct()}
+        onclick={openImport}
+      />
+      <IconButton
+        icon="refresh"
+        label="Refresh plugins"
+        disabled={!canAct()}
+        onclick={refresh}
+      />
+    </div>
+  {/if}
 
   {#if !ioBroker.connected}
     <p class="hint text-muted">Not connected to ioBroker.</p>
@@ -191,14 +201,5 @@
     align-items: center;
     gap: 0.5rem;
     margin-left: auto;
-  }
-
-  .warning-banner {
-    margin: 0;
-    padding: 0.6rem 0.75rem;
-    border-left: 3px solid var(--warning-color);
-    border-radius: var(--border-radius);
-    background: var(--surface-container-low);
-    font-size: var(--body-sm);
   }
 </style>
