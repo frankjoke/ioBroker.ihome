@@ -1,7 +1,10 @@
+import { TOOL_QUERY_KEYS } from "./tool-links";
+
 export type IPluginMessage =
   | { type: "ready"; id: string }
   | { type: "navigate"; path: string }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string }
+  | { type: "query"; query: Record<string, string> };
 
 export type HostMessage =
   | { type: "theme"; dark: boolean }
@@ -32,6 +35,15 @@ export function isIPluginMessage(value: unknown): value is IPluginMessage {
   }
   if (value.type === "error") {
     return typeof value.message === "string" && value.message.length > 0;
+  }
+  if (value.type === "query") {
+    if (!record(value.query)) return false;
+    return Object.entries(value.query).every(
+      ([key, entry]) =>
+        (TOOL_QUERY_KEYS as readonly string[]).includes(key) &&
+        typeof entry === "string" &&
+        entry.length <= 200,
+    );
   }
   return false;
 }

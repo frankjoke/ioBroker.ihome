@@ -12,6 +12,16 @@ it("recognises the small message set", () => {
   expect(isHostMessage({ type: "theme", dark: "yes" })).toBe(false);
 });
 
+it("accepts a query message with allowlisted keys only", () => {
+  expect(isIPluginMessage({ type: "query", query: { tab: "code" } })).toBe(
+    true,
+  );
+  expect(isIPluginMessage({ type: "query", query: { embedded: "1" } })).toBe(
+    false,
+  );
+  expect(isIPluginMessage({ type: "query", query: { tab: 1 } })).toBe(false);
+});
+
 it("only allows main-UI paths", () => {
   expect(safeNavigatePath("/states")).toBe("/states");
   expect(safeNavigatePath("/plugins?tab=pages")).toBe("/plugins?tab=pages");
