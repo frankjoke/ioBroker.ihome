@@ -80,6 +80,7 @@
     },
   ];
   const RAW_LIMIT = 100000;
+  const TABLE_LIMIT = 500;
   const DEFAULT_INTERVAL = "15m";
   const DEFAULT_START_DELAY = "0s";
   const DEFAULT_RELOG = "1h";
@@ -127,7 +128,12 @@
       valid: Number.isFinite(start) && Number.isFinite(end) && start < end,
     };
   });
-  const tableRows = $derived(newestFirst ? [...rows].reverse() : rows);
+  const tableRows = $derived(
+    newestFirst
+      ? rows.slice(-TABLE_LIMIT).reverse()
+      : rows.slice(0, TABLE_LIMIT),
+  );
+  const tableTruncated = $derived(rows.length > TABLE_LIMIT);
 
   const adapter = $derived(openAdapter);
 
@@ -1120,6 +1126,12 @@
                           </tbody>
                         </table>
                       </div>
+                      {#if tableTruncated}
+                        <p class="hint text-muted">
+                          Showing {tableRows.length} of {rows.length} rows — use CSV
+                          for the full range.
+                        </p>
+                      {/if}
                     {/if}
                     {#if dataEnd !== null}
                       <p class="hint text-muted">

@@ -32,12 +32,37 @@ export interface HistoryClient {
 
 const cache = new SvelteMap<string, HistoryEntry>();
 
+/** A tile with many sparklines must not fire one request per series at once:
+ *  the socket and the tablet both stall. Two is enough to keep the UI moving. */
+const MAX_CONCURRENT = 2;
+let active = 0;
+const waiting: Array<() => void> = [];
+
+function acquire(): Promise<void> {
+  if (active < MAX_CONCURRENT) {
+    active++;
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    waiting.push(() => {
+      active++;
+      resolve();
+    });
+  });
+}
+
+function release(): void {
+  active--;
+  waiting.shift()?.();
+}
+
 async function load(
   client: HistoryClient,
   key: string,
   stateId: string,
   spec: HistorySpec,
 ): Promise<void> {
+  await acquire();
   try {
     const res = await client.getHistory(stateId, buildHistoryOptions(spec));
     const series = toSeries(res);
@@ -53,6 +78,8 @@ async function load(
       fetchedAt: Date.now(),
       error: e instanceof Error ? e.message : String(e),
     });
+  } finally {
+    release();
   }
 }
 

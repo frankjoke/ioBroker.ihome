@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { sampleHistoryPoints } from "#lib/config/history-ops.ts";
+
   let {
     points,
     height = 160,
@@ -12,21 +14,28 @@
 
   const chart = $derived.by(() => {
     if (points.length < 2) return null;
-    const values = points.map((point) => point.val);
-    let min = Math.min(...values);
-    let max = Math.max(...values);
+    // A year of a chatty state can be 100k rows; draw at most 1200. The min/max
+    // loop (not Math.min(...values)) also keeps a huge array from overflowing
+    // the argument limit.
+    const plotted = sampleHistoryPoints(points, 1200);
+    let min = Infinity;
+    let max = -Infinity;
+    for (const point of plotted) {
+      if (point.val < min) min = point.val;
+      if (point.val > max) max = point.val;
+    }
     if (min === max) {
       min -= 1;
       max += 1;
     }
-    const from = points[0].ts;
-    const to = points[points.length - 1].ts;
+    const from = plotted[0].ts;
+    const to = plotted[plotted.length - 1].ts;
     const span = to - from || 1;
     const x = (ts: number) => pad + ((ts - from) / span) * (width - pad * 2);
     const y = (value: number) =>
       height - pad - ((value - min) / (max - min)) * (height - pad * 2);
     return {
-      polyline: points
+      polyline: plotted
         .map((point) => `${x(point.ts)},${y(point.val)}`)
         .join(" "),
       min,

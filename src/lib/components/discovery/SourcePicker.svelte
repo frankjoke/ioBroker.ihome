@@ -75,13 +75,14 @@
     onClose: () => void;
   } = $props();
 
-  type Tab = "state" | "template" | "page" | "badge" | "html";
+  type Tab = "state" | "template" | "page" | "link" | "badge" | "html";
 
   const TABS: Record<PickerMode, { id: Tab; label: string }[]> = {
     slot: [
       { id: "state", label: "Any state" },
       { id: "template", label: "Templates" },
       { id: "page", label: "Web page" },
+      { id: "link", label: "Web link" },
       { id: "badge", label: "Badge" },
       { id: "html", label: "HTML" },
     ],
@@ -111,6 +112,9 @@
   let search = $state("");
   let stateKind = $state<"auto" | SlotKind>("auto");
   let url = $state("");
+  let linkUrl = $state("");
+  let linkLabel = $state("");
+  let linkNewTab = $state(false);
   let html = $state("");
   let badgeKind = $state<"value" | "ago" | "offline">("value");
   let root = $state<HTMLElement>();
@@ -264,6 +268,20 @@
   function addPage(): void {
     const text = url.trim();
     if (text) onSlots?.([{ kind: "frame", options: { url: text } }]);
+  }
+
+  /** A link slot: icon/name pair that opens a URL, on the tile and detail. */
+  function addLink(): void {
+    const text = linkUrl.trim();
+    if (!text) return;
+    onSlots?.([
+      {
+        kind: "link",
+        label: linkLabel.trim() || "Web link",
+        icon: { glyph: "open_in_new" },
+        options: { url: text, newTab: linkNewTab },
+      },
+    ]);
   }
 
   /** A local HTML document: detail-only by default, full scripts and styles. */
@@ -449,6 +467,36 @@
         <p class="text-muted hint-note">
           The page loads in a frame (A38) — the tile's own space, or the modal's
           wide row, as this slot's destination says.
+        </p>
+      </div>
+    {:else if tab === "link"}
+      <div class="placeholder">
+        <label class="small grow">
+          <span class="label-mono">Label</span>
+          <input type="text" bind:value={linkLabel} placeholder="Web link" />
+        </label>
+        <div class="row-input">
+          <input
+            type="text"
+            placeholder="https://…/manager"
+            bind:value={linkUrl}
+          />
+          <button
+            type="button"
+            class="btn btn-primary"
+            disabled={!linkUrl.trim()}
+            onclick={addLink}>Add link</button
+          >
+        </div>
+        <label class="check">
+          <input type="checkbox" bind:checked={linkNewTab} />
+          <span>Open in a new tab</span>
+        </label>
+        <UrlTemplatePreview text={linkUrl} />
+        <p class="text-muted hint-note">
+          The label (and its icon) is the click target. The URL may use
+          &#123;&#123;Constant&#125;&#125;, &#123;&#123;Variable&#125;&#125;,
+          &#123;&#123;base&#125;&#125; or &#123;&#123;origin&#125;&#125;.
         </p>
       </div>
     {:else if tab === "html"}

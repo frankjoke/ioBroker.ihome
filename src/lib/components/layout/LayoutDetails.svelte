@@ -929,6 +929,9 @@
       }
       return slot.label || "HTML";
     }
+    if (slot.kind === "link") {
+      return slot.label || String(slot.options?.url ?? "") || "Web link";
+    }
     const source = slot.source;
     if (!source) return "no source";
     if (typeof source === "string") return source; // legacy v1 source

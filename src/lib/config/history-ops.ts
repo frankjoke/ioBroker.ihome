@@ -139,6 +139,18 @@ export function appendLive(
   });
 }
 
+/** Downsample a series for drawing, keeping its first and last point. */
+export function sampleHistoryPoints(
+  points: HistoryPoint[],
+  max: number,
+): HistoryPoint[] {
+  if (max < 2 || points.length <= max) return points;
+  const out: HistoryPoint[] = [];
+  const step = (points.length - 1) / (max - 1);
+  for (let i = 0; i < max; i++) out.push(points[Math.round(i * step)]);
+  return out;
+}
+
 /** SVG polyline `points` for a series, y inverted; empty string for no points. */
 export function sparklinePoints(
   series: HistoryPoint[],

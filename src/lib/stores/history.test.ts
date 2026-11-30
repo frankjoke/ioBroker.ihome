@@ -67,6 +67,31 @@ describe("ensureHistory / readHistory", () => {
     );
     expect(readHistory("a.0.pairs", spec)?.series).toEqual([{ ts: 1, val: 5 }]);
   });
+
+  it("limits concurrent history requests", async () => {
+    let running = 0;
+    let peak = 0;
+    const releases: Array<() => void> = [];
+    const getHistory = async () => {
+      running++;
+      peak = Math.max(peak, running);
+      await new Promise<void>((resolve) => releases.push(resolve));
+      running--;
+      return [];
+    };
+    for (let i = 0; i < 6; i++) {
+      ensureHistory(client(getHistory), `a.0.queue${i}`, spec);
+    }
+    await vi.waitFor(() => expect(running).toBe(2));
+    while (releases.length) {
+      releases.shift()?.();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    await vi.waitFor(() =>
+      expect(readHistory("a.0.queue5", spec)?.status).toBe("empty"),
+    );
+    expect(peak).toBe(2);
+  });
 });
 
 describe("noteLive", () => {

@@ -10,10 +10,10 @@
   import { localizeName } from "#lib/config/format.ts";
   import {
     defaultHistoryAdapter,
+    historyCandidates as historyCandidatesFor,
     historyKeys as historyKeysOf,
-    isHistoryCustom,
   } from "#lib/config/state-settings.ts";
-  import { writeStateCustom } from "#lib/config/state-write.ts";
+  import { addStateHistory } from "#lib/config/state-history.ts";
   import {
     commitOverrides,
     getOverrideRegistry,
@@ -78,27 +78,7 @@
       disabled: !hasHistory,
     },
   ]);
-  const historyCandidates = $derived.by(() => {
-    const out: string[] = [];
-    if (defaultHistory) out.push(defaultHistory);
-    for (const entry of objects.values()) {
-      const custom = entry?.common?.custom;
-      if (!custom || typeof custom !== "object") continue;
-      for (const [key, value] of Object.entries(custom)) {
-        if (key !== "ihome" && isHistoryCustom(value) && !out.includes(key)) {
-          out.push(key);
-        }
-      }
-    }
-    const known = ["history", "influxdb", "sql", "timescaledb"];
-    for (const objectId of objects.keys()) {
-      const match = /^system\.adapter\.([^.]+)\.(\d+)\.alive$/.exec(objectId);
-      if (!match || !known.includes(match[1])) continue;
-      const key = `${match[1]}.${match[2]}`;
-      if (!out.includes(key)) out.push(key);
-    }
-    return out;
-  });
+  const historyCandidates = $derived(historyCandidatesFor(objects));
   const hasUnusedHistory = $derived(
     historyCandidates.some((key) => !historyKeys.includes(key)),
   );
@@ -160,45 +140,9 @@
   }
 
   export async function addHistory(): Promise<void> {
-    if (!defaultHistory) {
-      message = "No default history adapter is configured.";
-      return;
-    }
-    const key = historyCandidates.find(
-      (candidate) => !historyKeys.includes(candidate),
-    );
-    if (!key) {
-      message = "No history adapter found.";
-      return;
-    }
-    let template: Record<string, unknown> | undefined;
-    for (const entry of objects.values()) {
-      const value = entry?.common?.custom?.[key];
-      if (isHistoryCustom(value)) {
-        template = { ...(value as Record<string, unknown>) };
-        break;
-      }
-    }
-    const config = template
-      ? { ...template, enabled: true, aliasId: "" }
-      : {
-          enabled: true,
-          debounceTime: 0,
-          blockTime: 0,
-          changesOnly: false,
-          aliasId: "",
-        };
-    try {
-      await writeStateCustom(id, {
-        ...(common.custom ?? {}),
-        [key]: config,
-      });
-      await ioBroker.getObject(id, true).catch(() => undefined);
-      message = `History adapter ${key} added.`;
-      tab = "history";
-    } catch (failure) {
-      message = failure instanceof Error ? failure.message : String(failure);
-    }
+    const result = await addStateHistory(id, object, objects);
+    message = result.message;
+    if (result.ok) tab = "history";
   }
 
   async function saveOverride(next: SourceOverride): Promise<void> {
@@ -357,7 +301,6 @@
                     {object}
                     {override}
                     existingNames={overrides.map((entry) => entry.name)}
-                    historyAvailable={hasHistory}
                     onSave={saveOverride}
                     onDelete={deleteOverride}
                     onClose={() => (openOverrideId = null)}
@@ -377,7 +320,6 @@
                   stateId={id}
                   {object}
                   existingNames={overrides.map((entry) => entry.name)}
-                  historyAvailable={hasHistory}
                   onSave={saveOverride}
                   onDelete={deleteOverride}
                   onClose={() => (openOverrideId = null)}

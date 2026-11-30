@@ -105,6 +105,32 @@ export function defaultHistoryAdapter(objects: Map<string, any>): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+/** Adapter keys that can hold this state's history: the default first, then
+ *  every adapter already used for history, then the installed history-family
+ *  instances. */
+export function historyCandidates(objects: Map<string, any>): string[] {
+  const out: string[] = [];
+  const defaultHistory = defaultHistoryAdapter(objects);
+  if (defaultHistory) out.push(defaultHistory);
+  for (const entry of objects.values()) {
+    const custom = entry?.common?.custom;
+    if (!custom || typeof custom !== "object") continue;
+    for (const [key, value] of Object.entries(custom)) {
+      if (key !== "ihome" && isHistoryCustom(value) && !out.includes(key)) {
+        out.push(key);
+      }
+    }
+  }
+  const known = ["history", "influxdb", "sql", "timescaledb"];
+  for (const objectId of objects.keys()) {
+    const match = /^system\.adapter\.([^.]+)\.(\d+)\.alive$/.exec(objectId);
+    if (!match || !known.includes(match[1])) continue;
+    const key = `${match[1]}.${match[2]}`;
+    if (!out.includes(key)) out.push(key);
+  }
+  return out;
+}
+
 /** The adapter instance a state id belongs to: `adapter.0`, or the fuller
  *  `system.adapter.<adapter>.0` / `system.host.<host>` namespaces. */
 export function instanceOf(id: string): string {

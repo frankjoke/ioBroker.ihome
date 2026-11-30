@@ -9,6 +9,7 @@ import {
   summarize,
   trimSeries,
   appendLive,
+  sampleHistoryPoints,
   sparklinePoints,
   seriesPoints,
   durationLabel,
@@ -251,6 +252,27 @@ describe("appendLive", () => {
       { ts: 2_000, val: 2 },
       { ts: 3_000, val: 3 },
     ]);
+  });
+});
+
+describe("sampleHistoryPoints", () => {
+  it("leaves a short series untouched", () => {
+    const points = [
+      { ts: 1, val: 1 },
+      { ts: 2, val: 2 },
+    ];
+    expect(sampleHistoryPoints(points, 10)).toBe(points);
+  });
+
+  it("caps a long series and keeps both ends", () => {
+    const points = Array.from({ length: 1000 }, (_, i) => ({
+      ts: i,
+      val: i,
+    }));
+    const out = sampleHistoryPoints(points, 100);
+    expect(out).toHaveLength(100);
+    expect(out[0]).toEqual(points[0]);
+    expect(out[out.length - 1]).toEqual(points[points.length - 1]);
   });
 });
 
