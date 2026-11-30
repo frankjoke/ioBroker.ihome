@@ -16,6 +16,18 @@ export const WORKBENCH_TABS: readonly {
     icon: "database",
   },
   {
+    id: "actions",
+    label: "Actions",
+    hint: "Computed values and reusable functions.",
+    icon: "calculate",
+  },
+  {
+    id: "logic",
+    label: "Logic",
+    hint: "Automations that react to events.",
+    icon: "account_tree",
+  },
+  {
     id: "variables",
     label: "Variables",
     hint: "Friendly names for broker states.",
@@ -26,18 +38,6 @@ export const WORKBENCH_TABS: readonly {
     label: "Constants",
     hint: "Fixed values that live only in iHome.",
     icon: "functions",
-  },
-  {
-    id: "logic",
-    label: "Logic",
-    hint: "Automations that react to events.",
-    icon: "account_tree",
-  },
-  {
-    id: "actions",
-    label: "Actions",
-    hint: "Computed values and reusable functions.",
-    icon: "calculate",
   },
 ];
 
