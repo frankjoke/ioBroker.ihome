@@ -301,6 +301,14 @@
           {onImported}
           onNavigate={navigate}
         />
+      {:else if tab === "connection"}
+        <SettingsHead
+          icon="lan"
+          title="Connection"
+          alwaysOpen
+          description="ioBroker host connections are defined here: broker host and port, admin page, namespace and the cloud fallback."
+        />
+        <ServerSettings section={tab} />
       {:else if tab === "security"}
         <SettingsHead
           icon="shield"

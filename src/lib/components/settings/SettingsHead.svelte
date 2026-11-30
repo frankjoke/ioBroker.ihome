@@ -8,6 +8,7 @@
     icon,
     title,
     open = $bindable(false),
+    alwaysOpen = false,
     help,
     description = "",
     actions,
@@ -15,6 +16,8 @@
     icon: string;
     title: string;
     open?: boolean;
+    /** A single-section page: show the description permanently, no fold. */
+    alwaysOpen?: boolean;
     /** Markdown help, rendered with the shared help component. */
     help?: string;
     /** Plain description; blank lines separate paragraphs. */
@@ -35,23 +38,31 @@
   }
 </script>
 
-<div class="item page-head" class:open>
+<div class="item page-head" class:open={alwaysOpen || open}>
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="item-line" onclick={onLine}>
+  <div
+    class="item-line"
+    class:static-line={alwaysOpen}
+    onclick={alwaysOpen ? undefined : onLine}
+  >
     <span class="material-symbols-outlined page-icon" aria-hidden="true"
       >{icon}</span
     >
-    <button type="button" class="name" aria-expanded={open} onclick={toggle}
-      >{title}</button
-    >
+    {#if alwaysOpen}
+      <span class="name">{title}</span>
+    {:else}
+      <button type="button" class="name" aria-expanded={open} onclick={toggle}
+        >{title}</button
+      >
+    {/if}
     {#if actions}
       <span class="item-actions">
         {@render actions()}
       </span>
     {/if}
   </div>
-  {#if open}
+  {#if alwaysOpen || open}
     <div class="item-editor">
       {#if help}
         <HelpSection {help} static plain />
@@ -75,6 +86,10 @@
 
   .item.page-head {
     background: var(--row-hover);
+  }
+
+  .static-line {
+    cursor: default;
   }
 
   .item-editor p:last-child {
