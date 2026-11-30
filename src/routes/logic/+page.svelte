@@ -51,8 +51,6 @@
   let inserting = $state(false);
   /** The adapter log drawer, opened from the title line. */
   let showLog = $state(false);
-  /** The sticky page header's height: an open item's line sticks below it. */
-  let headHeight = $state(0);
 
   // The layout gives the page the space the drawer leaves (see +layout.svelte).
   $effect(() => {
@@ -605,8 +603,8 @@
   <title>Logic - iHome</title>
 </svelte:head>
 
-<div class="logic-page" style={`--logic-head-h: ${headHeight}px`}>
-  <div class="item sticky-page-head" bind:offsetHeight={headHeight}>
+<div class="logic-page">
+  <div class="item sticky-page-head">
     <div class="item-line title-line">
       <div class="tabs-line">
         <OptionTabs
@@ -759,26 +757,29 @@
                 >
               {/if}
               <span class="item-actions">
-                <label class="inline"
-                  >enabled <input
+                <label class="check">
+                  <input
                     type="checkbox"
                     checked={open && draft
                       ? draft.enabled !== false
                       : logic.enabled !== false}
                     onchange={(e) => setEnabled(logic, e.currentTarget.checked)}
-                  /></label
-                >
+                  />
+                  <span>enabled</span>
+                </label>
                 <label
-                  class="inline"
+                  class="check"
                   title="Log state changes to the adapter log"
-                  >log <input
+                >
+                  <input
                     type="checkbox"
                     checked={open && draft
                       ? draft.log === true
                       : logic.log === true}
                     onchange={(e) => setLog(logic, e.currentTarget.checked)}
-                  /></label
-                >
+                  />
+                  <span>log</span>
+                </label>
                 {#if open}
                   <button
                     type="button"
@@ -926,25 +927,28 @@
     max-width: 860px;
     /* Centered in the page — and, with the drawer open, in the leftover. */
     margin: 0 auto;
+    /* Only the list scrolls; the page header and filters stay put. */
+    height: calc(100vh - 4.5rem);
+    height: calc(100dvh - 4.5rem);
+    min-height: 0;
   }
 
-  /* A long code field scrolls the item line out of view; keep the open item's
-     header (name, Save, enabled) below the sticky page header. */
+  .sticky-page-head,
+  .filter-block {
+    flex: 0 0 auto;
+  }
+
+  /* A long list/editor scrolls the item line out of view; keep the open item's
+     header (name, Save, enabled) at the top of the list. */
   .item.open > .item-line {
     position: sticky;
-    top: calc(3.5rem + var(--logic-head-h, 0px));
+    top: 0;
     z-index: 15;
     margin: -0.25rem -0.5rem 0;
     padding: 0.25rem 0.5rem;
     border-radius: var(--border-radius-sm, 6px) var(--border-radius-sm, 6px) 0 0;
     background: var(--row-hover);
     box-shadow: 0 1px 0 var(--border-color);
-  }
-
-  @media (max-width: 640px), (max-height: 500px) {
-    .item.open > .item-line {
-      top: var(--logic-head-h, 0px);
-    }
   }
 
   .title-line {
@@ -1018,8 +1022,11 @@
 
   .logic-list {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
     gap: 0.25rem;
+    min-height: 0;
+    overflow-y: auto;
   }
 
   .updated {
@@ -1081,13 +1088,6 @@
     box-sizing: border-box;
     font-family: var(--font-code);
     font-size: var(--body-sm);
-  }
-
-  .inline {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
   }
 
   /* "Logic" is short, so the buttons share its line and wrap one by one at their

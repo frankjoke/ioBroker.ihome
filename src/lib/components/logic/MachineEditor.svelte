@@ -673,14 +673,15 @@
                   })}>Add init expression</button
               >
             {/if}
-            <label class="inline"
-              >run $init rows <input
+            <label class="check">
+              <input
                 type="checkbox"
                 checked={init.run === true}
                 onchange={(e) =>
                   patchInit({ run: e.currentTarget.checked || undefined })}
-              /></label
-            >
+              />
+              <span>run $init rows</span>
+            </label>
           </div>
         {:else if id === "all"}
           <div class="option-body">
@@ -972,15 +973,6 @@
     flex-direction: column;
     gap: 0.15rem;
     min-width: 8rem;
-  }
-
-  /* A two-valued edge (change / any) is a tick, not a picker. */
-  .check {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.2rem;
-    min-height: 2rem;
-    font-size: var(--label-mono-size);
   }
 
   .duration,

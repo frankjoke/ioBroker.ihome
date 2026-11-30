@@ -237,8 +237,8 @@
         onclick={() => setRef("")}
       />
     {/if}
-    <label class="inline write-always"
-      >write always <input
+    <label class="check write-always">
+      <input
         type="checkbox"
         checked={output.forward === "always"}
         onchange={(e) =>
@@ -246,8 +246,9 @@
             ...output,
             forward: e.currentTarget.checked ? "always" : "changed",
           })}
-      /></label
-    >
+      />
+      <span>write always</span>
+    </label>
   </div>
 
   {#if output.scope === "logic"}
@@ -396,8 +397,7 @@
     gap: 0.5rem;
   }
 
-  .row,
-  .inline {
+  .row {
     display: flex;
     align-items: center;
     gap: 0.5rem;

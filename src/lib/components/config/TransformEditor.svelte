@@ -276,12 +276,6 @@
     align-items: end;
   }
 
-  .check {
-    display: flex;
-    align-items: center;
-    gap: 0.2rem;
-  }
-
   .map-rows {
     display: flex;
     flex-direction: column;

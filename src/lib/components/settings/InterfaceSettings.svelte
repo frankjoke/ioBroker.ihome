@@ -426,14 +426,6 @@
     gap: 0.25rem;
   }
 
-  .check {
-    display: flex;
-    align-items: center;
-    gap: 0.2rem;
-    font-size: var(--label-mono-size);
-    cursor: pointer;
-  }
-
   .meta {
     min-width: 0;
     overflow: hidden;

@@ -111,8 +111,7 @@
       onclick={() => (open = !open)}>{phone.name || "This phone"}</button
     >
     <span class="item-actions">
-      <label class="inline" title="Report this phone's presence to ioBroker">
-        reported
+      <label class="check" title="Report this phone's presence to ioBroker">
         <input
           type="checkbox"
           checked={phone.enabled}
@@ -122,14 +121,14 @@
             if (enabled) void requestPhoneLocation();
           }}
         />
+        <span>reported</span>
       </label>
       <label
-        class="inline"
+        class="check"
         title={push.supported
           ? "Push notifications on this phone"
           : "Push is not supported in this browser"}
       >
-        notifications
         <input
           type="checkbox"
           checked={push.subscribed}
@@ -137,6 +136,7 @@
           onchange={(event) =>
             void (event.currentTarget.checked ? enablePush() : disablePush())}
         />
+        <span>notifications</span>
       </label>
     </span>
   </div>
@@ -299,14 +299,6 @@
     flex-direction: column;
     gap: 1rem;
     align-items: stretch;
-  }
-
-  .inline {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: var(--body-sm);
-    cursor: pointer;
   }
 
   .phone-actions {

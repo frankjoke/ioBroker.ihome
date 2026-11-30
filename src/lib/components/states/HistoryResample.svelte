@@ -513,7 +513,7 @@
       <span class="mono">{timeText(job.end)}</span> on
       <span class="mono">{adapter}</span>.
     </p>
-    <label class="inline">
+    <label class="check">
       <input type="checkbox" bind:checked={backup} />
       <span>Download the raw range first</span>
     </label>
@@ -558,12 +558,5 @@
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius);
     padding: 0.3rem 0.4rem;
-  }
-
-  .inline {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: var(--body-sm);
   }
 </style>
