@@ -47,6 +47,7 @@
   } from "#lib/stores/iplugin-index.svelte.ts";
   import { toolHostPath } from "#lib/iplugin/tool-links.ts";
   import type { IPluginManifest } from "#lib/iplugin/manifest.ts";
+  import { getActiveTool } from "#lib/stores/tool-view.svelte.ts";
   import { getStorage } from "#lib/tools.svelte.js";
   import { pinCacheFor } from "#lib/config/pin-cache.ts";
   import { effectivePin, unlock } from "#lib/config/pin.svelte.ts";
@@ -89,6 +90,7 @@
   const pluginPageList = $derived(getPluginPages().pages);
   const ipluginIndex = $derived(getIPluginIndex());
   const toolList = $derived(getToolList());
+  const activeTool = $derived(getActiveTool());
   const currentPluginPage = $derived.by(() => {
     if (routeId !== "/plugin/[id]") return undefined;
     const id = route.params?.id ?? "";
@@ -342,6 +344,30 @@
           <span class="tab-label">{p.title}</span>
         </a>
       {/each}
+    {:else if activeTool}
+      <div
+        class="config-tabs tool-tabs"
+        role="navigation"
+        aria-label={activeTool.title}
+      >
+        {#each activeTool.tabs as t (t.id)}
+          <button
+            type="button"
+            class="tab"
+            class:active={activeTool.current === t.id}
+            title={t.hint ?? t.label}
+            aria-current={activeTool.current === t.id ? "page" : undefined}
+            onclick={() => activeTool.select(t.id)}
+          >
+            {#if t.icon}
+              <span class="material-symbols-outlined" aria-hidden="true"
+                >{t.icon}</span
+              >
+            {/if}
+            <span class="tab-label">{t.label}</span>
+          </button>
+        {/each}
+      </div>
     {:else}
       <div class="current-page">
         {#if currentIconImage}
@@ -716,6 +742,8 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    font-family: inherit;
+    cursor: pointer;
     padding: 7px 14px 5px;
     /* Folder tab: square at the bottom, framed, wearing its page's colour. */
     border: 1px solid transparent;
@@ -820,6 +848,17 @@
     gap: 2px;
     flex: 1 1 auto;
     min-width: 0;
+  }
+
+  /* A tool's own tabs replace States/Logic in the bar at every width. */
+  .config-tabs.tool-tabs {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .config-tabs.tool-tabs::-webkit-scrollbar {
+    display: none;
   }
 
   @media (min-width: 768px) {

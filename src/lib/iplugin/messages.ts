@@ -9,7 +9,8 @@ export type IPluginMessage =
 export type HostMessage =
   | { type: "theme"; dark: boolean }
   | { type: "pinUnlocked" }
-  | { type: "settingsChanged" };
+  | { type: "settingsChanged" }
+  | { type: "selectTab"; tab: string };
 
 function record(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value);
@@ -51,5 +52,12 @@ export function isIPluginMessage(value: unknown): value is IPluginMessage {
 export function isHostMessage(value: unknown): value is HostMessage {
   if (!record(value)) return false;
   if (value.type === "theme") return typeof value.dark === "boolean";
+  if (value.type === "selectTab") {
+    return (
+      typeof value.tab === "string" &&
+      value.tab.length > 0 &&
+      value.tab.length <= 40
+    );
+  }
   return value.type === "pinUnlocked" || value.type === "settingsChanged";
 }

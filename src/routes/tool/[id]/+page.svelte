@@ -11,6 +11,12 @@
   } from "#lib/stores/iplugin-index.svelte.ts";
   import { toolQuery, toolStartQuery } from "#lib/iplugin/tool-links.ts";
   import { patchView, readView } from "#lib/stores/page-view.ts";
+  import {
+    clearActiveTool,
+    setActiveTool,
+    setActiveToolTab,
+  } from "#lib/stores/tool-view.svelte.ts";
+  import { SETTINGS_TABS } from "#lib/config/settings-tabs.ts";
   import ToolHost from "#lib/components/iplugins/ToolHost.svelte";
 
   const id = $derived(route.params?.id ?? "");
@@ -26,6 +32,24 @@
 
   let base = $state("");
   let initialQuery = $state<Record<string, string>>({});
+  let host = $state<{ selectTab: (tab: string) => void } | null>(null);
+
+  // Settings advertises its tabs; the main bar replaces States/Logic with them
+  // while the tool is open. A bar click is forwarded into the iframe.
+  $effect(() => {
+    if (id !== "settings" || !entry) return;
+    setActiveTool({
+      id,
+      title: entry.title,
+      tabs: SETTINGS_TABS,
+      current: initialQuery.tab ?? "interface",
+      select: (tab) => {
+        setActiveToolTab(id, tab);
+        host?.selectTab(tab);
+      },
+    });
+    return () => clearActiveTool(id);
+  });
 
   function hashQuery(hash: string): string {
     const at = hash.indexOf("?");
@@ -46,7 +70,10 @@
 
   /** Keep the SPA URL and its own view memory on the tool's internal tab. */
   function onQuery(query: Record<string, string>): void {
-    if (query.tab) patchView(`/tool/${id}`, { tab: query.tab });
+    if (query.tab) {
+      patchView(`/tool/${id}`, { tab: query.tab });
+      setActiveToolTab(id, query.tab);
+    }
     const parts: string[] = [];
     for (const [key, value] of Object.entries(query)) {
       if (value) {
@@ -77,6 +104,7 @@
     </div>
   {:else}
     <ToolHost
+      bind:this={host}
       {entry}
       builtAt={index?.builtAt ?? 0}
       {base}

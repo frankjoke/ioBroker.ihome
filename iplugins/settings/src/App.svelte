@@ -14,10 +14,12 @@
   } from "#lib/config/template-file.ts";
   import {
     SETTINGS_TABS,
+    isSettingsTab,
     resolveSettingsTab,
     type SettingsTab,
   } from "#lib/config/settings-tabs.ts";
   import { patchView, readView } from "#lib/stores/page-view.ts";
+  import { isHostMessage } from "#lib/iplugin/messages.ts";
   import PinGate from "#lib/iplugin/PinGate.svelte";
   import type { IPluginContext } from "#lib/iplugin/context.ts";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
@@ -60,6 +62,24 @@
     );
   });
 
+  // Embedded, the main bar owns the tab list; it asks the tool to switch.
+  $effect(() => {
+    if (!context.embedded) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== globalThis.location.origin) return;
+      const data = event.data;
+      if (
+        isHostMessage(data) &&
+        data.type === "selectTab" &&
+        isSettingsTab(data.tab)
+      ) {
+        tabValue = data.tab;
+      }
+    };
+    globalThis.window.addEventListener("message", onMessage);
+    return () => globalThis.window.removeEventListener("message", onMessage);
+  });
+
   function navigate(path: string): void {
     if (context.embedded) {
       globalThis.parent.postMessage(
@@ -83,15 +103,17 @@
 
 {#snippet settingsBody()}
   <div class="settings-tool" class:wide={tab === "plugins"}>
-    <div class="items">
-      <OptionTabs
-        bind:value={tabValue}
-        tabs={SETTINGS_TABS}
-        label="Settings section"
-        collapsible={false}
-        showHint={false}
-      />
-    </div>
+    {#if !context.embedded}
+      <div class="items">
+        <OptionTabs
+          bind:value={tabValue}
+          tabs={SETTINGS_TABS}
+          label="Settings section"
+          collapsible={false}
+          showHint={false}
+        />
+      </div>
+    {/if}
 
     <div class="settings-body">
       {#if tab === "interface"}

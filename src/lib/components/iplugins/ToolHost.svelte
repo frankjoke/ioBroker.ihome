@@ -34,6 +34,14 @@
   let frame = $state<HTMLIFrameElement | null>(null);
   let hostError = $state("");
 
+  /** Called by the main bar when one of the tool's tabs is clicked. */
+  export function selectTab(tab: string): void {
+    frame?.contentWindow?.postMessage(
+      { type: "selectTab", tab },
+      globalThis.location.origin,
+    );
+  }
+
   $effect(() => {
     if (!frame?.contentWindow) return;
     frame.contentWindow.postMessage(

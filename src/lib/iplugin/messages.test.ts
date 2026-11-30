@@ -12,6 +12,12 @@ it("recognises the small message set", () => {
   expect(isHostMessage({ type: "theme", dark: "yes" })).toBe(false);
 });
 
+it("accepts a selectTab host message with a short tab id", () => {
+  expect(isHostMessage({ type: "selectTab", tab: "pages" })).toBe(true);
+  expect(isHostMessage({ type: "selectTab", tab: 1 })).toBe(false);
+  expect(isHostMessage({ type: "selectTab", tab: "" })).toBe(false);
+});
+
 it("accepts a query message with allowlisted keys only", () => {
   expect(isIPluginMessage({ type: "query", query: { tab: "code" } })).toBe(
     true,
