@@ -4,6 +4,7 @@
     { "name": "iPlugin: Settings", "path": "iplugins/settings" }
   ],
   "settings": {
-    "npm.scriptRunner": "npm"
+    "npm.scriptRunner": "npm",
+    "npm.enableScriptExplorer": true
   }
 }
