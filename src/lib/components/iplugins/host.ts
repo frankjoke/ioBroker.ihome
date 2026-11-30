@@ -8,6 +8,7 @@ import {
   isIPluginMessage,
   type IPluginMessage,
 } from "#lib/iplugin/messages.ts";
+import { TOOL_QUERY_KEYS } from "#lib/iplugin/tool-links.ts";
 
 export function hubEntries(index: IPluginIndex | null): IPluginManifest[] {
   return sortIPlugins(index?.plugins ?? []);
@@ -30,6 +31,26 @@ export function frameUrl(
   // the broker socket the SPA already uses.
   if (socket) url.searchParams.set("socket", socket);
   if (embedded) url.searchParams.set("embedded", "1");
+  return url.href;
+}
+
+/** The embedded tool's frame URL with its allowlisted deep-link params. */
+export function toolFrameUrl(
+  base: string,
+  plugin: IPluginManifest,
+  builtAt: number,
+  namespace: string,
+  theme: "light" | "dark",
+  query: Record<string, string> = {},
+  socket = "",
+): string {
+  const url = new URL(
+    frameUrl(base, plugin, builtAt, namespace, theme, true, socket),
+  );
+  for (const key of TOOL_QUERY_KEYS) {
+    const value = query[key]?.trim();
+    if (value) url.searchParams.set(key, value);
+  }
   return url.href;
 }
 

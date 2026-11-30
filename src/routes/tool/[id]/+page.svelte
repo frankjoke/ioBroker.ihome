@@ -1,0 +1,88 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { page as route } from "$app/state";
+  import { appBase } from "#lib/config/app-base.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { effectiveTheme, themeStorage } from "#lib/theme.svelte.js";
+  import {
+    ensureIPluginIndex,
+    getIPluginIndex,
+    ipluginIndexLoading,
+  } from "#lib/stores/iplugin-index.svelte.ts";
+  import { toolQuery } from "#lib/iplugin/tool-links.ts";
+  import ToolHost from "#lib/components/iplugins/ToolHost.svelte";
+
+  const id = $derived(route.params?.id ?? "");
+  const index = $derived(getIPluginIndex());
+  const entry = $derived(
+    (index?.plugins ?? []).find((plugin) => plugin.id === id),
+  );
+  const loading = $derived(ipluginIndexLoading());
+  const namespace = $derived(ioBroker.namespace || "ihome.0");
+  const theme = $derived(
+    effectiveTheme(themeStorage.theme) as "light" | "dark",
+  );
+
+  let base = $state("");
+  let initialQuery = $state<Record<string, string>>({});
+
+  function hashQuery(hash: string): string {
+    const at = hash.indexOf("?");
+    return at === -1 ? "" : hash.slice(at + 1);
+  }
+
+  onMount(() => {
+    base = `${globalThis.location.origin}${appBase()}`;
+    initialQuery = toolQuery(hashQuery(globalThis.location.hash));
+    void ensureIPluginIndex(base);
+  });
+
+  /** Keep reload/bookmark/Open-in-tab on the tool's internal tab. */
+  function onQuery(query: Record<string, string>): void {
+    const parts: string[] = [];
+    for (const [key, value] of Object.entries(query)) {
+      if (value) {
+        parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
+      }
+    }
+    const suffix = parts.length ? `?${parts.join("&")}` : "";
+    const hash = `#/tool/${encodeURIComponent(id)}${suffix}`;
+    history.replaceState(
+      history.state,
+      "",
+      `${globalThis.location.pathname}${globalThis.location.search}${hash}`,
+    );
+  }
+</script>
+
+<svelte:head>
+  <title>{entry?.title ?? "Tool"} - iHome</title>
+</svelte:head>
+
+<div class="tool-page">
+  {#if !base || loading}
+    <p class="hint text-muted">Loading tool…</p>
+  {:else if !entry}
+    <div class="card empty-state">
+      <p class="text-muted">This tool is not installed.</p>
+      <a class="btn btn-sm" href={`${base}#/`}>Back to iHome</a>
+    </div>
+  {:else}
+    <ToolHost
+      {entry}
+      builtAt={index?.builtAt ?? 0}
+      {base}
+      {namespace}
+      {theme}
+      query={initialQuery}
+      {onQuery}
+    />
+  {/if}
+</div>
+
+<style>
+  .tool-page {
+    width: 100%;
+    padding: 0.75rem;
+  }
+</style>

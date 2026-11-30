@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { frameUrl, hostMessageAllowed, hubEntries } from "./host";
+import { frameUrl, hostMessageAllowed, hubEntries, toolFrameUrl } from "./host";
 
 it("returns no entries for a missing index and keeps optional entries sorted", () => {
   expect(hubEntries(null)).toEqual([]);
@@ -26,6 +26,21 @@ it("builds a framed URL with version, namespace, theme and embedded", () => {
     ),
   ).toBe(
     "https://h/ihome/iplugins/diagnostics.html?v=42&namespace=ihome.0&theme=dark&embedded=1",
+  );
+});
+
+it("adds forwarded tool params to the frame URL", () => {
+  expect(
+    toolFrameUrl(
+      "https://h/ihome/",
+      { id: "settings", title: "Settings" },
+      42,
+      "ihome.0",
+      "dark",
+      { tab: "code" },
+    ),
+  ).toBe(
+    "https://h/ihome/iplugins/settings.html?v=42&namespace=ihome.0&theme=dark&embedded=1&tab=code",
   );
 });
 

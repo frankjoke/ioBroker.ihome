@@ -305,7 +305,9 @@
   /** A page that is one embedded frame (Admin, a plugin page) owns the
    *  viewport too: no max width, padding or card frame inside app-main. */
   const isFramePage = $derived(
-    current === "/admin" || current === "/plugin/[id]",
+    current === "/admin" ||
+      current === "/plugin/[id]" ||
+      current.startsWith("/tool/"),
   );
 
   /**
