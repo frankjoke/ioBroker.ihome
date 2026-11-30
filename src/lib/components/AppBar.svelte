@@ -352,7 +352,7 @@
         <span class="menu-current">{currentLabel}</span>
       </div>
       <div class="config-tabs" role="navigation" aria-label="Configuration">
-        {#each configPages.filter((p) => p.id !== "/admin" && p.id !== "/plugins" && p.id !== "/templates") as p (p.id)}
+        {#each configPages.filter((p) => p.id !== "/admin" && p.id !== "/plugins" && p.id !== "/templates" && p.id !== "/setup") as p (p.id)}
           <a
             class="tab"
             class:active={routeId === p.id ||
@@ -498,7 +498,7 @@
           </a>
           <div class="menu-sep"></div>
 
-          {#each configPages.filter((p) => p.id !== "/admin" && p.id !== "/plugins" && p.id !== "/templates") as p (p.id)}
+          {#each configPages.filter((p) => p.id !== "/admin" && p.id !== "/plugins" && p.id !== "/templates" && p.id !== "/setup") as p (p.id)}
             <a
               class="menu-item"
               class:active={routeId === p.id ||

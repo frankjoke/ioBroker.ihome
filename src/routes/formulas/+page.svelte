@@ -1,5 +1,5 @@
 <script lang="ts">
-  import CodeTemplates from "#lib/components/templates/CodeTemplates.svelte";
+  import RedirectToTool from "#lib/components/common/RedirectToTool.svelte";
 </script>
 
-<CodeTemplates formulaOnly />
+<RedirectToTool />

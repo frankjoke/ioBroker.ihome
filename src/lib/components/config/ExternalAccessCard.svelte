@@ -987,7 +987,9 @@
     {/if}
     <p class="hint text-muted">
       Technical settings and import/export:
-      <a href="{appBase()}#/plugins">Advanced → Plugins → Caddy services</a>.
+      <a href="{appBase()}#/tool/settings?tab=plugins"
+        >Advanced → Plugins → Caddy services</a
+      >.
     </p>
   {/if}
 
@@ -1044,7 +1046,9 @@
   {/if}
   <p class="hint text-muted">
     Setup guide:
-    <a href="{appBase()}#/plugins">Advanced → Plugins → Caddy services</a>.
+    <a href="{appBase()}#/tool/settings?tab=plugins"
+      >Advanced → Plugins → Caddy services</a
+    >.
   </p>
 </section>
 

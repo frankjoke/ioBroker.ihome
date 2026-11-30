@@ -1,9 +1,5 @@
 <script lang="ts">
-  import ServerSettings from "#lib/components/settings/ServerSettings.svelte";
+  import RedirectToTool from "#lib/components/common/RedirectToTool.svelte";
 </script>
 
-<svelte:head>
-  <title>Server & Security - iHome</title>
-</svelte:head>
-
-<ServerSettings />
+<RedirectToTool />

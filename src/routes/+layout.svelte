@@ -577,7 +577,9 @@
           <!-- The connection fields live on Server & Security only: a display
                that is offline must not be a second, ungated way to repoint the
                broker. That page asks for the PIN, like every config route. -->
-          <a class="btn btn-primary" href={`${appBase()}#/setup?tab=connection`}
+          <a
+            class="btn btn-primary"
+            href={`${appBase()}#/tool/settings?tab=connection`}
             >Configure connection</a
           >
         </div>

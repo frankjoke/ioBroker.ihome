@@ -1,9 +1,5 @@
 <script lang="ts">
-  import InterfaceSettings from "#lib/components/settings/InterfaceSettings.svelte";
+  import RedirectToTool from "#lib/components/common/RedirectToTool.svelte";
 </script>
 
-<svelte:head>
-  <title>User Interface - iHome</title>
-</svelte:head>
-
-<InterfaceSettings />
+<RedirectToTool />
