@@ -14,7 +14,11 @@
   import { resolveNamespace } from "#lib/config/namespace-profile.ts";
   import { pinCacheFor, withPinCache } from "#lib/config/pin-cache.ts";
   import { SIZE_UNIT } from "#lib/config/size-ops.ts";
-  import { defineStorage, canReload } from "#lib/tools.svelte.js";
+  import {
+    APP_STORAGE_OPTIONS,
+    defineStorage,
+    canReload,
+  } from "#lib/tools.svelte.js";
   import { loadUsedStates, reloadUsedStates } from "#lib/states.svelte.js";
   import {
     getCanonicalRegistry,
@@ -151,24 +155,7 @@
     };
   });
 
-  const storage = defineStorage(
-    ["hostPort", { init: "" }],
-    // Explicit admin page base (Docker port mappings, reverse proxies, or a
-    // preferred Admin start page). Empty derives it like before.
-    ["adminUrl", { init: "" }],
-    ["namespace", { init: DEFAULT_NAMESPACE }],
-    // Per-instance browser cache of the shared settings document: the PIN, the
-    // pencil lock and the PIN bypass. The broker's document wins once loaded.
-    ["pinCache", { init: {} }],
-    // The iobroker.pro fallback (transport.ts): when the local ioBroker stays
-    // unreachable, the app navigates to its own page on the cloud host, where
-    // the browser's portal session takes over. Off by default — a wall display
-    // must stay on its own page (showing offline) when the LAN hiccups, and
-    // the phone/PWA is where this makes sense.
-    ["cloudFallback", { init: false }],
-    ["cloudHost", { init: "iobroker.pro" }],
-    { prefix: "__VISUAL__:" },
-  );
+  const storage = defineStorage(...APP_STORAGE_OPTIONS);
 
   // A `?namespace=ihome.N` profile wins over the stored value; legacy stored
   // namespaces (`admin.0`, `iHome`, …) fall back to the default.

@@ -227,24 +227,59 @@ export function getSelector(obj, name) {
 }
 
 const APPSTORAGE = Symbol("APPSTORAGE");
-let storage = $state(createReactiveStorage());
-/**
- * Accepts any number of item definitions (tuples) plus an optional trailing
- * config object, and forwards them to createReactiveStorage(values, config).
- * @param {any[]} options
- */
-export function defineStorage(...options) {
+
+/** The browser settings shared by the SPA and every iPlugin tool. */
+export const APP_STORAGE_OPTIONS = [
+  ["hostPort", { init: "" }],
+  // Explicit admin page base (Docker port mappings, reverse proxies, or a
+  // preferred Admin start page). Empty derives it like before.
+  ["adminUrl", { init: "" }],
+  ["namespace", { init: "ihome.0" }],
+  // Per-instance browser cache of the shared settings document: the PIN, the
+  // pencil lock and the PIN bypass. The broker's document wins once loaded.
+  ["pinCache", { init: {} }],
+  // The iobroker.pro fallback (transport.ts).
+  ["cloudFallback", { init: false }],
+  ["cloudHost", { init: "iobroker.pro" }],
+  { prefix: "__VISUAL__:" },
+];
+
+function buildStorage(options) {
   const values = [];
   let config = {};
   for (const opt of options) {
     if (Array.isArray(opt)) values.push(opt);
     else if (opt && typeof opt === "object") config = { ...config, ...opt };
   }
-  storage = createReactiveStorage(values, config);
+  return createReactiveStorage(values, config);
+}
 
+let storage = $state(createReactiveStorage());
+let storageInitialized = false;
+
+/**
+ * Accepts any number of item definitions (tuples) plus an optional trailing
+ * config object, and forwards them to createReactiveStorage(values, config).
+ * @param {any[]} options
+ */
+export function defineStorage(...options) {
+  storage = buildStorage(options);
+  storageInitialized = true;
   return setContext(APPSTORAGE, storage);
 }
 
+/**
+ * The module-level storage for code outside a component (iPlugin tools): the
+ * SPA provides its instance through context, an iPlugin has none.
+ */
+export function initAppStorage() {
+  if (!storageInitialized) {
+    storage = buildStorage(APP_STORAGE_OPTIONS);
+    storageInitialized = true;
+  }
+  return storage;
+}
+
 export function getStorage() {
-  return getContext(APPSTORAGE);
+  return getContext(APPSTORAGE) ?? initAppStorage();
 }
