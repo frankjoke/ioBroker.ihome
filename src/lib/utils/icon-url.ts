@@ -38,6 +38,15 @@ const HOST_KEY = "__VISUAL__:hostPort";
 /** The live connection's origin, for a dev server that is not the broker. */
 let liveBrokerBase = "";
 
+/** An explicit broker web base for a production-built tool served by Vite. */
+let webBaseOverride = "";
+
+export function setIconWebBase(base: string): void {
+  webBaseOverride = String(base ?? "")
+    .trim()
+    .replace(/\/+$/, "");
+}
+
 /** The connection layer publishes where it actually talks to ioBroker. */
 export function setIconBrokerBase(url: string): void {
   try {
@@ -62,6 +71,9 @@ export function setIconBrokerBase(url: string): void {
  *  app is served from `/adapter/ihome/…`, where root-relative already means the
  *  broker. */
 export function iconBase(): string {
+  // A production-built tool served by the Vite dev server gets the broker's
+  // web base from its host; that base is authoritative for file reads/writes.
+  if (webBaseOverride) return webBaseOverride;
   // The dev server is not the broker: the operator pins the web adapter here
   // (the socket can be on another port, usually 8081). Production is served by
   // the web adapter, so its page origin stays authoritative.

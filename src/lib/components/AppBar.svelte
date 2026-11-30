@@ -140,7 +140,12 @@
     const socket = import.meta.env.DEV
       ? String(import.meta.env.VITE_SOCKET_URL ?? "")
       : "";
-    const query = socket ? `&socket=${encodeURIComponent(socket)}` : "";
+    const webBase = import.meta.env.DEV
+      ? String(import.meta.env.VITE_IOBROKER_ORIGIN ?? "")
+      : "";
+    const query =
+      (socket ? `&socket=${encodeURIComponent(socket)}` : "") +
+      (webBase ? `&webBase=${encodeURIComponent(webBase)}` : "");
     return `${appBasePath}/iplugins/${tool.id}.html?v=${builtAt}${query}`;
   }
 

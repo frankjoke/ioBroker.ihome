@@ -2,6 +2,7 @@ import { ioBroker, startUp } from "#lib/ioBrokerConnect.svelte.js";
 import { initSettings } from "#lib/stores/settings.svelte.ts";
 import { effectiveTheme } from "#lib/theme.svelte.js";
 import { setAppBase } from "#lib/config/app-base.ts";
+import { setIconWebBase } from "#lib/utils/icon-url.ts";
 import { isHostMessage } from "./messages";
 import { parseIPluginQuery, resolveAppBase } from "./boot";
 
@@ -28,6 +29,8 @@ export async function startIPlugin(options: {
   const query = parseIPluginQuery(globalThis.location.href);
   const appBase = resolveAppBase(globalThis.location.href, query.base);
   setAppBase(appBase);
+  const webBase = params.get("webBase") ?? "";
+  if (webBase) setIconWebBase(webBase);
   const embedded = options.embedded ?? query.embedded;
 
   const dark =

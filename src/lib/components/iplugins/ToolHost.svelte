@@ -27,8 +27,12 @@
   const devSocket = import.meta.env.DEV
     ? String(import.meta.env.VITE_SOCKET_URL ?? "")
     : "";
+  const devWeb = import.meta.env.DEV
+    ? String(import.meta.env.VITE_IOBROKER_ORIGIN ?? "")
+    : "";
   const src = $derived(
-    toolFrameUrl(base, entry, builtAt, namespace, theme, query, devSocket),
+    toolFrameUrl(base, entry, builtAt, namespace, theme, query, devSocket) +
+      (devWeb ? `&webBase=${encodeURIComponent(devWeb)}` : ""),
   );
 
   let frame = $state<HTMLIFrameElement | null>(null);

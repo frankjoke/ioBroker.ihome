@@ -17,6 +17,9 @@ export function createIPluginConfig({
   return defineConfig({
     root,
     base: "./",
+    // The project's .env lives above the plugin root; without this the tool
+    // falls back to localhost for the broker and cannot verify file mirrors.
+    envDir: projectRoot,
     plugins: [
       svelte({ configFile: false, preprocess: vitePreprocess() }),
       singleFile(),
