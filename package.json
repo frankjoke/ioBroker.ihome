@@ -98,9 +98,16 @@
     "translate": "translate-adapter",
     "release": "release-script",
     "vapid": "node scripts/generate-vapid.mjs",
+    "prebuild:iplugins": "svelte-kit sync",
     "build:iplugins": "node scripts/build-iplugins.mjs",
-    "check:iplugins": "svelte-check --tsconfig ./iplugins/tsconfig.json"
+    "predev:iplugin": "svelte-kit sync",
+    "dev:iplugin": "node scripts/dev-iplugin.mjs",
+    "check:iplugins": "npm run check --workspaces --if-present"
   },
+  "workspaces": [
+    "iplugins/settings",
+    "iplugins/plugins"
+  ],
   "bugs": {
     "url": "https://github.com/frankjoke/ioBroker.ihome/issues"
   },

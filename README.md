@@ -132,6 +132,7 @@ updates the generated states with `ack: true`. No timer, HTTP or write rows.
 ```bash
 npm install
 npm run dev      # dev server on :5173, against the broker in .env.development.local
+npm run dev:iplugin -- settings  # HMR for one iPlugin (npm workspace)
 npm run build    # writes the SPA to www/ (committed — it is what GitHub installs ship)
 npm test         # vitest + package + integration tests
 npm run check    # svelte-check
@@ -147,6 +148,12 @@ IOBROKER_MCP=http://<broker>:8082/mcp/ npm run deploy:www
 
 `www/` is tracked on purpose: ioBroker installs from GitHub without building the frontend, so run
 `npm run build` before committing UI changes.
+
+iPlugins are npm workspaces under `iplugins/<id>/`: each has its own
+`package.json`, `tsconfig.json` and Vite config, builds to
+`www/iplugins/<id>.html`, and can run HMR with
+`npm run dev:iplugin -- <id>`. Open `ihome.code-workspace` to edit a plugin in
+its own VSCode folder.
 
 ## Changelog
 ### 0.6.12 (2026-11-30)

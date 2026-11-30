@@ -7,7 +7,6 @@ import ts from "typescript";
 const root = process.cwd();
 const pluginsRoot = path.join(root, "iplugins");
 const outputDir = path.join(root, "www", "iplugins");
-const viteBin = path.join(root, "node_modules", "vite", "bin", "vite.js");
 
 function fail(message) {
   console.error(`build-iplugins: ${message}`);
@@ -31,7 +30,6 @@ const manifestModule = await import(
 );
 const { buildIPluginIndex, parseIPluginManifest } = manifestModule;
 
-if (!fs.existsSync(viteBin)) fail(`missing Vite binary: ${viteBin}`);
 if (!fs.existsSync(pluginsRoot)) {
   console.log("build-iplugins: no iplugins directory, nothing to build");
   process.exit(0);
@@ -62,14 +60,15 @@ for (const entry of fs.readdirSync(pluginsRoot, { withFileTypes: true })) {
 fs.mkdirSync(outputDir, { recursive: true });
 
 for (const manifest of manifests) {
-  const config = path.join(pluginsRoot, manifest.id, "vite.config.ts");
-  if (!fs.existsSync(config)) fail(`missing ${manifest.id}/vite.config.ts`);
+  const pluginRoot = path.join(pluginsRoot, manifest.id);
+  if (!fs.existsSync(path.join(pluginRoot, "package.json"))) {
+    fail(`${manifest.id} has no package.json (npm workspace)`);
+  }
   const result = spawnSync(
-    process.execPath,
-    [viteBin, "build", "--config", config],
-    { cwd: root, stdio: "inherit" },
+    `npm run build --workspace iplugins/${manifest.id}`,
+    { cwd: root, stdio: "inherit", shell: true },
   );
-  if (result.status !== 0) fail(`vite build failed for ${manifest.id}`);
+  if (result.status !== 0) fail(`build failed for ${manifest.id}`);
 
   const htmlPath = path.join(outputDir, `${manifest.id}.html`);
   if (!fs.existsSync(htmlPath)) fail(`missing output ${htmlPath}`);

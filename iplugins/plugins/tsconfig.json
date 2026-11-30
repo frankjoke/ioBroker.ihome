@@ -14,16 +14,16 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["svelte", "vite/client", "node"],
     "ignoreDeprecations": "6.0",
-    "baseUrl": "..",
+    "baseUrl": "../..",
     "paths": {
-      "$lib": ["src/lib"],
+      "#lib/*": ["src/lib/*"],
+      "#logic/*": ["adapter/logic/*"],
+      "#adapter/*": ["adapter/*"],
       "$lib/*": ["src/lib/*"],
-      "$logic": ["adapter/logic"],
       "$logic/*": ["adapter/logic/*"],
-      "$adapter": ["adapter"],
       "$adapter/*": ["adapter/*"]
     }
   },
-  "include": ["./**/*.ts", "./**/*.svelte"],
-  "exclude": ["node_modules", "www"]
+  "include": ["src/**/*.ts", "src/**/*.svelte"],
+  "exclude": ["node_modules", "../../www"]
 }
