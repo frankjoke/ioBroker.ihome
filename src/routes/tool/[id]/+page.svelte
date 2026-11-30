@@ -9,7 +9,8 @@
     getIPluginIndex,
     ipluginIndexLoading,
   } from "#lib/stores/iplugin-index.svelte.ts";
-  import { toolQuery } from "#lib/iplugin/tool-links.ts";
+  import { toolQuery, toolStartQuery } from "#lib/iplugin/tool-links.ts";
+  import { patchView, readView } from "#lib/stores/page-view.ts";
   import ToolHost from "#lib/components/iplugins/ToolHost.svelte";
 
   const id = $derived(route.params?.id ?? "");
@@ -33,12 +34,19 @@
 
   onMount(() => {
     base = `${globalThis.location.origin}${appBase()}`;
-    initialQuery = toolQuery(hashQuery(globalThis.location.hash));
+    initialQuery = toolStartQuery(
+      toolQuery(hashQuery(globalThis.location.hash)),
+      readView(`/tool/${id}`)?.tab,
+    );
+    if (initialQuery.tab) {
+      patchView(`/tool/${id}`, { tab: initialQuery.tab });
+    }
     void ensureIPluginIndex(base);
   });
 
-  /** Keep reload/bookmark/Open-in-tab on the tool's internal tab. */
+  /** Keep the SPA URL and its own view memory on the tool's internal tab. */
   function onQuery(query: Record<string, string>): void {
+    if (query.tab) patchView(`/tool/${id}`, { tab: query.tab });
     const parts: string[] = [];
     for (const [key, value] of Object.entries(query)) {
       if (value) {

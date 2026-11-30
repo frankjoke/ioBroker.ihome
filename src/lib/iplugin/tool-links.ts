@@ -32,6 +32,18 @@ export function toolHostPath(
   return `/tool/${encodeURIComponent(id)}${queryString(query)}`;
 }
 
+/** The host's start query: the URL wins, then the host's remembered tab. */
+export function toolStartQuery(
+  query: Record<string, string>,
+  remembered?: unknown,
+): Record<string, string> {
+  const out = { ...query };
+  if (!out.tab && typeof remembered === "string" && remembered.trim()) {
+    out.tab = remembered.trim();
+  }
+  return out;
+}
+
 /** The same tool opened on its own, keeping the allowlisted deep link. */
 export function toolStandaloneUrl(
   base: string,

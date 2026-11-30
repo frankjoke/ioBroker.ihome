@@ -4,6 +4,7 @@ import {
   toolHostPath,
   toolQuery,
   toolStandaloneUrl,
+  toolStartQuery,
 } from "./tool-links";
 
 it("forwards only tool query keys", () => {
@@ -26,6 +27,12 @@ it("builds the host and standalone URLs", () => {
       { tab: "code" },
     ),
   ).toBe("https://h/ihome/iplugins/settings.html?v=42&tab=code");
+});
+
+it("remembers the tool tab when the URL has none", () => {
+  expect(toolStartQuery({}, "security")).toEqual({ tab: "security" });
+  expect(toolStartQuery({ tab: "code" }, "security")).toEqual({ tab: "code" });
+  expect(toolStartQuery({}, undefined)).toEqual({});
 });
 
 it("maps legacy config routes into the tool", () => {
