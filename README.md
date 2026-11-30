@@ -155,6 +155,9 @@ iPlugins are npm workspaces under `iplugins/<id>/`: each has its own
 `npm run dev:iplugin -- <id>`. Open `ihome.code-workspace` to edit a plugin in
 its own VSCode folder.
 
+Vite 8 runs **one dev server per project**: if it says another process holds
+the project, stop that server first (or append `-- --bypass-lock`).
+
 ## Changelog
 ### 0.6.12 (2026-11-30)
 
