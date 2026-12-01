@@ -14,10 +14,16 @@
     stateNames,
     logicId,
     kind = "function",
+    reading = "",
+    multiline = false,
     logics = [],
     onchange,
   }: {
     output: Output;
+    /** The live output reading, shown next to the target. */
+    reading?: string;
+    /** Long/JSON readings get a small textarea instead of a one-line input. */
+    multiline?: boolean;
     stateNames: string[];
     /** The logic id, for the derived logic-state id. */
     logicId: string;
@@ -159,6 +165,11 @@
       : shownLogicType,
   );
 
+  /** The selected state's role, shown read-only beside the type/unit. */
+  function stateRole(ref: string): string {
+    return String(ioBroker.objects.get(realId(ref))?.common?.role ?? "");
+  }
+
   /** The selected state's unit; a foreign state is never written to. */
   function stateUnit(ref: string): string {
     return String(ioBroker.objects.get(realId(ref))?.common?.unit ?? "");
@@ -211,139 +222,182 @@
 </script>
 
 <div class="output">
-  <div class="row">
-    <span class="label-mono">Target</span>
-    <select
-      aria-label="Output target"
-      value={output.scope}
-      onchange={(e) => chooseScope(e.currentTarget)}
-    >
-      <option value="logic">ihome state</option>
-      <option value="state">Existing state</option>
-      <option value="memory">Memory</option>
-    </select>
-    {#if output.scope === "logic"}
-      <span class="state-name mono" title={logicStateId}>{logicStateId}</span>
-    {:else if output.scope === "state"}
-      <span
-        class="state-name mono"
-        title={variableNameFor(stateRef, getVariables())}
-        >{variableNameFor(stateRef, getVariables())}</span
-      >
-      <IconButton
-        icon="close"
-        label="Clear the output state"
-        title="Clear the state (use memory)"
-        onclick={() => setRef("")}
-      />
+  <div class="row fields-row top-row">
+    {#if reading}
+      <label class="field value-field">
+        <span class="label-mono">Current value</span>
+        {#if multiline}
+          <textarea
+            class="value-text mono"
+            readonly
+            spellcheck="false"
+            rows="2"
+            aria-label="Current output value"
+            value={reading}
+          ></textarea>
+        {:else}
+          <input
+            class="value-input mono"
+            readonly
+            aria-label="Current output value"
+            title={reading}
+            value={reading}
+          />
+        {/if}
+      </label>
     {/if}
-    <label class="check write-always">
-      <input
-        type="checkbox"
-        checked={output.forward === "always"}
-        onchange={(e) =>
-          onchange({
-            ...output,
-            forward: e.currentTarget.checked ? "always" : "changed",
-          })}
-      />
-      <span>write always</span>
+    <label class="field target-field">
+      <span class="label-mono">Target</span>
+      <div class="target-line">
+        <select
+          aria-label="Output target"
+          value={output.scope}
+          onchange={(e) => chooseScope(e.currentTarget)}
+        >
+          <option value="logic">ihome state</option>
+          <option value="state">Existing state</option>
+          <option value="memory">Memory</option>
+        </select>
+        {#if output.scope === "logic"}
+          <span class="state-name mono" title={logicStateId}
+            >{logicStateId}</span
+          >
+        {:else if output.scope === "state"}
+          <span
+            class="state-name mono"
+            title={variableNameFor(stateRef, getVariables())}
+            >{variableNameFor(stateRef, getVariables())}</span
+          >
+          <IconButton
+            icon="close"
+            label="Clear the output state"
+            title="Clear the state (use memory)"
+            onclick={() => setRef("")}
+          />
+        {/if}
+      </div>
     </label>
   </div>
 
-  {#if output.scope === "logic"}
+  {#if output.scope !== "memory"}
     <div class="row fields-row">
-      <label class="field">
-        <span class="label-mono">Type</span>
-        <select
-          class="type"
-          aria-label="Output type"
-          value={shownLogicType}
-          onchange={(e) => {
-            const type = e.currentTarget.value as OutputType;
+      <label
+        class="check write-always"
+        title="Write even when the value did not change"
+      >
+        <input
+          type="checkbox"
+          checked={output.forward === "always"}
+          onchange={(e) =>
             onchange({
               ...output,
-              type,
-              role:
-                type === "object" || type === "mixed" ? undefined : output.role,
-              decimals: type === "number" ? output.decimals : undefined,
-            });
-          }}
-        >
-          {#each typeOptions as type (type)}
-            <option value={type}>{type}</option>
-          {/each}
-        </select>
+              forward: e.currentTarget.checked ? "always" : "changed",
+            })}
+        />
+        <span>write always</span>
       </label>
-      {#if shownLogicType === "number"}
-        <label class="field">
-          <span class="label-mono">Unit</span>
-          <input
-            class="unit"
-            aria-label="Output unit"
-            placeholder="unit"
-            value={output.unit ?? ""}
-            onchange={(e) =>
-              onchange({
-                ...output,
-                unit: e.currentTarget.value.trim() || undefined,
-              })}
-          />
-        </label>
-        <label class="field">
-          <span class="label-mono">Decimals</span>
-          <input
-            class="decimals"
-            inputmode="numeric"
-            aria-label="Output decimals"
-            placeholder="0-20"
-            value={output.decimals ?? ""}
-            onchange={(e) => setDecimals(e.currentTarget.value)}
-          />
-        </label>
-      {/if}
-      {#if shownLogicType !== "object" && shownLogicType !== "mixed"}
-        <div class="field role-field">
-          <span class="label-mono">Role</span>
-          <RoleSelect
-            value={output.role ?? ""}
-            options={roles}
-            label="Output role"
-            type={shownLogicType}
-            placeholder="default by type"
-            onchange={(role) =>
-              onchange({ ...output, role: role.trim() || undefined })}
-          />
-        </div>
-      {/if}
-    </div>
-  {:else if output.scope === "state"}
-    <div class="row fields-row">
       <label class="field">
         <span class="label-mono">Type</span>
-        <select
-          class="type"
-          aria-label="Output type"
-          value={shownType}
-          disabled
-          title="The type comes from the selected state"
-        >
-          {#each STATE_TYPES as type (type)}
-            <option value={type}>{type}</option>
-          {/each}
-        </select>
+        {#if output.scope === "state"}
+          <select
+            class="type"
+            aria-label="Output type"
+            value={shownType}
+            disabled
+            title="The type comes from the selected state"
+          >
+            {#each STATE_TYPES as type (type)}
+              <option value={type}>{type}</option>
+            {/each}
+          </select>
+        {:else}
+          <select
+            class="type"
+            aria-label="Output type"
+            value={shownLogicType}
+            onchange={(e) => {
+              const type = e.currentTarget.value as OutputType;
+              onchange({
+                ...output,
+                type,
+                role:
+                  type === "object" || type === "mixed"
+                    ? undefined
+                    : output.role,
+                decimals: type === "number" ? output.decimals : undefined,
+              });
+            }}
+          >
+            {#each typeOptions as type (type)}
+              <option value={type}>{type}</option>
+            {/each}
+          </select>
+        {/if}
       </label>
-      {#if shownType === "number"}
+      {#if (output.scope === "state" ? shownType : shownLogicType) === "number"}
         <label class="field">
           <span class="label-mono">Unit</span>
-          <input
-            class="unit"
-            aria-label="Output unit"
-            value={stateUnit(stateRef)}
-            disabled
-            title="The unit comes from the selected state"
-          />
+          {#if output.scope === "state"}
+            <input
+              class="unit"
+              aria-label="Output unit"
+              value={stateUnit(stateRef)}
+              disabled
+              title="The unit comes from the selected state"
+            />
+          {:else}
+            <input
+              class="unit"
+              aria-label="Output unit"
+              placeholder="unit"
+              value={output.unit ?? ""}
+              onchange={(e) =>
+                onchange({
+                  ...output,
+                  unit: e.currentTarget.value.trim() || undefined,
+                })}
+            />
+          {/if}
         </label>
+        {#if output.scope === "logic"}
+          <label class="field">
+            <span class="label-mono">Decimals</span>
+            <input
+              class="decimals"
+              inputmode="numeric"
+              aria-label="Output decimals"
+              placeholder="0-20"
+              value={output.decimals ?? ""}
+              onchange={(e) => setDecimals(e.currentTarget.value)}
+            />
+          </label>
+        {/if}
+      {/if}
+      {#if (output.scope === "state" ? shownType : shownLogicType) !== "object" && (output.scope === "state" ? shownType : shownLogicType) !== "mixed"}
+        {#if output.scope === "state"}
+          <label class="field role-field">
+            <span class="label-mono">Role</span>
+            <input
+              aria-label="Output role"
+              value={stateRole(stateRef)}
+              disabled
+              title="The role comes from the selected state"
+            />
+          </label>
+        {:else}
+          <div class="field role-field">
+            <span class="label-mono">Role</span>
+            <RoleSelect
+              value={output.role ?? ""}
+              options={roles}
+              label="Output role"
+              type={shownLogicType}
+              placeholder="default by type"
+              onchange={(role) =>
+                onchange({ ...output, role: role.trim() || undefined })}
+            />
+          </div>
+        {/if}
       {/if}
     </div>
   {/if}
@@ -449,8 +503,38 @@
   }
 
   .write-always {
-    margin-left: auto;
+    align-self: end;
     flex: 0 0 auto;
+    padding-bottom: 0.35rem;
+  }
+
+  .top-row .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 8rem;
+  }
+
+  .top-row .value-field {
+    flex: 1 1 12rem;
+  }
+
+  .top-row .target-field {
+    flex: 1 1 14rem;
+  }
+
+  .target-line {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  /* The scope select stays compact; the state/logic name takes the rest. */
+  .top-row .target-line select {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 11rem;
   }
 
   .type {

@@ -770,29 +770,14 @@
                   <em>enabled</em>.
                 </p>
               {/if}
-              {#if reading}
-                <label class="field value-field">
-                  <span class="label-mono">Current value</span>
-                  {#if multiline}
-                    <textarea
-                      class="value-text"
-                      readonly
-                      spellcheck="false"
-                      rows="3"
-                      aria-label={`Current value of ${logic.name}`}
-                      value={reading}
-                    ></textarea>
-                  {:else}
-                    <input
-                      class="value-input mono"
-                      readonly
-                      aria-label={`Current value of ${logic.name}`}
-                      value={reading}
-                    />
-                  {/if}
-                </label>
-              {/if}
-              <LogicEditor bind:draft {issues} logics={doc.logics} {dirty} />
+              <LogicEditor
+                bind:draft
+                {issues}
+                logics={doc.logics}
+                {dirty}
+                reading={reading ?? ""}
+                {multiline}
+              />
             </div>
           {/if}
         </div>
@@ -983,33 +968,8 @@
   }
 
   /* The opened logic keeps the same value selectable and scrollable. */
-  .value-field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    margin-bottom: 0.6rem;
-    min-width: 0;
-  }
 
-  .value-text {
-    width: 100%;
-    box-sizing: border-box;
-    max-height: 10rem;
-    overflow: auto;
-    resize: vertical;
-    font-family: var(--font-code);
-    font-size: var(--body-sm);
-    line-height: 1.4;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
 
-  .value-input {
-    width: 100%;
-    box-sizing: border-box;
-    font-family: var(--font-code);
-    font-size: var(--body-sm);
-  }
 
   /* "Logic" is short, so the buttons share its line and wrap one by one at their
      own width — the title never drops to a line of its own and no button stretches. */

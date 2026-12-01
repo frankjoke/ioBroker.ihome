@@ -24,6 +24,8 @@
     issues = [],
     logics = [],
     dirty = false,
+    reading = "",
+    multiline = false,
   }: {
     draft: LogicDef;
     issues: Issue[];
@@ -31,6 +33,9 @@
     logics?: LogicDef[];
     /** The draft differs from the saved logic: testing would run the old one. */
     dirty?: boolean;
+    /** The live output value, shown beside the output target. */
+    reading?: string;
+    multiline?: boolean;
   } = $props();
 
   const output = $derived<Output>(
@@ -177,6 +182,8 @@
     <span class="label-mono">Output</span>
     <OutputEditor
       {output}
+      {reading}
+      {multiline}
       {stateNames}
       logicId={draft.id}
       kind={draft.kind}
