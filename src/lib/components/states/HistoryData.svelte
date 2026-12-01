@@ -62,6 +62,7 @@
     { value: "1", label: "1 hour" },
     { value: "6", label: "6 hours" },
     { value: "24", label: "24 hours" },
+    { value: "48", label: "2 days" },
     { value: "168", label: "7 days" },
     { value: "720", label: "30 days" },
     { value: "2160", label: "90 days" },
