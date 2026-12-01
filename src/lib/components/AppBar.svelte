@@ -559,16 +559,30 @@
             <div class="menu-sep"></div>
             <p class="menu-heading label-mono">Tools</p>
             {#each toolList as tool (tool.id)}
-              <a
-                class="menu-item sub"
-                href={toolHref(tool)}
-                onclick={(event) => openTool(event, tool)}
-              >
-                <span class="material-symbols-outlined" aria-hidden="true"
-                  >{tool.icon ?? "widgets"}</span
+              <div class="menu-item-row">
+                <a
+                  class="menu-item sub"
+                  href={toolHref(tool)}
+                  onclick={(event) => openTool(event, tool)}
                 >
-                <span>{tool.title}</span>
-              </a>
+                  <span class="material-symbols-outlined" aria-hidden="true"
+                    >{tool.icon ?? "widgets"}</span
+                  >
+                  <span>{tool.title}</span>
+                </a>
+                <button
+                  type="button"
+                  class="menu-open-tab"
+                  title={`Open ${tool.title} in a new tab`}
+                  aria-label={`Open ${tool.title} in a new tab`}
+                  onclick={() => {
+                    cogMenuOpen = false;
+                    globalThis.open(toolHref(tool), "_blank", "noopener");
+                  }}
+                >
+                  <span class="material-symbols-outlined">open_in_new</span>
+                </button>
+              </div>
             {/each}
           {/if}
 
@@ -968,6 +982,46 @@
   .menu-item.sub {
     padding-left: 2.1rem;
     font-weight: 400;
+  }
+
+  .menu-item-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .menu-item-row .menu-item {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* A touch screen has no Ctrl-click, so the tool row gets its own button. */
+  .menu-open-tab {
+    display: none;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    padding: 0.55rem 0.45rem;
+    border: 0;
+    border-radius: var(--border-radius-sm, 4px);
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  @media (hover: none) {
+    .menu-open-tab {
+      display: inline-flex;
+    }
+  }
+
+  .menu-open-tab:hover {
+    background-color: var(--surface-container);
+    color: var(--text-color);
+  }
+
+  .menu-open-tab .material-symbols-outlined {
+    font-size: 18px;
   }
 
   .menu-heading {
