@@ -158,7 +158,7 @@ it("seeds one Home page with a getting-started tile", () => {
   expect(html).toBe(SEED_HOME_HTML);
   expect(html).toContain("#/templates");
   expect(html).toContain("#/devices");
-  expect(html).toContain("#/logic");
+  expect(html).toContain("#/tool/workbench?tab=logic");
   expect(parsePageRegistry(reg)).not.toBeNull();
 });
 

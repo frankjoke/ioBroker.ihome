@@ -107,8 +107,11 @@
     globalThis.location.href = `${context.appBase}#${path}`;
   }
 
+  let stateTarget = $state(queryParam("state"));
+  const logicTarget = queryParam("logic");
+
   function openState(id: string): void {
-    void id;
+    stateTarget = id;
     tabValue = "states";
   }
 </script>
@@ -120,7 +123,7 @@
 {#snippet workbenchBody()}
   <div class="workbench">
     {#if tab === "states"}
-      <StatesPanel />
+      <StatesPanel target={stateTarget} />
     {:else if tab === "variables"}
       <SettingsHead icon="label" title="Variables" help={VARIABLES_GUIDE}>
         {#snippet actions()}
@@ -180,9 +183,9 @@
         onopenstate={openState}
       />
     {:else if tab === "logic"}
-      <LogicPanel kind="machine" />
+      <LogicPanel kind="machine" target={logicTarget} />
     {:else if tab === "actions"}
-      <LogicPanel kind="function" />
+      <LogicPanel kind="function" target={logicTarget} />
     {/if}
   </div>
 {/snippet}

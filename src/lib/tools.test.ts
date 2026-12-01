@@ -33,8 +33,9 @@ it("reloads only in the display's view mode", () => {
 it("leaves editor pages alone", () => {
   expect(onEditorPage("/config/templates")).toBe(true);
   expect(onEditorPage("/ihome/config/templates")).toBe(true);
-  expect(onEditorPage("/logic")).toBe(true);
-  expect(onEditorPage("/ihome/logic")).toBe(true);
+  expect(onEditorPage("/logic")).toBe(false);
+  expect(onEditorPage("/tool/workbench")).toBe(true);
+  expect(onEditorPage("/ihome/tool/workbench")).toBe(true);
   expect(onEditorPage("/p/rooms")).toBe(false);
   expect(onEditorPage("/ihome/p/rooms")).toBe(false);
 });

@@ -1022,7 +1022,7 @@
   /** Open the States page with this state selected in its editor. */
   function openStateEditor(id: string): void {
     requestStateConfig(id);
-    void goto("#/states");
+    void goto("#/tool/workbench?tab=states");
   }
 
   /** The text a frame's URL really comes from: its state while that holds a

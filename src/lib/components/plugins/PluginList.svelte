@@ -329,6 +329,7 @@
             bind:dirty={editorDirty}
             bind:valid={editorValid}
             {onEditCollection}
+            {onNavigate}
             onSaved={() => {
               selectedId = "";
               resetDraft();

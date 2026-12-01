@@ -23,8 +23,6 @@ export const pages = [
     icon: "dashboard_customize",
     title: "Templates",
   },
-  { id: "/states", label: "States", icon: "database", title: "States" },
-  { id: "/logic", label: "Logic", icon: "account_tree", title: "Logic" },
   {
     id: "/plugins",
     label: "Plugins",

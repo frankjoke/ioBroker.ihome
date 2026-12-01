@@ -100,7 +100,7 @@ export function reloadOnReturn(lastVisible, now = Date.now()) {
 /** Pages whose editors live in memory until Save. */
 const EDITOR_ROUTES = [
   "/config",
-  "/logic",
+  "/tool",
   "/templates",
   "/plugins",
   "/setup",

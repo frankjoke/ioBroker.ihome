@@ -36,12 +36,14 @@
     valid = $bindable(true),
     onSaved,
     onEditCollection,
+    onNavigate,
   }: {
     plugin: PluginView;
     dirty?: boolean;
     valid?: boolean;
     onSaved: () => void;
     onEditCollection?: (id: string) => void;
+    onNavigate?: (path: string) => void;
   } = $props();
 
   // Drafts: the page keys this editor by plugin id, so one initial read is
@@ -585,7 +587,12 @@
       >
         Save as new version
       </button>
-      <a class="btn btn-sm" href="#/logic">Open Logic</a>
+      <button
+        type="button"
+        class="btn btn-sm"
+        onclick={() => onNavigate?.("/tool/workbench?tab=logic")}
+        >Open Logic</button
+      >
     </div>
   {:else if activeTab === "code" && !plugin.builtin}
     <label class="field">

@@ -318,7 +318,10 @@ export const SEED_HOME_HTML = `<!doctype html>
   <ul>
     <li><a href="#/templates" target="_top">Templates</a> — apply a ready-made tile.</li>
     <li><a href="#/devices" target="_top">Devices</a> — add a state or device.</li>
-    <li><a href="#/logic" target="_top">Logic</a> — automate it.</li>
+    <li>
+      <a href="#/tool/workbench?tab=logic" target="_top">Logic</a> — automate
+      it.
+    </li>
     <li>Use the pencil in the top bar to edit this page and add tiles.</li>
   </ul>
 </body>

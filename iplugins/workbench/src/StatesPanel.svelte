@@ -33,6 +33,8 @@
   import { ownerOf } from "#lib/utils/icon-url.ts";
   import { toast } from "#lib/stores/toasts.svelte.ts";
 
+  let { target = "" }: { target?: string } = $props();
+
   const objects = $derived(ioBroker.objects as unknown as Map<string, any>);
   const variables = $derived(getVariables());
   const saved = readView("/states");
@@ -154,6 +156,22 @@
     select(id);
   }
 
+  // "Open this state" from outside (a tile, the Variables list): select it even
+  // if the Workbench is already mounted on this tab.
+  let handledTarget = "";
+  $effect(() => {
+    if (!target || target === handledTarget) return;
+    // Wait for the list (the object cache fills asynchronously).
+    if (entries.length === 0 || !objects.has(target)) return;
+    handledTarget = target;
+    if (!shown.some((entry) => entry.id === target)) {
+      query = "";
+      filters = {};
+      instance = "";
+    }
+    openState(target);
+  });
+
   function deletedState(id: string): void {
     const next = shown.find((entry) => entry.id !== id);
     selectedId = next?.id ?? "";
@@ -222,6 +240,8 @@
   $effect(() => {
     if (restored || entries.length === 0) return;
     restored = true;
+    // An explicit "open this state" target beats the remembered selection.
+    if (target) return;
     const id = restoreSelection(entries, restoreId);
     if (id) select(id);
   });

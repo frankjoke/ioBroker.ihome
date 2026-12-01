@@ -1,7 +1,14 @@
 import { ipluginUrl, type IPluginManifest } from "./manifest";
 
 /** The only query params a tool may carry through the shell. */
-export const TOOL_QUERY_KEYS = ["tab", "plugin", "kind", "id"] as const;
+export const TOOL_QUERY_KEYS = [
+  "tab",
+  "plugin",
+  "kind",
+  "id",
+  "state",
+  "logic",
+] as const;
 
 /** The allowlisted, non-empty params from a `?…`/`tab=…` search string. */
 export function toolQuery(search: string): Record<string, string> {
@@ -88,6 +95,30 @@ export function legacyToolTarget(hash: string): string | null {
       return "/tool/settings?tab=connection";
     case "/ui":
       return "/tool/settings?tab=interface";
+    // States, variables and logic live in the Workbench tool now.
+    case "/states":
+    case "/variables": {
+      const tab =
+        route === "/variables" || query.tab === "variables"
+          ? "variables"
+          : query.tab === "constants"
+            ? "constants"
+            : "states";
+      return `/tool/workbench${queryString({
+        tab,
+        state: query.state ?? query.id ?? "",
+      })}`;
+    }
+    case "/logic": {
+      const tab =
+        query.tab === "actions" || query.kind === "actions"
+          ? "actions"
+          : "logic";
+      return `/tool/workbench${queryString({
+        tab,
+        logic: query.logic ?? query.id ?? "",
+      })}`;
+    }
     default:
       return null;
   }

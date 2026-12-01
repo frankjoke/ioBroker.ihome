@@ -44,7 +44,8 @@
   import { patchView, readView } from "#lib/stores/page-view.ts";
   import { LOGIC_GUIDE } from "#lib/config/page-guides.ts";
 
-  let { kind }: { kind: "machine" | "function" } = $props();
+  let { kind, target = "" }: { kind: "machine" | "function"; target?: string } =
+    $props();
 
   const doc = $derived(getLogicDocument());
   let selectedId = $state<string | null>(null);
@@ -107,6 +108,20 @@
   $effect(() => {
     patchView("/logic", { tab: view });
   });
+  // A deep link (`?logic=`) opens that document, like a template apply does.
+  let handledTarget = "";
+  $effect(() => {
+    if (!target || target === handledTarget) return;
+    // The document loads asynchronously; retry until the logic is there.
+    if (!doc.logics.length) return;
+    const logic = doc.logics.find(
+      (item) => item.id === target || item.name === target,
+    );
+    if (!logic) return;
+    handledTarget = target;
+    openLogic(logic);
+  });
+
   $effect(() => {
     if (!requestedId) return;
     const logic = doc.logics.find((item) => item.id === requestedId);

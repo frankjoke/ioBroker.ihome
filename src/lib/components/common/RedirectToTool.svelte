@@ -5,9 +5,12 @@
 
   let {
     source = "",
+    title = "Settings",
   }: {
     /** Explicit route for real-path redirects; defaults to the current hash. */
     source?: string;
+    /** What the redirect says it is opening. */
+    title?: string;
   } = $props();
 
   onMount(() => {
@@ -19,7 +22,7 @@
 </script>
 
 <svelte:head>
-  <title>Settings - iHome</title>
+  <title>{title} - iHome</title>
 </svelte:head>
 
-<p class="hint text-muted">Opening Settings…</p>
+<p class="hint text-muted">Opening {title}…</p>
