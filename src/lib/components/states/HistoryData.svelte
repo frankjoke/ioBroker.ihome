@@ -1436,23 +1436,16 @@
     width: 7rem;
   }
 
-  /* The owning line is the frame; this is just its content. */
-  .history.embedded .items {
-    gap: 0;
-  }
-
+  /* The owning item is the only frame: drop every wrapper so the content is a
+     direct child of that item's .item-editor, like the other editors. */
+  .history.embedded,
+  .history.embedded .items,
   .history.embedded .item,
-  .history.embedded .item.open {
-    border: 0;
-    background: transparent;
-    border-radius: 0;
+  .history.embedded .item-editor {
+    display: contents;
   }
 
   .history.embedded .item > .item-line {
     display: none;
-  }
-
-  .history.embedded .item-editor {
-    padding: 0.5rem;
   }
 </style>

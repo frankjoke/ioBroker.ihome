@@ -609,18 +609,20 @@
           </span>
         </div>
         {#if openHistoryKey === key}
-          {#key id}
-            <HistoryData
-              bind:this={historyEditor}
-              embedded
-              stateId={id}
-              customKeys={historyKeys}
-              {object}
-              defaultAdapter={defaultHistory}
-              adapters={historyCandidates}
-              openAdapter={key}
-            />
-          {/key}
+          <div class="item-editor">
+            {#key id}
+              <HistoryData
+                bind:this={historyEditor}
+                embedded
+                stateId={id}
+                customKeys={historyKeys}
+                {object}
+                defaultAdapter={defaultHistory}
+                adapters={historyCandidates}
+                openAdapter={key}
+              />
+            {/key}
+          </div>
         {/if}
       </div>
     {/each}
