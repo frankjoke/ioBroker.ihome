@@ -1,13 +1,16 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import OptionTabs from "#lib/components/common/OptionTabs.svelte";
   import IconButton from "#lib/components/common/IconButton.svelte";
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import SourceOverrideModal from "#lib/components/overrides/SourceOverrideModal.svelte";
   import HistoryData from "./HistoryData.svelte";
   import StateGeneral from "./StateGeneral.svelte";
+  import StateSparkline from "./StateSparkline.svelte";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
-  import { localizeName } from "#lib/config/format.ts";
+  import { localizeName, splitReading } from "#lib/config/format.ts";
+  import { normalizeStates } from "#lib/config/state-meta.ts";
+  import { stateIdFor } from "#lib/config/variables.ts";
+  import { applyRead } from "#lib/utils/transform.ts";
   import {
     defaultHistoryAdapter,
     historyCandidates as historyCandidatesFor,
@@ -19,11 +22,15 @@
     getOverrideRegistry,
   } from "#lib/stores/overrides.svelte.ts";
   import {
+    evaluateOverride,
+    overrideGroup,
     overridesForState,
     removeOverride as removeOverrideEntry,
     upsertOverride,
   } from "#lib/config/source-overrides.ts";
+  import { getHistoryDerived } from "#lib/stores/history-derived.svelte.ts";
   import { toast } from "#lib/stores/toasts.svelte.ts";
+  import type { HistorySpec } from "#lib/types/device.ts";
   import type { SourceOverride } from "#lib/types/overrides.ts";
   import type { GlobalVariable } from "#lib/config/variables.ts";
 
@@ -39,13 +46,9 @@
     ondelete?: (id: string) => void;
   } = $props();
 
-  type Tab = "state" | "override" | "history";
-
-  let tab = $state<Tab>("state");
+  let openState = $state(true);
   let openOverrideId = $state<string | null>(null);
-  let openHistoryAdapter = $state("");
-  let overrideAutoTried = false;
-  let historyAutoTried = false;
+  let openHistoryKey = $state<string | null>(null);
   let deleting = $state(false);
   let deleteBusy = $state(false);
 
@@ -54,30 +57,9 @@
   );
   const common = $derived((object?.common ?? {}) as Record<string, any>);
   const objects = $derived(ioBroker.objects as unknown as Map<string, any>);
+  const states = $derived(ioBroker.states as unknown as Map<string, any>);
   const historyKeys = $derived(historyKeysOf(common.custom));
   const defaultHistory = $derived(defaultHistoryAdapter(objects));
-  const hasOverrides = $derived(overrides.length > 0);
-  const hasHistory = $derived(historyKeys.length > 0);
-  const tabs = $derived([
-    {
-      id: "state" as const,
-      label: "State",
-      hint: "The broker object and live value.",
-      disabled: false,
-    },
-    {
-      id: "override" as const,
-      label: "Override",
-      hint: "UI-only repairs and derived values for this state.",
-      disabled: !hasOverrides && !openOverrideId,
-    },
-    {
-      id: "history" as const,
-      label: "History",
-      hint: "Stored data through the history adapter.",
-      disabled: !hasHistory,
-    },
-  ]);
   const historyCandidates = $derived(historyCandidatesFor(objects));
   const hasUnusedHistory = $derived(
     historyCandidates.some((key) => !historyKeys.includes(key)),
@@ -87,46 +69,98 @@
     (ioBroker.states as unknown as Map<string, any>)?.get?.(id),
   );
 
+  /** The reading on the State line, formatted like the tiles. */
+  const stateReading = $derived(
+    splitReading(
+      live?.val,
+      common.unit,
+      undefined,
+      normalizeStates(common.states),
+      common.role,
+    ),
+  );
+
+  /** A configured history entry has no window of its own; preview the last two
+   *  days, the window that shows yesterday's trend. */
+  const LINE_HISTORY: HistorySpec = {
+    duration: 48,
+    durationUnit: "hours",
+    count: 200,
+  };
+
+  function historyMode(key: string): "raw" | "derived" | "off" {
+    if (
+      getHistoryDerived().entries.some(
+        (entry) => entry.id === id && entry.adapter === key,
+      )
+    ) {
+      return "derived";
+    }
+    const config = (common.custom as Record<string, any>)?.[key];
+    return config?.enabled === false ? "off" : "raw";
+  }
+
+  /** An override's live value as iHome reads it (derived: computed now). */
+  function overrideReading(override: SourceOverride): string {
+    const anchor = stateIdFor(override.stateId, variables);
+    const meta = objects.get(anchor)?.common ?? {};
+    let value: unknown;
+    let stateLabels: Record<string, string> | undefined;
+    if (override.kind === "derived") {
+      try {
+        value = evaluateOverride(override, {
+          group: overrideGroup(
+            override.stateId,
+            objects,
+            getOverrideRegistry(),
+            variables,
+          ),
+          states,
+          registry: getOverrideRegistry(),
+          objects,
+        }).value;
+      } catch {
+        value = undefined;
+      }
+    } else {
+      value = applyRead(states.get(anchor)?.val, override.transform);
+      stateLabels = normalizeStates(override.states);
+    }
+    const reading = splitReading(
+      value,
+      override.unit ?? meta.unit,
+      override.kind === "derived" ? override.precision : override.decimals,
+      stateLabels,
+      override.role ?? meta.role,
+    );
+    return reading.unit ? `${reading.value} ${reading.unit}` : reading.value;
+  }
+
   let lastId = untrack(() => id);
   $effect(() => {
     if (id === lastId) return;
     lastId = id;
     openOverrideId = null;
-    openHistoryAdapter = "";
-    tab = "state";
-  });
-  $effect(() => {
-    if (tab !== "override") {
-      overrideAutoTried = false;
-      return;
-    }
-    if (overrideAutoTried) return;
-    if (!overrides.length) return;
-    overrideAutoTried = true;
-    if (!openOverrideId) openOverrideId = overrides[0].id;
-  });
-  $effect(() => {
-    if (tab !== "history") {
-      historyAutoTried = false;
-      return;
-    }
-    if (historyAutoTried) return;
-    if (!historyKeys.length) return;
-    historyAutoTried = true;
-    if (!openHistoryAdapter) openHistoryAdapter = historyKeys[0];
-  });
-  $effect(() => {
-    if (tab === "override" && !hasOverrides && !openOverrideId) tab = "state";
-    if (tab === "history" && !hasHistory) tab = "state";
+    openHistoryKey = null;
+    openState = true;
   });
 
   export function addOverride(): void {
     openOverrideId = "new";
-    tab = "override";
   }
 
   export function requestDelete(): void {
     deleting = true;
+  }
+
+  function onLineClick(event: MouseEvent, open: () => void): void {
+    const target = event.target as HTMLElement;
+    if (
+      target.closest(".item-actions, button, input, select, textarea, a, label")
+    ) {
+      return;
+    }
+    open();
   }
 
   function onOverrideLineClick(event: MouseEvent, overrideId: string): void {
@@ -143,7 +177,7 @@
     const result = await addStateHistory(id, object, objects);
     if (result.ok) {
       toast.success(result.message);
-      tab = "history";
+      openHistoryKey = defaultHistory || historyKeys[0] || null;
     } else {
       toast.error(result.message);
     }
@@ -213,22 +247,10 @@
       <h2>{localizeName(common.name) || id}</h2>
       <p class="mono text-muted">{id}</p>
     </div>
-  </div>
-
-  <OptionTabs
-    bind:value={tab}
-    label="State sections"
-    {tabs}
-    collapsible={false}
-  >
-    {#snippet actions()}
-      {#if !hasOverrides}
-        <button
-          type="button"
-          class="btn btn-primary btn-sm"
-          onclick={addOverride}>+ Override</button
-        >
-      {/if}
+    <div class="title-actions">
+      <button type="button" class="btn btn-primary btn-sm" onclick={addOverride}
+        >+ Override</button
+      >
       {#if historyInstalled && hasUnusedHistory}
         <button
           type="button"
@@ -242,111 +264,156 @@
         label={`Delete state ${id}`}
         onclick={() => (deleting = true)}
       />
-    {/snippet}
-    {#snippet children(active)}
-      {#if active === "state"}
-        {#key id}
-          <StateGeneral
-            {id}
-            {object}
-            {live}
-            onchanged={() => toast.success("State settings saved.")}
-          />
-        {/key}
-      {:else if active === "override"}
-        <div class="section-head">
-          <p class="hint text-muted">
-            Repairs change how this state is displayed; derived values are
-            computed from its group. Overrides are used by the iHome UI only —
-            the logic engine never sees them; use the real state or a variable
-            in logic. One state may have several overrides.
-          </p>
+    </div>
+  </div>
+
+  <div class="items">
+    <!-- The broker object and its live value; the line opens the editor. -->
+    <div class="item" class:open={openState}>
+      <!-- The free line area is a mouse convenience; the name button is the keyboard control. -->
+      <!-- svelte-ignore a11y_click_events_have_key_events -->
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div
+        class="item-line"
+        onclick={(event) => onLineClick(event, () => (openState = !openState))}
+      >
+        <button
+          type="button"
+          class="name"
+          aria-expanded={openState}
+          onclick={() => (openState = !openState)}>State</button
+        >
+        <span class="hint text-muted">{common.role ?? common.type ?? ""}</span>
+        <span class="reading mono"
+          >{stateReading.value}{stateReading.unit
+            ? ` ${stateReading.unit}`
+            : ""}</span
+        >
+      </div>
+      {#if openState}
+        <div class="item-editor">
+          {#key id}
+            <StateGeneral
+              {id}
+              {object}
+              {live}
+              onchanged={() => toast.success("State settings saved.")}
+            />
+          {/key}
+        </div>
+      {/if}
+    </div>
+
+    <!-- Overrides: one line each with the live value and, if it has history,
+         its sparkline; the line opens the editor. -->
+    {#each overrides as override (override.id)}
+      <div class="item" class:open={openOverrideId === override.id}>
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div
+          class="item-line"
+          onclick={(event) => onOverrideLineClick(event, override.id)}
+        >
           <button
             type="button"
-            class="btn btn-sm btn-primary"
-            onclick={addOverride}>+ Add override</button
+            class="name"
+            aria-expanded={openOverrideId === override.id}
+            onclick={() =>
+              (openOverrideId =
+                openOverrideId === override.id ? null : override.id)}
           >
-        </div>
-        {#if overrides.length === 0 && openOverrideId !== "new"}
-          <p class="hint text-muted">No override on this state.</p>
-        {/if}
-        <div class="items">
-          {#each overrides as override (override.id)}
-            <div class="item" class:open={openOverrideId === override.id}>
-              <!-- The free line area is a mouse convenience; the name button is the keyboard control. -->
-              <!-- svelte-ignore a11y_click_events_have_key_events -->
-              <!-- svelte-ignore a11y_no_static_element_interactions -->
-              <div
-                class="item-line"
-                onclick={(event) => onOverrideLineClick(event, override.id)}
-              >
-                <button
-                  type="button"
-                  class="name"
-                  aria-expanded={openOverrideId === override.id}
-                  onclick={() =>
-                    (openOverrideId =
-                      openOverrideId === override.id ? null : override.id)}
-                >
-                  {override.name}
-                </button>
-                <span class="badge">{override.kind}</span>
-                <span class="mono hint text-muted">
-                  {override.role ?? override.type ?? ""}
-                </span>
-                {#if override.history}
-                  <span class="badge badge-secondary">history</span>
-                {/if}
-              </div>
-              {#if openOverrideId === override.id}
-                <div class="item-editor">
-                  <SourceOverrideModal
-                    inline
-                    stateId={id}
-                    {object}
-                    {override}
-                    existingNames={overrides.map((entry) => entry.name)}
-                    onSave={saveOverride}
-                    onDelete={deleteOverride}
-                    onClose={() => (openOverrideId = null)}
-                  />
-                </div>
-              {/if}
-            </div>
-          {/each}
-          {#if openOverrideId === "new"}
-            <div class="item open">
-              <div class="item-line">
-                <span class="name">New override</span>
-              </div>
-              <div class="item-editor">
-                <SourceOverrideModal
-                  inline
-                  stateId={id}
-                  {object}
-                  existingNames={overrides.map((entry) => entry.name)}
-                  onSave={saveOverride}
-                  onDelete={deleteOverride}
-                  onClose={() => (openOverrideId = null)}
-                />
-              </div>
-            </div>
+            {override.name}
+          </button>
+          <span class="badge">{override.kind}</span>
+          <span class="reading mono">{overrideReading(override)}</span>
+          {#if override.history}
+            <StateSparkline
+              stateId={stateIdFor(override.stateId, variables)}
+              spec={override.history}
+            />
           {/if}
         </div>
-      {:else}
-        {#key id}
-          <HistoryData
+        {#if openOverrideId === override.id}
+          <div class="item-editor">
+            <SourceOverrideModal
+              inline
+              stateId={id}
+              {object}
+              {override}
+              existingNames={overrides.map((entry) => entry.name)}
+              onSave={saveOverride}
+              onDelete={deleteOverride}
+              onClose={() => (openOverrideId = null)}
+            />
+          </div>
+        {/if}
+      </div>
+    {/each}
+
+    {#if openOverrideId === "new"}
+      <div class="item open">
+        <div class="item-line">
+          <span class="name">New override</span>
+        </div>
+        <div class="item-editor">
+          <SourceOverrideModal
+            inline
             stateId={id}
-            customKeys={historyKeys}
             {object}
-            defaultAdapter={defaultHistory}
-            adapters={historyCandidates}
-            bind:openAdapter={openHistoryAdapter}
+            existingNames={overrides.map((entry) => entry.name)}
+            onSave={saveOverride}
+            onDelete={deleteOverride}
+            onClose={() => (openOverrideId = null)}
           />
-        {/key}
-      {/if}
-    {/snippet}
-  </OptionTabs>
+        </div>
+      </div>
+    {/if}
+
+    <!-- History: one line per configured adapter, its data as a sparkline;
+         the line opens the full history panel. -->
+    {#each historyKeys as key (key)}
+      <div class="item" class:open={openHistoryKey === key}>
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div
+          class="item-line"
+          onclick={(event) =>
+            onLineClick(
+              event,
+              () => (openHistoryKey = openHistoryKey === key ? null : key),
+            )}
+        >
+          <button
+            type="button"
+            class="name"
+            aria-expanded={openHistoryKey === key}
+            onclick={() =>
+              (openHistoryKey = openHistoryKey === key ? null : key)}
+          >
+            {key}
+          </button>
+          <span class="badge">{historyMode(key)}</span>
+          <span class="reading">
+            <StateSparkline stateId={id} spec={LINE_HISTORY} />
+          </span>
+        </div>
+        {#if openHistoryKey === key}
+          <div class="item-editor">
+            {#key id}
+              <HistoryData
+                stateId={id}
+                customKeys={historyKeys}
+                {object}
+                defaultAdapter={defaultHistory}
+                adapters={historyCandidates}
+                openAdapter={key}
+              />
+            {/key}
+          </div>
+        {/if}
+      </div>
+    {/each}
+  </div>
 
   {#if deleting}
     <ConfirmModal
@@ -394,16 +461,17 @@
     margin: 0.1rem 0 0;
   }
 
-  .section-head {
+  .title-actions {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
   }
 
-  .section-head .hint {
-    margin: 0;
+  /* The live reading sits at the right end of a section line. */
+  .reading {
+    margin-left: auto;
+    font-size: var(--body-sm);
   }
 
   .items {
