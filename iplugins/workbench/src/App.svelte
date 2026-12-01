@@ -118,7 +118,7 @@
 </svelte:head>
 
 {#snippet workbenchBody()}
-  <div class="workbench">
+  <div class="workbench" class:states={tab === "states"}>
     {#if tab === "states"}
       <StatesPanel />
     {:else if tab === "variables"}
@@ -283,6 +283,32 @@
     max-width: 1200px;
     margin: 0 auto;
     padding: 0.75rem;
+    box-sizing: border-box;
+  }
+
+  /* States: only the state list/detail scroll; the tool page stays put. */
+  @media (min-width: 821px) {
+    .workbench.states {
+      height: 100dvh;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .workbench.states :global(.states-page) {
+      height: 100%;
+      min-height: 0;
+    }
+
+    .workbench.states :global(.tab-panel.states) {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .workbench.states :global(.states-grid) {
+      height: 100%;
+      min-height: 0;
+    }
   }
 
   .workbench :global(.states-page),
