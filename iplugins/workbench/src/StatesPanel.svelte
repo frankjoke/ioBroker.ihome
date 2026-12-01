@@ -14,7 +14,6 @@
   import StateList from "#lib/components/states/StateList.svelte";
   import StateDetail from "#lib/components/states/StateDetail.svelte";
   import StateCreateModal from "#lib/components/states/StateCreateModal.svelte";
-  import VariablesPanel from "#lib/components/variables/VariablesPanel.svelte";
   import {
     isIhomeConfigState,
     isSystemInstance,
@@ -27,7 +26,6 @@
     type StateFilters,
   } from "#lib/config/state-settings.ts";
   import { enumShortId, functionList, roomList } from "#lib/config/rooms.ts";
-  import type { StatesTab } from "#lib/config/states-tabs.ts";
   import { STATES_GUIDE } from "#lib/config/page-guides.ts";
   import { copyText } from "#lib/utils/clipboard.ts";
   import { ownerOf } from "#lib/utils/icon-url.ts";
@@ -38,7 +36,6 @@
   const objects = $derived(ioBroker.objects as unknown as Map<string, any>);
   const variables = $derived(getVariables());
   const saved = readView("/states");
-  let tab = $state<StatesTab>("states");
   const restoreId = takeRequestedStateConfig() || saved?.openId || "";
   let restored = false;
   let query = $state(saved?.query ?? "");
@@ -54,11 +51,6 @@
   let instance = $state(saved?.instance ?? "");
   let selectedId = $state("");
   let creating = $state(false);
-  let sortDir = $state<"asc" | "desc">("asc");
-  let variablesOpen = $state(false);
-  let variablesPanel = $state<{
-    startAdd: (kind: "state" | "constant") => void;
-  } | null>(null);
   let detailRef = $state<{
     addHistory: () => void | Promise<void>;
     addOverride: () => void;
@@ -142,17 +134,12 @@
     return options;
   }
 
-  function changeTab(_next?: StatesTab | null): void {
-    // The Workbench tab strip owns navigation between the former sub-tabs.
-  }
-
   function select(id: string): void {
     selectedId = id;
     patchView("/states", { openId: id });
   }
 
   function openState(id: string): void {
-    changeTab("states");
     select(id);
   }
 
@@ -194,7 +181,6 @@
     entry: StateEntry,
     action: "history" | "override" | "delete",
   ): void {
-    changeTab("states");
     select(entry.id);
     pendingAction = { id: entry.id, action };
   }
@@ -357,7 +343,7 @@
     {/snippet}
   </SettingsHead>
 
-  <div class="tab-panel states" hidden={tab !== "states"}>
+  <div class="tab-panel states">
     <div class="states-grid">
       <StateList
         entries={shown}
@@ -390,16 +376,6 @@
         {/if}
       </section>
     </div>
-  </div>
-
-  <div class="tab-panel" hidden={tab !== "variables" && tab !== "constants"}>
-    <VariablesPanel
-      bind:this={variablesPanel}
-      bind:hasOpenEditor={variablesOpen}
-      kind={tab === "constants" ? "constant" : "state"}
-      {sortDir}
-      onopenstate={openState}
-    />
   </div>
 </div>
 
@@ -469,10 +445,6 @@
 
   .tab-panel {
     min-height: 0;
-  }
-
-  .tab-panel[hidden] {
-    display: none !important;
   }
 
   .tab-panel.states {
