@@ -84,6 +84,11 @@
   /** The Options strip: what the machine does on start, and the shared rows. */
   const optionTabs = $derived([
     {
+      id: "states",
+      label: `States (${stateNames.length})`,
+      hint: "The machine's states: their events, timeout and enter/exit blocks.",
+    },
+    {
       id: "init",
       label: "$init",
       hint: "What the machine does on start: its init state, or the current output value.",
@@ -95,7 +100,7 @@
     },
   ]);
 
-  let openOption = $state<"init" | "all" | null>(null);
+  let openOption = $state<"states" | "init" | "all" | null>("states");
   /** Nothing disappears from the document without a confirmation. */
   let pendingDelete = $state<
     | { kind: "state"; name: string }
@@ -619,98 +624,25 @@
 {/snippet}
 
 <div class="machine">
-  <div class="options">
-    <div class="states-head">
-      <span class="label-mono">Options</span>
-    </div>
+  <div class="options section-panel">
     <OptionTabs
       bind:value={openOption}
       label="Machine options"
       tabs={optionTabs}
     >
-      {#snippet children(id)}
-        {#if id === "init"}
-          <div class="option-body">
-            <p class="hint text-muted">
-              Starts in the state whose value matches the current output (a
-              boolean's <code>On*</code> or an explicit map); otherwise in the
-              first state. Adopting runs no enter actions and writes no output,
-              but arms the state's <code>after</code> timeout. Use an init state
-              or a <code>$init</code> row to act.
-            </p>
-            {#if init.state !== undefined}
-              <div class="row">
-                <span class="label-mono">init state</span>
-                {#if typeof init.state === "string"}
-                  <input
-                    aria-label="Init state name"
-                    value={init.state}
-                    onchange={(e) =>
-                      patchInit({ state: e.currentTarget.value })}
-                  />
-                {:else}
-                  <CodeField
-                    code={init.state.code}
-                    {logics}
-                    inputs={logic.inputs}
-                    label="Init state expression"
-                    placeholder={INIT_STATE_PLACEHOLDER}
-                    onchange={(code) => patchInit({ state: { code } })}
-                  />
-                {/if}
-                <button
-                  type="button"
-                  class="btn btn-sm"
-                  onclick={() => patchInit({ state: undefined })}>Clear</button
-                >
-              </div>
-            {:else}
-              <button
-                type="button"
-                class="btn btn-sm"
-                onclick={() =>
-                  patchInit({
-                    state: { code: JSON.stringify(stateNames[0] ?? "") },
-                  })}>Add init expression</button
-              >
-            {/if}
-            <label class="check">
-              <input
-                type="checkbox"
-                checked={init.run === true}
-                onchange={(e) =>
-                  patchInit({ run: e.currentTarget.checked || undefined })}
-              />
-              <span>run $init rows</span>
-            </label>
-          </div>
-        {:else if id === "all"}
-          <div class="option-body">
-            <p class="hint text-muted">
-              Rows appended after every state's own rows: a <code>continue</code
-              >
-              row falls through into them, a terminal state match does not.
-            </p>
-            {@render eventList("$all", logic.all ?? {})}
-          </div>
+      {#snippet actions()}
+        {#if openOption === "states"}
+          <IconButton
+            icon="add"
+            label="Add state"
+            title="Add state"
+            onclick={addState}
+          />
         {/if}
       {/snippet}
-    </OptionTabs>
-  </div>
-
-  <div class="states section-panel">
-    <div class="states-head">
-      <span class="label-mono">States ({stateNames.length})</span>
-      <span class="add-slot">
-        <IconButton
-          icon="add"
-          label="Add state"
-          title="Add state"
-          onclick={addState}
-        />
-      </span>
-    </div>
-
+      {#snippet children(id)}
+        {#if id === "states"}
+          <div class="states-body">
     {#each Object.entries(logic.states) as [name, state] (name)}
       {@const stateOpen = openState === name}
       <div class="item" class:open={stateOpen}>
@@ -868,8 +800,76 @@
           </div>
         {/if}
       </div>
-    {/each}
+    {/each}</div>
+        {:else if id === "init"}
+          <div class="option-body">
+            <p class="hint text-muted">
+              Starts in the state whose value matches the current output (a
+              boolean's <code>On*</code> or an explicit map); otherwise in the
+              first state. Adopting runs no enter actions and writes no output,
+              but arms the state's <code>after</code> timeout. Use an init state
+              or a <code>$init</code> row to act.
+            </p>
+            {#if init.state !== undefined}
+              <div class="row">
+                <span class="label-mono">init state</span>
+                {#if typeof init.state === "string"}
+                  <input
+                    aria-label="Init state name"
+                    value={init.state}
+                    onchange={(e) =>
+                      patchInit({ state: e.currentTarget.value })}
+                  />
+                {:else}
+                  <CodeField
+                    code={init.state.code}
+                    {logics}
+                    inputs={logic.inputs}
+                    label="Init state expression"
+                    placeholder={INIT_STATE_PLACEHOLDER}
+                    onchange={(code) => patchInit({ state: { code } })}
+                  />
+                {/if}
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  onclick={() => patchInit({ state: undefined })}>Clear</button
+                >
+              </div>
+            {:else}
+              <button
+                type="button"
+                class="btn btn-sm"
+                onclick={() =>
+                  patchInit({
+                    state: { code: JSON.stringify(stateNames[0] ?? "") },
+                  })}>Add init expression</button
+              >
+            {/if}
+            <label class="check">
+              <input
+                type="checkbox"
+                checked={init.run === true}
+                onchange={(e) =>
+                  patchInit({ run: e.currentTarget.checked || undefined })}
+              />
+              <span>run $init rows</span>
+            </label>
+          </div>
+        {:else if id === "all"}
+          <div class="option-body">
+            <p class="hint text-muted">
+              Rows appended after every state's own rows: a <code>continue</code
+              >
+              row falls through into them, a terminal state match does not.
+            </p>
+            {@render eventList("$all", logic.all ?? {})}
+          </div>
+        {/if}
+      {/snippet}
+    </OptionTabs>
   </div>
+
 </div>
 
 {#if pendingDelete}
@@ -901,7 +901,6 @@
 
 <style>
   .machine,
-  .states,
   .events {
     display: flex;
     flex-direction: column;
@@ -912,7 +911,9 @@
     gap: 0.25rem;
   }
 
-  .states {
+  .states-body {
+    display: flex;
+    flex-direction: column;
     gap: 0.25rem;
   }
 
@@ -931,7 +932,6 @@
     border-left: 2px solid var(--border-color);
   }
 
-  .states-head,
   .events-head {
     display: flex;
     align-items: center;
