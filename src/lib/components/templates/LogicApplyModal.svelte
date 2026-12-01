@@ -8,20 +8,24 @@
   import {
     commitLogics,
     getLogicDocument,
+    flushLogics,
     isLogicsWritable,
     logicBlocked,
   } from "#lib/stores/logics.svelte.ts";
   import { getVariables } from "#lib/stores/variables.svelte.ts";
   import HelpSection from "./HelpSection.svelte";
   import TemplateParamForm from "./TemplateParamForm.svelte";
+  import { requestLogicConfig } from "#lib/pages.js";
   import type { LogicTemplate } from "#logic/types.ts";
 
   let {
     template,
     onClose,
+    onNavigate,
   }: {
     template: LogicTemplate;
     onClose: () => void;
+    onNavigate?: (path: string) => void;
   } = $props();
 
   const doc = $derived(getLogicDocument());
@@ -31,7 +35,7 @@
   let values = $state(logicApplyDefaults(template.params));
   let error = $state("");
 
-  function apply() {
+  async function apply() {
     error = "";
     if (!writable) {
       error = "The logic document could not be loaded.";
@@ -62,7 +66,18 @@
       error = "The logic document could not be saved.";
       return;
     }
+    // The navigation below destroys this iframe: write before leaving.
+    if (!(await flushLogics())) {
+      error = "The logic document could not be saved.";
+      return;
+    }
     onClose();
+    // Show what was just created: the query survives the host navigation.
+    requestLogicConfig(plan.logic.id);
+    // An action lives on the Actions tab, a machine on Logic.
+    onNavigate?.(
+      `/tool/workbench?tab=${plan.logic.kind === "function" ? "actions" : "logic"}&logic=${encodeURIComponent(plan.logic.id)}`,
+    );
   }
 </script>
 
@@ -103,7 +118,7 @@
         type="button"
         class="btn btn-sm btn-primary"
         disabled={!writable || blocked}
-        onclick={apply}
+        onclick={() => void apply()}
       >
         Apply
       </button>

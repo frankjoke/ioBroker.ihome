@@ -71,39 +71,54 @@ async function ensureLogicsObject() {
   }
 }
 
+/** The one write. Returns false when the document may not be written. */
+async function writeLogicsNow(): Promise<boolean> {
+  // The document may have changed under us (a newer version from another
+  // client, an unreadable one); never overwrite what we cannot read.
+  if (!isLogicsWritable()) {
+    saveFailed = true;
+    return false;
+  }
+  const snapshot = JSON.stringify(logicDocument);
+  const doc = parseLogicDocument(snapshot);
+  if (!doc) {
+    saveFailed = true;
+    return false;
+  }
+  issues = validateLogicDocument(doc);
+  if (issues.some((issue) => issue.severity === "error")) return false;
+  // A disconnected socket resolves without sending; never report success.
+  if (!ioBroker.connected) {
+    saveFailed = true;
+    return false;
+  }
+  lastSent = snapshot;
+  try {
+    await ioBroker.setState(logicListId(), snapshot);
+    saveFailed = false;
+    return true;
+  } catch (e) {
+    saveFailed = true;
+    console.error("save logics:", e);
+    return false;
+  }
+}
+
 export function saveLogics(): void {
   if (saveTimer) clearTimeout(saveTimer);
-  const snapshot = JSON.stringify(logicDocument);
   saveTimer = setTimeout(() => {
-    // The document may have changed under us (a newer version from another
-    // client, an unreadable one); never overwrite what we cannot read.
-    if (!isLogicsWritable()) {
-      saveFailed = true;
-      return;
-    }
-    const doc = parseLogicDocument(snapshot);
-    if (!doc) {
-      saveFailed = true;
-      return;
-    }
-    issues = validateLogicDocument(doc);
-    if (issues.some((issue) => issue.severity === "error")) return;
-    // A disconnected socket resolves without sending; never report success.
-    if (!ioBroker.connected) {
-      saveFailed = true;
-      return;
-    }
-    lastSent = snapshot;
-    ioBroker
-      .setState(logicListId(), snapshot)
-      .then(() => {
-        saveFailed = false;
-      })
-      .catch((e) => {
-        saveFailed = true;
-        console.error("save logics:", e);
-      });
+    saveTimer = null;
+    void writeLogicsNow();
   }, 250);
+}
+
+/** Write a pending change now. A caller that leaves the page (template apply
+ *  navigates away) must await this, or the iframe dies with the timer. */
+export async function flushLogics(): Promise<boolean> {
+  if (!saveTimer) return true;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  return await writeLogicsNow();
 }
 
 /** The editor's only write path; refuses while the document is unreadable. */

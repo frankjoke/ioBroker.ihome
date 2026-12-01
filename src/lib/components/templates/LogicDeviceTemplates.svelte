@@ -1,6 +1,10 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { getLogicDocument, commitLogics } from "#lib/stores/logics.svelte.ts";
+  import {
+    commitLogics,
+    flushLogics,
+    getLogicDocument,
+  } from "#lib/stores/logics.svelte.ts";
   import { nextAfterRemoval } from "#lib/utils/list-selection.ts";
   import { isLocalUi } from "#lib/config/session-locality.svelte.ts";
   import { withoutSecured } from "#lib/config/secured.ts";
@@ -261,13 +265,23 @@
         applyError = "The logic document could not be saved.";
         return;
       }
+      // The navigation below destroys this iframe: write before leaving.
+      if (!(await flushLogics())) {
+        applyError = "The logic document could not be saved.";
+        return;
+      }
       onGenerated?.(plan.logic.id);
       onClose();
       // The apply dialog is the only feedback so far: close it and open the
       // thing that was just generated, so a second click cannot make a copy.
       applyOpen = false;
+      // Open the generated logic: the query survives the host navigation and
+      // the Workbench targets it (the session request alone only works while
+      // the panel mounts fresh).
       requestLogicConfig(plan.logic.id);
-      onNavigate?.("/tool/workbench?tab=logic");
+      onNavigate?.(
+        `/tool/workbench?tab=logic&logic=${encodeURIComponent(plan.logic.id)}`,
+      );
     } catch (e) {
       applyError = e instanceof Error ? e.message : String(e);
     } finally {

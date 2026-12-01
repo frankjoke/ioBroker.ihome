@@ -35,6 +35,7 @@
 
   let base = $state("");
   let initialQuery = $state<Record<string, string>>({});
+  let loadedId = "";
   let host = $state<{ selectTab: (tab: string) => void } | null>(null);
 
   // The tool advertises its tabs; the main bar replaces its entries with them
@@ -60,16 +61,32 @@
     return at === -1 ? "" : hash.slice(at + 1);
   }
 
+  /** The start query: the hash router keeps `#/tool/x?tab=…` in the hash on a
+   *  full load but moves it to the real search on an in-app goto. */
+  function startQueryFor(toolId: string): Record<string, string> {
+    return toolStartQuery(
+      {
+        ...toolQuery(globalThis.location.search),
+        ...toolQuery(hashQuery(globalThis.location.hash)),
+      },
+      readView(`/tool/${toolId}`)?.tab,
+    );
+  }
+
   onMount(() => {
     base = toolAppBase(globalThis.location.href);
-    initialQuery = toolStartQuery(
-      toolQuery(hashQuery(globalThis.location.hash)),
-      readView(`/tool/${id}`)?.tab,
-    );
+    void ensureIPluginIndex(base);
+  });
+
+  // One route component serves every tool; switching tools reuses it, so the
+  // query is read per id instead of once on mount.
+  $effect(() => {
+    if (!base || !entry || id === loadedId) return;
+    loadedId = id;
+    initialQuery = startQueryFor(id);
     if (initialQuery.tab) {
       patchView(`/tool/${id}`, { tab: initialQuery.tab });
     }
-    void ensureIPluginIndex(base);
   });
 
   /** Keep the SPA URL and its own view memory on the tool's internal tab. */

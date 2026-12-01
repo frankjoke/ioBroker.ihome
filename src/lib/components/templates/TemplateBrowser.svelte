@@ -944,6 +944,7 @@
     <LogicApplyModal
       template={logicApplyTemplate}
       onClose={() => (logicApplyTemplate = null)}
+      {onNavigate}
     />
   {/if}
 
