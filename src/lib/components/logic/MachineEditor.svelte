@@ -618,43 +618,48 @@
                   </select>
                 </label>
               {/if}
-            </div>
-
-            <div class="block">
-              {#if row.if}
-                <div class="row">
-                  <span class="label-mono">if</span>
-                  <CodeField
-                    code={row.if.code}
-                    {logics}
-                    inputs={logic.inputs}
-                    label="Row condition"
-                    placeholder={ROW_IF_PLACEHOLDER}
-                    onchange={(code) =>
-                      updateRow(name, index, { ...row, if: { code } })}
-                  />
+              {#if !row.if}
+                <span class="add-condition">
                   <button
                     type="button"
                     class="btn btn-sm"
                     onclick={() =>
                       updateRow(name, index, {
                         ...row,
-                        if: undefined,
-                      })}>Remove condition</button
+                        if: { code: "true" },
+                      })}>+ Condition</button
                   >
-                </div>
-              {:else}
-                <button
-                  type="button"
-                  class="btn btn-sm"
-                  onclick={() =>
-                    updateRow(name, index, {
-                      ...row,
-                      if: { code: "true" },
-                    })}>Add condition</button
-                >
+                </span>
               {/if}
             </div>
+
+            {#if row.if}
+              <div class="condition-panel">
+                <div class="condition-head">
+                  <span class="label-mono">if</span>
+                  <IconButton
+                    icon="delete"
+                    danger
+                    label="Remove condition"
+                    title="Remove condition"
+                    onclick={() =>
+                      updateRow(name, index, {
+                        ...row,
+                        if: undefined,
+                      })}
+                  />
+                </div>
+                <CodeField
+                  code={row.if.code}
+                  {logics}
+                  inputs={logic.inputs}
+                  label="Row condition"
+                  placeholder={ROW_IF_PLACEHOLDER}
+                  onchange={(code) =>
+                    updateRow(name, index, { ...row, if: { code } })}
+                />
+              </div>
+            {/if}
 
             <RowActions
               {row}
@@ -989,6 +994,28 @@
     display: inline-flex;
   }
 
+  .add-condition {
+    margin-left: auto;
+  }
+
+  .condition-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm, 6px);
+    background: var(--surface-container-low);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  }
+
+  .condition-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
   .line-flag {
     display: inline-flex;
     align-items: center;
@@ -1026,25 +1053,15 @@
     min-width: 0;
   }
 
-  .event-options {
+  /* Beats the shared .row (a column): the event options sit side by side. */
+  .row.event-options {
+    flex-direction: row;
+    flex-wrap: wrap;
     align-items: flex-end;
   }
 
   .row,
   .inline,
-  .block {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    flex-wrap: wrap;
-  }
-
-  .block {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.35rem;
-  }
-
   .field {
     display: flex;
     flex-direction: column;
