@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import IconButton from "#lib/components/common/IconButton.svelte";
-  import HelpSection from "#lib/components/templates/HelpSection.svelte";
+  import SettingsHead from "#lib/components/settings/SettingsHead.svelte";
   import type { LogicDef } from "#logic/types.ts";
   import type { LogicReading } from "#logic/engine.ts";
   import {
@@ -568,47 +568,43 @@
 </script>
 
 <div class="logic-page">
-  <div class="item sticky-page-head">
-    <div class="item-line title-line">
-      <div class="page-actions">
-        <label class="check" title="Show the adapter log">
-          <input type="checkbox" bind:checked={showLog} />
-          Show log
-        </label>
+  <SettingsHead
+    icon={view === "machine" ? "account_tree" : "calculate"}
+    title={view === "machine" ? "Logic" : "Actions"}
+    help={LOGIC_GUIDE}
+  >
+    {#snippet actions()}
+      <label class="check" title="Show the adapter log">
+        <input type="checkbox" bind:checked={showLog} />
+        Show log
+      </label>
+      <button
+        type="button"
+        class="btn btn-sm"
+        onclick={() => (inserting = true)}
+      >
+        <span class="material-symbols-outlined">dashboard_customize</span>
+        From template
+      </button>
+      {#if view === "machine"}
         <button
           type="button"
-          class="btn btn-sm"
-          onclick={() => (inserting = true)}
+          class="btn btn-primary btn-sm"
+          onclick={() => startCreate("machine")}
         >
-          <span class="material-symbols-outlined">dashboard_customize</span>
-          From template
+          + Logic
         </button>
-        {#if view === "machine"}
-          <button
-            type="button"
-            class="btn btn-primary btn-sm"
-            onclick={() => startCreate("machine")}
-          >
-            + Logic
-          </button>
-        {:else}
-          <button
-            type="button"
-            class="btn btn-primary btn-sm"
-            onclick={() => startCreate("action")}
-          >
-            + Action
-          </button>
-        {/if}
-      </div>
-    </div>
-    <details class="help-fold">
-      <summary>Help</summary>
-      <div class="item-editor">
-        <HelpSection help={LOGIC_GUIDE} static plain />
-      </div>
-    </details>
-  </div>
+      {:else}
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          onclick={() => startCreate("action")}
+        >
+          + Action
+        </button>
+      {/if}
+    {/snippet}
+  </SettingsHead>
 
   {#if logicsLoadKind() === "unreadable"}
     <p class="text-danger hint">
@@ -873,7 +869,6 @@
     min-height: 0;
   }
 
-  .sticky-page-head,
   .filter-block {
     flex: 0 0 auto;
   }
@@ -889,31 +884,6 @@
     border-radius: var(--border-radius-sm, 6px) var(--border-radius-sm, 6px) 0 0;
     background: var(--row-hover);
     box-shadow: 0 1px 0 var(--border-color);
-  }
-
-  .title-line {
-    cursor: default;
-  }
-
-  .page-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-left: auto;
-    flex-wrap: wrap;
-  }
-
-  .page-actions .material-symbols-outlined {
-    font-size: 18px;
-  }
-
-  @media (max-width: 640px) {
-    /* On a phone, let the actions wrap one by one: the tabs plus the small
-       "Show log" fit on the first line, instead of pushing the whole action
-       group down as one unbreakable block. */
-    .page-actions {
-      display: contents;
-    }
   }
 
   .check {

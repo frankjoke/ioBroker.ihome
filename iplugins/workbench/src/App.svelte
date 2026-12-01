@@ -290,5 +290,17 @@
     width: 100%;
     max-width: 100%;
     margin: 0;
+    /* The old pages were full-viewport SPA routes; inside the tool the body
+       scrolls instead of leaving a viewport-sized gap. */
+    height: auto;
+    min-height: 0;
+  }
+
+  .workbench :global(.states-grid) {
+    height: auto;
+  }
+
+  .workbench :global(.logic-list) {
+    overflow: visible;
   }
 </style>

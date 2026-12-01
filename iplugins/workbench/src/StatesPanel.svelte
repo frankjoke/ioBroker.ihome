@@ -10,7 +10,7 @@
   import { patchView, readView } from "#lib/stores/page-view.ts";
   import { takeRequestedStateConfig } from "#lib/pages.js";
   import ContextMenu from "#lib/components/common/ContextMenu.svelte";
-  import HelpSection from "#lib/components/templates/HelpSection.svelte";
+  import SettingsHead from "#lib/components/settings/SettingsHead.svelte";
   import StateList from "#lib/components/states/StateList.svelte";
   import StateDetail from "#lib/components/states/StateDetail.svelte";
   import StateCreateModal from "#lib/components/states/StateCreateModal.svelte";
@@ -325,63 +325,17 @@
 </script>
 
 <div class="states-page">
-  <div class="item sticky-page-head">
-    <div class="item-line title-line">
-      <div class="page-actions">
-        {#if tab === "states"}
-          <button
-            type="button"
-            class="btn btn-primary btn-sm add-action"
-            onclick={() => (creating = true)}
-          >
-            + State
-          </button>
-        {:else if tab === "variables"}
-          <button
-            type="button"
-            class="btn btn-outline btn-sm"
-            title="Sort by name"
-            aria-label={`Sort by name ${sortDir === "asc" ? "descending" : "ascending"}`}
-            onclick={() => (sortDir = sortDir === "asc" ? "desc" : "asc")}
-          >
-            Sort {sortDir === "asc" ? "↑" : "↓"}
-          </button>
-          <button
-            type="button"
-            class="btn btn-primary btn-sm add-action"
-            disabled={variablesOpen}
-            onclick={() => variablesPanel?.startAdd("state")}
-          >
-            + Variable
-          </button>
-        {:else if tab === "constants"}
-          <button
-            type="button"
-            class="btn btn-outline btn-sm"
-            title="Sort by name"
-            aria-label={`Sort by name ${sortDir === "asc" ? "descending" : "ascending"}`}
-            onclick={() => (sortDir = sortDir === "asc" ? "desc" : "asc")}
-          >
-            Sort {sortDir === "asc" ? "↑" : "↓"}
-          </button>
-          <button
-            type="button"
-            class="btn btn-primary btn-sm add-action"
-            disabled={variablesOpen}
-            onclick={() => variablesPanel?.startAdd("constant")}
-          >
-            + Constant
-          </button>
-        {/if}
-      </div>
-    </div>
-    <details class="help-fold">
-      <summary>Help</summary>
-      <div class="item-editor">
-        <HelpSection help={STATES_GUIDE} static plain />
-      </div>
-    </details>
-  </div>
+  <SettingsHead icon="database" title="States" help={STATES_GUIDE}>
+    {#snippet actions()}
+      <button
+        type="button"
+        class="btn btn-primary btn-sm add-action"
+        onclick={() => (creating = true)}
+      >
+        + State
+      </button>
+    {/snippet}
+  </SettingsHead>
 
   <div class="tab-panel states" hidden={tab !== "states"}>
     <div class="states-grid">
@@ -512,40 +466,6 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-  }
-
-  .states-page > .item .item-editor {
-    max-height: calc(100dvh - 12rem);
-    overflow-y: auto;
-  }
-
-  .title-line {
-    cursor: default;
-  }
-
-  .help-fold {
-    padding: 0.4rem 0.6rem;
-    border: 1px solid var(--border-color);
-    border-radius: var(--border-radius-sm, 6px);
-    background: var(--row-hover);
-  }
-
-  .help-fold summary {
-    cursor: pointer;
-    font-weight: 600;
-  }
-
-  .page-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    margin-left: auto;
-  }
-
-  .page-actions .add-action {
-    min-width: 7rem;
-    justify-content: center;
   }
 
   .states-grid {
