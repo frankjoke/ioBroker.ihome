@@ -24,7 +24,11 @@
   import { addStateHistory } from "#lib/config/state-history.ts";
   import { statesForOverride } from "#lib/config/override-states.ts";
   import { isInfrastructure } from "#lib/config/template-suggest.ts";
-  import { formatValue, localizeName } from "#lib/config/format.ts";
+  import {
+    formatValue,
+    localizeName,
+    splitReading,
+  } from "#lib/config/format.ts";
   import { stateIdFor } from "#lib/config/variables.ts";
   import { applyRead } from "#lib/utils/transform.ts";
   import { newId } from "#lib/utils/ids.ts";
@@ -171,6 +175,20 @@
       };
     }
   });
+
+  /** The reading as iHome shows it: the repair's decimals (or the derived
+   *  precision) applied to the live value, not the raw broker number. */
+  const currentReading = $derived(
+    splitReading(
+      draft.kind === "derived"
+        ? preview?.value
+        : applyRead(liveValue, draft.transform),
+      (draft.unit ?? text(common.unit)) || undefined,
+      draft.kind === "derived" ? draft.precision : draft.decimals,
+      normalizeStates(draft.states),
+      (draft.role ?? text(common.role)) || undefined,
+    ),
+  );
   /** The `$.` names the expression may use: overrides first, then real siblings,
    *  with the config/availability leaves left out (the template rule). A raw
    *  state's broker-name alias is not a second chip — the leaf stands for it. */
@@ -402,10 +420,9 @@
     <div class="preview">
       <span class="label-mono">Current value</span>
       <span class="mono"
-        >{formatValue(
-          applyRead(liveValue, draft.transform),
-          draft.unit ?? text(common.unit) ?? undefined,
-        )}</span
+        >{currentReading.value}{currentReading.unit
+          ? ` ${currentReading.unit}`
+          : ""}</span
       >
       {#if draft.transform}
         <span class="hint text-muted"
@@ -571,7 +588,11 @@
       {#if preview?.error}
         <span class="err">{preview.error}</span>
       {:else if preview}
-        <span class="mono">{formatValue(preview.value, draft.unit)}</span>
+        <span class="mono"
+          >{currentReading.value}{currentReading.unit
+            ? ` ${currentReading.unit}`
+            : ""}</span
+        >
       {:else}
         <span class="text-muted">—</span>
       {/if}
