@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import OptionTabs from "#lib/components/common/OptionTabs.svelte";
   import InterfaceSettings from "#lib/components/settings/InterfaceSettings.svelte";
   import ServerSettings from "#lib/components/settings/ServerSettings.svelte";
@@ -24,9 +25,31 @@
   import PinGate from "#lib/iplugin/PinGate.svelte";
   import type { IPluginContext } from "#lib/iplugin/context.ts";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { initVariables } from "#lib/variables.svelte.js";
+  import { initTemplates } from "#lib/stores/templates.svelte.ts";
+  import { initTemplateBundles } from "#lib/template-bundles.svelte.js";
+  import { initIconPool } from "#lib/stores/icon-pool.svelte.ts";
+  import { initFormulas } from "#lib/formulas.svelte.js";
+  import { initFunctions } from "#lib/functions.svelte.js";
+  import { initPages } from "#lib/stores/pages.svelte.ts";
+  import { initOverrides } from "#lib/stores/overrides.svelte.ts";
   import ioPackage from "../../../io-package.json";
 
   let { context }: { context: IPluginContext } = $props();
+
+  // The SPA layout initialized these stores; standalone, the tool must do it
+  // itself or every editor fed by them (templates, icons, pages, code) reads
+  // an empty registry and disables saving.
+  onMount(() => {
+    initVariables();
+    initTemplates();
+    initTemplateBundles();
+    initIconPool();
+    initFormulas();
+    initFunctions();
+    initOverrides();
+    void initPages();
+  });
 
   function queryParam(name: string): string {
     const fromSearch = new URLSearchParams(globalThis.location.search).get(
