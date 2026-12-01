@@ -178,8 +178,10 @@
 </script>
 
 <div class="editor-body">
-  <div class="block">
-    <span class="label-mono">Output</span>
+  <div class="block section-panel">
+    <div class="block-head">
+      <span class="label-mono">Output</span>
+    </div>
     <OutputEditor
       {output}
       {reading}
@@ -190,6 +192,9 @@
       {logics}
       onchange={(next) => patch({ output: next })}
     />
+  </div>
+
+  <div class="block">
     <div class="form-grid">
       <label class="field"
         ><span class="label-mono">Rooms</span>
@@ -358,6 +363,14 @@
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
+  }
+
+  .block-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 1.6rem;
   }
 
   .test-head {
