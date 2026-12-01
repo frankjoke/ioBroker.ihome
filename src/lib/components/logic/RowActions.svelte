@@ -37,25 +37,9 @@
 </script>
 
 <div class="row-actions">
-  <div class="log-line">
-    <span class="label-mono">log</span>
-    <select
-      aria-label="Log level"
-      value={row.log?.level ?? ""}
-      onchange={(e) => {
-        const level = e.currentTarget.value as "" | "info" | "warn";
-        const text = row.log?.text ?? "";
-        onchange({
-          ...row,
-          log: level ? { text, level } : text ? { text } : undefined,
-        });
-      }}
-    >
-      <option value="">— no log —</option>
-      <option value="info">info</option>
-      <option value="warn">warn</option>
-    </select>
-    {#if row.log?.level}
+  {#if row.log?.level}
+    <div class="log-line">
+      <span class="label-mono">log text</span>
       <input
         aria-label="Log text"
         value={row.log.text}
@@ -66,26 +50,8 @@
             log: { text: e.currentTarget.value, level: row.log!.level },
           })}
       />
-    {/if}
-  </div>
-
-  <div class="row-flag">
-    <label class="continue">
-      <input
-        type="checkbox"
-        checked={row.continue === true}
-        onchange={(e) => {
-          const checked = e.currentTarget.checked;
-          onchange({
-            ...row,
-            continue: checked || undefined,
-            mode: checked ? "function" : row.mode,
-          });
-        }}
-      />
-      continue to next row
-    </label>
-  </div>
+    </div>
+  {/if}
 
   <OptionTabs
     value={mode}
@@ -156,23 +122,9 @@
   }
 
   .log-line,
-  .row-flag {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
-  }
-
   .log-line input {
     flex: 1;
     min-width: 12rem;
-  }
-
-  .continue {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    font-size: var(--body-sm);
   }
 
   .option-body {

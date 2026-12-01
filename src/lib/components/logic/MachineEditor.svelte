@@ -339,8 +339,14 @@
     return stateOf(state).on?.[index]?.on ?? `event ${index + 1}`;
   }
 
+  /** The event source, shown prominently on the row line. */
+  function rowHead(row: OnRow): string {
+    return `on ${row.on}`;
+  }
+
+  /** Everything after the event name: condition, edge, type, flags. */
   function rowSummary(row: OnRow): string {
-    const parts = [`on ${row.on}`];
+    const parts: string[] = [];
     if (row.is) {
       const value =
         row.is.value === undefined ? "" : ` ${String(row.is.value)}`;
@@ -382,7 +388,44 @@
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="item-line" onclick={(e) => onEventLineClick(e, index)}>
-          <span class="event-summary mono">{rowSummary(row)}</span>
+          <span class="event-name mono">{rowHead(row)}</span>
+          {#if rowSummary(row)}
+            <span class="event-summary mono">{rowSummary(row)}</span>
+          {/if}
+          <label class="line-flag" title="Log this event">
+            <span class="label-mono">log</span>
+            <select
+              aria-label={`Log level of event ${index + 1} in ${name}`}
+              value={row.log?.level ?? ""}
+              onchange={(e) => {
+                const level = e.currentTarget.value as "" | "info" | "warn";
+                const text = row.log?.text ?? "";
+                updateRow(name, index, {
+                  ...row,
+                  log: level ? { text, level } : text ? { text } : undefined,
+                });
+              }}
+            >
+              <option value="">—</option>
+              <option value="info">info</option>
+              <option value="warn">warn</option>
+            </select>
+          </label>
+          <label class="line-flag" title="Continue to the next row">
+            <input
+              type="checkbox"
+              checked={row.continue === true}
+              onchange={(e) => {
+                const checked = e.currentTarget.checked;
+                updateRow(name, index, {
+                  ...row,
+                  continue: checked || undefined,
+                  mode: checked ? "function" : row.mode,
+                });
+              }}
+            />
+            <span>continue</span>
+          </label>
           <span class="item-actions">
             <IconButton
               icon="arrow_upward"
@@ -946,7 +989,32 @@
     display: inline-flex;
   }
 
+  .line-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex: 0 0 auto;
+    font-size: var(--body-sm);
+    color: var(--text-muted);
+  }
+
+  .line-flag select {
+    font-size: var(--body-sm);
+    padding: 0.15rem 0.25rem;
+  }
+
+  .line-flag input[type="checkbox"] {
+    margin: 0;
+  }
+
+  .event-name {
+    flex: 0 0 auto;
+    font-weight: 600;
+    color: var(--text-color);
+  }
+
   .event-summary {
+    color: var(--text-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
