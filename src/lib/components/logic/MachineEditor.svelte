@@ -50,8 +50,9 @@
   /** One state and one event row open at a time, like the slot lists. */
   let openState = $state<string | null>(null);
   let openRow = $state<number | null>(null);
-  /** The state's options tab: enter, exit or the timeout. */
-  let stateTab = $state<"enter" | "exit" | "timeout" | null>("enter");
+  /** The state's options tab: the timeout first (the common case), then
+   *  the enter/exit blocks. */
+  let stateTab = $state<"enter" | "exit" | "timeout" | null>("timeout");
   /** The state's own blocks, always one open; the timeout names its duration. */
   function stateTabs(state: StateDef): readonly {
     id: "enter" | "exit" | "timeout";
@@ -61,6 +62,13 @@
     const after = String(state.after?.time ?? "").trim();
     return [
       {
+        id: "timeout",
+        label: after ? `Timeout (${after})` : "Timeout",
+        hint: after
+          ? `Goes to ${state.after?.goto || "another state"} after ${after}.`
+          : "What happens if the state stays active too long.",
+      },
+      {
         id: "enter",
         label: "Enter",
         hint: "What runs when the machine enters this state.",
@@ -69,13 +77,6 @@
         id: "exit",
         label: "Exit",
         hint: "What runs when the machine leaves this state.",
-      },
-      {
-        id: "timeout",
-        label: after ? `Timeout (${after})` : "Timeout",
-        hint: after
-          ? `Goes to ${state.after?.goto || "another state"} after ${after}.`
-          : "What happens if the state stays active too long.",
       },
     ];
   }
@@ -141,7 +142,7 @@
   function toggleState(name: string) {
     openState = openState === name ? null : name;
     openRow = null;
-    stateTab = "enter";
+    stateTab = "timeout";
   }
 
   /** The whole state line opens it, except its actions and controls. */
