@@ -27,6 +27,7 @@
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import { initVariables } from "#lib/variables.svelte.js";
   import { initTemplates } from "#lib/stores/templates.svelte.ts";
+  import { initLogics } from "#lib/stores/logics.svelte.ts";
   import { initTemplateBundles } from "#lib/template-bundles.svelte.js";
   import { initIconPool } from "#lib/stores/icon-pool.svelte.ts";
   import { initFormulas } from "#lib/formulas.svelte.js";
@@ -43,6 +44,7 @@
   onMount(() => {
     initVariables();
     initTemplates();
+    initLogics();
     initTemplateBundles();
     initIconPool();
     initFormulas();
