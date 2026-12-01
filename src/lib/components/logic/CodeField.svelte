@@ -16,6 +16,10 @@
     insertRange,
     toggleComment,
   } from "./code-field";
+  import {
+    getCodeEditorBackend,
+    type CodeEditorHandle,
+  } from "./code-editor-backend.svelte.ts";
 
   let {
     code,
@@ -63,6 +67,9 @@
   const STATEMENT_PLACEHOLDER =
     'set("light", true)\nlog("motion on")\ngoto("On")';
 
+  /** A richer surface (CodeMirror) when the hosting tool registered one. */
+  const backend = $derived(getCodeEditorBackend());
+  let cm = $state<CodeEditorHandle | null>(null);
   let editor = $state<HTMLDivElement>();
   let textarea = $state<HTMLTextAreaElement>();
   let highlight = $state<HTMLPreElement>();
@@ -120,6 +127,10 @@
   }
 
   function rememberSelection() {
+    if (cm) {
+      cm.rememberSelection();
+      return;
+    }
     if (!textarea) return;
     focusedBeforePress = document.activeElement === textarea;
     start = textarea.selectionStart;
@@ -128,6 +139,10 @@
 
   async function insertText(text: string) {
     picking = false;
+    if (cm) {
+      cm.insert(text);
+      return;
+    }
     // A button pressed without a focused field appends instead of inserting at 0.
     const [from, to] = insertRange(focusedBeforePress, start, end, code.length);
     const next = insertAtCaret(code, from, to, text);
@@ -145,6 +160,10 @@
   }
 
   async function toggleCommentSelection() {
+    if (cm) {
+      cm.toggleCommentSelection();
+      return;
+    }
     const next = toggleComment(code, start, end, focusedBeforePress);
     onchange(next.text);
     await tick();
@@ -275,42 +294,57 @@
     class:composing
     class:invalid={problem}
   >
-    <!-- prettier-ignore -->
-    <pre bind:this={highlight} class="highlight" aria-hidden="true">{#each spans as span, index (index)}<span class={span.kind}>{span.text}</span>{/each}</pre>
-    <textarea
-      bind:this={textarea}
-      class="code"
-      value={code}
-      aria-label={label}
-      aria-invalid={problem ? "true" : undefined}
-      onfocus={() => onfocus?.()}
-      aria-describedby={[problem ? errorId : "", hint ? hintId : ""]
-        .filter(Boolean)
-        .join(" ") || undefined}
-      placeholder={placeholder ??
-        (mode === "statements" ? STATEMENT_PLACEHOLDER : undefined)}
-      rows={minRows}
-      spellcheck="false"
-      autocapitalize="off"
-      autocomplete="off"
-      oninput={onInput}
-      onscroll={syncScroll}
-      oncompositionstart={() => (composing = true)}
-      oncompositionend={() => {
-        composing = false;
-        grow();
-      }}
-      onblur={() => {
-        // Keyboard users tab to an insert control without a mousedown.
-        if (!textarea) return;
-        start = textarea.selectionStart;
-        end = textarea.selectionEnd;
-        focusedBeforePress = true;
-      }}
-      onselect={rememberSelection}
-      onkeyup={rememberSelection}
-      onclick={rememberSelection}
-    ></textarea>
+    {#if backend}
+      {@const Editor = backend}
+      <Editor
+        bind:this={cm}
+        {code}
+        {onchange}
+        {mode}
+        {label}
+        {minRows}
+        {onfocus}
+        placeholder={placeholder ??
+          (mode === "statements" ? STATEMENT_PLACEHOLDER : "")}
+      />
+    {:else}
+      <!-- prettier-ignore -->
+      <pre bind:this={highlight} class="highlight" aria-hidden="true">{#each spans as span, index (index)}<span class={span.kind}>{span.text}</span>{/each}</pre>
+      <textarea
+        bind:this={textarea}
+        class="code"
+        value={code}
+        aria-label={label}
+        aria-invalid={problem ? "true" : undefined}
+        onfocus={() => onfocus?.()}
+        aria-describedby={[problem ? errorId : "", hint ? hintId : ""]
+          .filter(Boolean)
+          .join(" ") || undefined}
+        placeholder={placeholder ??
+          (mode === "statements" ? STATEMENT_PLACEHOLDER : undefined)}
+        rows={minRows}
+        spellcheck="false"
+        autocapitalize="off"
+        autocomplete="off"
+        oninput={onInput}
+        onscroll={syncScroll}
+        oncompositionstart={() => (composing = true)}
+        oncompositionend={() => {
+          composing = false;
+          grow();
+        }}
+        onblur={() => {
+          // Keyboard users tab to an insert control without a mousedown.
+          if (!textarea) return;
+          start = textarea.selectionStart;
+          end = textarea.selectionEnd;
+          focusedBeforePress = true;
+        }}
+        onselect={rememberSelection}
+        onkeyup={rememberSelection}
+        onclick={rememberSelection}
+      ></textarea>
+    {/if}
   </div>
 
   {#if problem}

@@ -25,10 +25,14 @@
   import { initTemplateBundles } from "#lib/template-bundles.svelte.js";
   import StatesPanel from "./StatesPanel.svelte";
   import LogicPanel from "./LogicPanel.svelte";
+  import CodeMirrorEditor from "./CodeMirrorEditor.svelte";
+  import { setCodeEditorBackend } from "#lib/components/logic/code-editor-backend.svelte.ts";
 
   let { context }: { context: IPluginContext } = $props();
 
   onMount(() => {
+    // The Workbench gets CodeMirror; the rest of the app keeps the plain field.
+    setCodeEditorBackend(CodeMirrorEditor);
     initVariables();
     initTemplates();
     initLogics();
@@ -36,6 +40,7 @@
     initFormulas();
     initFunctions();
     initTemplateBundles();
+    return () => setCodeEditorBackend(null);
   });
 
   function queryParam(name: string): string {
