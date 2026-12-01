@@ -118,7 +118,7 @@
 </svelte:head>
 
 {#snippet workbenchBody()}
-  <div class="workbench" class:states={tab === "states"}>
+  <div class="workbench">
     {#if tab === "states"}
       <StatesPanel />
     {:else if tab === "variables"}
@@ -232,11 +232,25 @@
 <ToastHost />
 
 <style>
+  :global(html),
   :global(body) {
+    height: 100%;
+  }
+
+  :global(body) {
+    display: flex;
+    flex-direction: column;
     margin: 0;
     background: transparent;
     color: var(--text-color);
     font-family: var(--font-body, Inter, sans-serif);
+  }
+
+  :global(#app) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
   }
 
   .tool-bar {
@@ -286,28 +300,37 @@
     box-sizing: border-box;
   }
 
-  /* States: only the state list/detail scroll; the tool page stays put. */
+  /* Desktop: the tool fills the viewport and each tab scrolls its own list
+     instead of the page. On narrow screens the page still scrolls. */
   @media (min-width: 821px) {
-    .workbench.states {
-      height: 100dvh;
-      min-height: 0;
-      overflow: hidden;
-    }
-
-    .workbench.states :global(.states-page) {
-      height: 100%;
-      min-height: 0;
-    }
-
-    .workbench.states :global(.tab-panel.states) {
+    .workbench {
       flex: 1 1 auto;
       min-height: 0;
       overflow: hidden;
     }
 
-    .workbench.states :global(.states-grid) {
+    .workbench :global(.states-page),
+    .workbench :global(.logic-page),
+    .workbench :global(.variables-panel) {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    .workbench :global(.tab-panel.states) {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .workbench :global(.states-grid) {
       height: 100%;
       min-height: 0;
+    }
+
+    .workbench :global(.var-list) {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
     }
   }
 
@@ -316,17 +339,9 @@
     width: 100%;
     max-width: 100%;
     margin: 0;
-    /* The old pages were full-viewport SPA routes; inside the tool the body
-       scrolls instead of leaving a viewport-sized gap. */
+    /* The old pages were full-viewport SPA routes; inside the tool the page
+       flows and only its list scrolls. */
     height: auto;
     min-height: 0;
-  }
-
-  .workbench :global(.states-grid) {
-    height: auto;
-  }
-
-  .workbench :global(.logic-list) {
-    overflow: visible;
   }
 </style>
