@@ -18,6 +18,28 @@
   const ui = $derived(effectiveUi(getSettings()));
   const hidePencil = $derived(getSettings().hidePencil === true);
 
+  // The Workbench's CodeMirror reads these straight from the shared document.
+  const codeTabSize = $derived(Number(getSettings().codeTabSize) || 2);
+  const codeFontSize = $derived(String(getSettings().codeFontSize ?? "md"));
+  const codeLineNumbers = $derived(getSettings().codeLineNumbers === true);
+  const codeWrap = $derived(getSettings().codeWrap !== false);
+  const codeColor = $derived(String(getSettings().codeColor ?? "app"));
+  const codeSummary = $derived(
+    [
+      `${codeTabSize} spaces`,
+      codeFontSize === "sm"
+        ? "small"
+        : codeFontSize === "lg"
+          ? "large"
+          : "normal",
+      codeLineNumbers ? "numbers" : "",
+      codeWrap ? "" : "no wrap",
+      codeColor === "one-dark" ? "One Dark" : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  );
+
   // One collapsible item per form; the line keeps what fits, the editor the rest.
   let openSection = $state("");
 
@@ -139,6 +161,88 @@
             Applies to every device using this ioBroker. The editor can still be
             opened with the PIN-gated shortcut (Ctrl/Cmd+click a page tab), so
             this hides the easy entrance; it is not a security boundary.
+          </p>
+        </div>
+      {/if}
+    </div>
+
+    <div class="item" class:open={openSection === "code"}>
+      <!-- svelte-ignore a11y_click_events_have_key_events -->
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div class="item-line" onclick={(e) => onLineClick(e, "code")}>
+        <Icon value="code" size={18} />
+        <button
+          type="button"
+          class="name"
+          aria-expanded={openSection === "code"}
+          onclick={() => toggle("code")}>Code editor</button
+        >
+        <span class="meta mono">{codeSummary}</span>
+      </div>
+      {#if openSection === "code"}
+        <div class="item-editor ui-body">
+          <div class="ui-row">
+            <span class="label-mono row-label">Tab size</span>
+            <select
+              aria-label="Tab size"
+              value={String(codeTabSize)}
+              onchange={(e) =>
+                set("codeTabSize", Number(e.currentTarget.value))}
+            >
+              <option value="2">2 spaces</option>
+              <option value="4">4 spaces</option>
+              <option value="8">8 spaces</option>
+            </select>
+          </div>
+          <div class="ui-row">
+            <span class="label-mono row-label">Font size</span>
+            <select
+              aria-label="Code font size"
+              value={codeFontSize}
+              onchange={(e) => set("codeFontSize", e.currentTarget.value)}
+            >
+              <option value="sm">Small</option>
+              <option value="md">Normal</option>
+              <option value="lg">Large</option>
+            </select>
+          </div>
+          <div class="ui-row">
+            <span class="label-mono row-label">Colour scheme</span>
+            <select
+              aria-label="Code colour scheme"
+              value={codeColor}
+              onchange={(e) => set("codeColor", e.currentTarget.value)}
+            >
+              <option value="app">App theme</option>
+              <option value="one-dark">One Dark</option>
+            </select>
+          </div>
+          <div class="ui-row">
+            <span class="label-mono row-label">Line numbers</span>
+            <label class="check">
+              <input
+                type="checkbox"
+                checked={codeLineNumbers}
+                onchange={(e) =>
+                  set("codeLineNumbers", e.currentTarget.checked)}
+              />
+              <span>Show</span>
+            </label>
+          </div>
+          <div class="ui-row">
+            <span class="label-mono row-label">Wrap long lines</span>
+            <label class="check">
+              <input
+                type="checkbox"
+                checked={codeWrap}
+                onchange={(e) => set("codeWrap", e.currentTarget.checked)}
+              />
+              <span>On</span>
+            </label>
+          </div>
+          <p class="hint text-muted">
+            Applies to the code fields in the States &amp; Logic tool. The
+            Settings tool keeps the plain editor.
           </p>
         </div>
       {/if}

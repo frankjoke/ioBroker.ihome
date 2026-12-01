@@ -306,7 +306,7 @@
         {label}
         {minRows}
         {onfocus}
-        onmenu={(x, y) => {
+        onmenu={(x: number, y: number) => {
           cm?.rememberSelection();
           menu = {
             x: Math.min(x, globalThis.innerWidth - 210),

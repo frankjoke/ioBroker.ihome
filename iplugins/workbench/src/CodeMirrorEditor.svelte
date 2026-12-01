@@ -9,6 +9,9 @@
     toggleComment,
   } from "@codemirror/commands";
   import { javascript } from "@codemirror/lang-javascript";
+  import { oneDark } from "@codemirror/theme-one-dark";
+  import { indentUnit } from "@codemirror/language";
+  import { Compartment } from "@codemirror/state";
   import {
     bracketMatching,
     defaultHighlightStyle,
@@ -20,8 +23,10 @@
     drawSelection,
     highlightActiveLine,
     keymap,
+    lineNumbers,
     placeholder as cmPlaceholder,
   } from "@codemirror/view";
+  import { getSettings } from "#lib/stores/settings.svelte.ts";
 
   /**
    * The Workbench's CodeMirror surface for `CodeField`. The shared field keeps
@@ -49,6 +54,27 @@
     onmenu?: (x: number, y: number) => void;
   } = $props();
 
+  // Interface → Code editor. Values are free-form in the settings document.
+  const settings = $derived(getSettings());
+  const tabSize = $derived(
+    Math.min(8, Math.max(1, Number(settings.codeTabSize) || 2)),
+  );
+  const showLineNumbers = $derived(settings.codeLineNumbers === true);
+  const lineWrap = $derived(settings.codeWrap !== false);
+  const oneDarkTheme = $derived(settings.codeColor === "one-dark");
+  const fontSize = $derived(
+    settings.codeFontSize === "sm"
+      ? 12
+      : settings.codeFontSize === "lg"
+        ? 15
+        : 13,
+  );
+
+  const tabComp = new Compartment();
+  const gutterComp = new Compartment();
+  const wrapComp = new Compartment();
+  const themeComp = new Compartment();
+
   let host = $state<HTMLDivElement>();
   let view: EditorView | null = null;
   // svelte-ignore state_referenced_locally
@@ -69,7 +95,7 @@
     },
     ".cm-scroller": {
       fontFamily: "var(--font-family)",
-      fontSize: "var(--body-sm)",
+      fontSize: "var(--cm-font-size, 13px)",
       lineHeight: "1.5",
       maxHeight: "22rem",
       overflow: "auto",
@@ -78,7 +104,6 @@
       padding: "0.35rem 0.5rem",
       caretColor: "var(--text-color)",
     },
-    ".cm-gutters": { display: "none" },
     ".cm-placeholder": { color: "var(--text-muted)" },
   });
 
@@ -93,6 +118,13 @@
         closeBrackets(),
         syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
         javascript(),
+        themeComp.of([]),
+        tabComp.of([
+          EditorState.tabSize.of(tabSize),
+          indentUnit.of(" ".repeat(tabSize)),
+        ]),
+        gutterComp.of(showLineNumbers ? lineNumbers() : []),
+        wrapComp.of(lineWrap ? EditorView.lineWrapping : []),
         cmPlaceholder(placeholder),
         keymap.of([
           ...closeBracketsKeymap,
@@ -100,7 +132,6 @@
           ...historyKeymap,
           indentWithTab,
         ]),
-        EditorView.lineWrapping,
         theme,
         EditorView.updateListener.of((update) => {
           if (!update.docChanged) return;
@@ -207,6 +238,31 @@
     };
   });
 
+  // Settings changed (here or on another device): reconfigure in place.
+  $effect(() => {
+    const next = {
+      tabSize,
+      showLineNumbers,
+      lineWrap,
+      oneDarkTheme,
+    };
+    const editor = view;
+    if (!editor) return;
+    editor.dispatch({
+      effects: [
+        tabComp.reconfigure([
+          EditorState.tabSize.of(next.tabSize),
+          indentUnit.of(" ".repeat(next.tabSize)),
+        ]),
+        gutterComp.reconfigure(
+          next.showLineNumbers ? lineNumbers() : [],
+        ),
+        wrapComp.reconfigure(next.lineWrap ? EditorView.lineWrapping : []),
+        themeComp.reconfigure(next.oneDarkTheme ? oneDark : []),
+      ],
+    });
+  });
+
   // The parent may replace the code (a template example, a reset): mirror it
   // into the editor without echoing it back through onchange.
   $effect(() => {
@@ -227,7 +283,7 @@
   bind:this={host}
   class="cm-host"
   class:multiline={mode === "statements"}
-  style={`--cm-min-rows:${Math.max(1, minRows)}`}
+  style={`--cm-min-rows:${Math.max(1, minRows)};--cm-font-size:${fontSize}px`}
   aria-label={label}
 ></div>
 
