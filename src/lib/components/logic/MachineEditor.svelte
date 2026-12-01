@@ -364,12 +364,15 @@
     <div class="events-head">
       <span class="label-mono">Events ({state.on?.length ?? 0})</span>
       <span class="add-slot">
-        <IconButton
-          icon="add"
-          label={`Add event to ${name}`}
+        <button
+          type="button"
+          class="btn btn-sm"
+          aria-label={`Add event to ${name}`}
           title="Add event"
           onclick={() => addRow(name)}
-        />
+        >
+          <span class="material-symbols-outlined">add</span> Event
+        </button>
       </span>
     </div>
 
