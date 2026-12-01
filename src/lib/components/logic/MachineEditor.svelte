@@ -639,7 +639,6 @@
                   <span class="label-mono">if</span>
                   <IconButton
                     icon="delete"
-                    danger
                     label="Remove condition"
                     title="Remove condition"
                     onclick={() =>
@@ -661,13 +660,15 @@
               </div>
             {/if}
 
-            <RowActions
-              {row}
-              {stateNames}
-              {logics}
-              inputs={logic.inputs}
-              onchange={(next) => updateRow(name, index, next)}
-            />
+            <div class="row-actions-block">
+              <RowActions
+                {row}
+                {stateNames}
+                {logics}
+                inputs={logic.inputs}
+                onchange={(next) => updateRow(name, index, next)}
+              />
+            </div>
           </div>
         {/if}
       </div>
@@ -1001,8 +1002,9 @@
   .condition-panel {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
-    padding: 0.5rem;
+    gap: 0.25rem;
+    margin: 0.6rem 0;
+    padding: 0.35rem 0.5rem;
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius-sm, 6px);
     background: var(--surface-container-low);
@@ -1014,6 +1016,15 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
+    line-height: 1;
+  }
+
+  .condition-head :global(.icon-btn) {
+    padding: 0;
+  }
+
+  .row-actions-block {
+    margin-top: 0.6rem;
   }
 
   .line-flag {
