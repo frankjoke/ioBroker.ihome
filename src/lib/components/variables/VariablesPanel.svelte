@@ -221,6 +221,13 @@
   }
 
   /** A state variable's current value, or why it has none. */
+  /** How old the live value is; the state line shows the same text. */
+  function stateAgo(v: GlobalVariable): string {
+    if (!v.stateId || !stateExists(v.stateId)) return "";
+    const st: any = ioBroker.states.get(v.stateId);
+    return typeof st?.ts === "number" ? formatValue(st.ts, "ago") : "";
+  }
+
   function stateLabel(v: GlobalVariable): string {
     if (!v.stateId) return "no state";
     if (!stateExists(v.stateId)) return "missing";
@@ -594,6 +601,8 @@
               <span class="var-live" class:missing={!stateExists(v.stateId)}
                 >{stateLabel(v)}</span
               >
+              {#if stateAgo(v)}<span class="hint text-muted">{stateAgo(v)}</span
+                >{/if}
             {/if}
             {#if v.notes}<span class="hint text-muted">{v.notes}</span>{/if}
             <span class="item-actions">

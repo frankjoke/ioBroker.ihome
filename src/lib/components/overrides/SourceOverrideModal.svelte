@@ -663,7 +663,7 @@
     {@render body()}
     <div class="actions">
       <div class="actions-left">
-        {#if override}
+        {#if override && !inline}
           <button
             type="button"
             class="btn btn-danger btn-sm"
@@ -717,7 +717,7 @@
       {@render body()}
       <div class="actions">
         <div class="actions-left">
-          {#if override}
+          {#if override && !inline}
             <button
               type="button"
               class="btn btn-danger btn-sm"

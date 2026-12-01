@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
   import IconButton from "#lib/components/common/IconButton.svelte";
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import SourceOverrideModal from "#lib/components/overrides/SourceOverrideModal.svelte";
@@ -7,7 +8,12 @@
   import StateGeneral from "./StateGeneral.svelte";
   import StateSparkline from "./StateSparkline.svelte";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
-  import { localizeName, splitReading } from "#lib/config/format.ts";
+  import {
+    formatValue,
+    localizeName,
+    splitReading,
+  } from "#lib/config/format.ts";
+  import { glyphForRole, stateRowIcon } from "#lib/config/icon-ops.ts";
   import { normalizeStates } from "#lib/config/state-meta.ts";
   import { stateIdFor } from "#lib/config/variables.ts";
   import { applyRead } from "#lib/utils/transform.ts";
@@ -28,7 +34,11 @@
     removeOverride as removeOverrideEntry,
     upsertOverride,
   } from "#lib/config/source-overrides.ts";
-  import { getHistoryDerived } from "#lib/stores/history-derived.svelte.ts";
+  import {
+    getHistoryDerived,
+    saveHistoryDerived,
+  } from "#lib/stores/history-derived.svelte.ts";
+  import { writeStateCustom } from "#lib/config/state-write.ts";
   import { toast } from "#lib/stores/toasts.svelte.ts";
   import type { HistorySpec } from "#lib/types/device.ts";
   import type { SourceOverride } from "#lib/types/overrides.ts";
@@ -69,6 +79,10 @@
     (ioBroker.states as unknown as Map<string, any>)?.get?.(id),
   );
 
+  /** The state's own icon (nearest state path, else the adapter), the same
+   *  one the state list shows; the role glyph is the last resort. */
+  const stateIcon = $derived(stateRowIcon(objects, id));
+
   /** The reading on the State line, formatted like the tiles. */
   const stateReading = $derived(
     splitReading(
@@ -78,6 +92,10 @@
       normalizeStates(common.states),
       common.role,
     ),
+  );
+
+  const stateAgo = $derived(
+    typeof live?.ts === "number" ? formatValue(live.ts, "ago") : "",
   );
 
   /** A configured history entry has no window of its own; preview the last two
@@ -134,6 +152,65 @@
       override.role ?? meta.role,
     );
     return reading.unit ? `${reading.value} ${reading.unit}` : reading.value;
+  }
+
+  function historyEnabled(key: string): boolean {
+    return historyMode(key) !== "off";
+  }
+
+  async function toggleHistory(key: string, on: boolean): Promise<void> {
+    try {
+      const custom = {
+        ...((object?.common?.custom ?? {}) as Record<string, unknown>),
+      };
+      custom[key] = { ...(custom[key] as object | undefined), enabled: on };
+      await writeStateCustom(id, custom);
+      if (!on) {
+        await saveHistoryDerived(
+          getHistoryDerived().entries.filter(
+            (entry) => !(entry.id === id && entry.adapter === key),
+          ),
+        );
+      }
+      toast.success(`${key} ${on ? "enabled" : "off"}.`);
+    } catch (error) {
+      toast.error(
+        `Could not switch ${key}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
+  async function removeHistory(key: string): Promise<void> {
+    try {
+      const custom = {
+        ...((object?.common?.custom ?? {}) as Record<string, unknown>),
+      };
+      delete custom[key];
+      await writeStateCustom(id, custom);
+      await saveHistoryDerived(
+        getHistoryDerived().entries.filter(
+          (entry) => !(entry.id === id && entry.adapter === key),
+        ),
+      );
+      openHistoryKey = null;
+      toast.success(`${key} history removed.`);
+    } catch (error) {
+      toast.error(
+        `Could not remove ${key}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
+  async function removeOverrideFromLine(overrideId: string): Promise<void> {
+    try {
+      await deleteOverride(overrideId);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error));
+    }
   }
 
   let lastId = untrack(() => id);
@@ -277,6 +354,18 @@
         class="item-line"
         onclick={(event) => onLineClick(event, () => (openState = !openState))}
       >
+        {#if stateIcon}
+          <span class="type-icon" title={stateIcon.from}>
+            <Icon value={stateIcon.value} owner={stateIcon.from} size={16} />
+          </span>
+        {:else}
+          <span class="type-icon" aria-hidden="true">
+            <Icon
+              value={glyphForRole(common.role, common.type) ?? "label"}
+              size={16}
+            />
+          </span>
+        {/if}
         <button
           type="button"
           class="name"
@@ -289,6 +378,7 @@
             ? ` ${stateReading.unit}`
             : ""}</span
         >
+        {#if stateAgo}<span class="hint text-muted">{stateAgo}</span>{/if}
       </div>
       {#if openState}
         <div class="item-editor">
@@ -314,6 +404,15 @@
           class="item-line"
           onclick={(event) => onOverrideLineClick(event, override.id)}
         >
+          <span
+            class="type-icon material-symbols-outlined"
+            role="img"
+            aria-label={override.kind}
+            title={override.kind === "derived"
+              ? "Derived override"
+              : "Repair override"}
+            >{override.kind === "derived" ? "calculate" : "build"}</span
+          >
           <button
             type="button"
             class="name"
@@ -324,7 +423,6 @@
           >
             {override.name}
           </button>
-          <span class="badge">{override.kind}</span>
           <span class="reading mono">{overrideReading(override)}</span>
           {#if override.history}
             <StateSparkline
@@ -332,6 +430,14 @@
               spec={override.history}
             />
           {/if}
+          <span class="item-actions">
+            <IconButton
+              icon="delete"
+              danger
+              label={`Delete override ${override.name}`}
+              onclick={() => void removeOverrideFromLine(override.id)}
+            />
+          </span>
         </div>
         {#if openOverrideId === override.id}
           <div class="item-editor">
@@ -383,6 +489,9 @@
               () => (openHistoryKey = openHistoryKey === key ? null : key),
             )}
         >
+          <span class="type-icon material-symbols-outlined" aria-hidden="true"
+            >history</span
+          >
           <button
             type="button"
             class="name"
@@ -395,6 +504,26 @@
           <span class="badge">{historyMode(key)}</span>
           <span class="reading">
             <StateSparkline stateId={id} spec={LINE_HISTORY} />
+          </span>
+          <span class="item-actions">
+            <label
+              class="check"
+              title={historyEnabled(key) ? "History enabled" : "History off"}
+            >
+              <input
+                type="checkbox"
+                checked={historyEnabled(key)}
+                aria-label={`Enable history for ${key}`}
+                onchange={(event) =>
+                  void toggleHistory(key, event.currentTarget.checked)}
+              />
+            </label>
+            <IconButton
+              icon="delete"
+              danger
+              label={`Remove ${key} history`}
+              onclick={() => void removeHistory(key)}
+            />
           </span>
         </div>
         {#if openHistoryKey === key}
@@ -468,10 +597,14 @@
     flex-wrap: wrap;
   }
 
-  /* The live reading sits at the right end of a section line. */
   .reading {
-    margin-left: auto;
     font-size: var(--body-sm);
+  }
+
+  .type-icon {
+    font-size: 18px;
+    color: var(--text-muted);
+    flex: 0 0 auto;
   }
 
   .items {
