@@ -36,6 +36,7 @@
     label,
     minRows = 2,
     onfocus,
+    onmenu,
   }: {
     code: string;
     onchange: (code: string) => void;
@@ -44,6 +45,8 @@
     label: string;
     minRows?: number;
     onfocus?: () => void;
+    /** Right-click or long-press: open the owner's action menu at x/y. */
+    onmenu?: (x: number, y: number) => void;
   } = $props();
 
   let host = $state<HTMLDivElement>();
@@ -106,12 +109,13 @@
           onchange(text);
         }),
         EditorView.domEventHandlers({
+          contextmenu: (event) => {
+            event.preventDefault();
+            onmenu?.(event.clientX, event.clientY);
+            return true;
+          },
           focus: () => {
             onfocus?.();
-            return false;
-          },
-          blur: () => {
-            remember();
             return false;
           },
         }),
@@ -154,10 +158,50 @@
     view.focus();
   }
 
+  /** A long tap opens the same menu; a drag cancels it (text selection). */
+  let longPress: ReturnType<typeof setTimeout> | null = null;
+  let pressAt = { x: 0, y: 0 };
+
+  function cancelLongPress(): void {
+    if (longPress) clearTimeout(longPress);
+    longPress = null;
+  }
+
   onMount(() => {
     if (!host) return;
     view = new EditorView({ state: buildState(), parent: host });
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") return;
+      cancelLongPress();
+      pressAt = { x: event.clientX, y: event.clientY };
+      longPress = setTimeout(() => {
+        longPress = null;
+        // The native selection menu would race ours; drop the selection.
+        globalThis.getSelection()?.removeAllRanges();
+        onmenu?.(pressAt.x, pressAt.y);
+      }, 550);
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (!longPress) return;
+      if (
+        Math.abs(event.clientX - pressAt.x) > 10 ||
+        Math.abs(event.clientY - pressAt.y) > 10
+      ) {
+        cancelLongPress();
+      }
+    };
+    host.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", cancelLongPress);
+    window.addEventListener("pointercancel", cancelLongPress);
+
     return () => {
+      cancelLongPress();
+      host?.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", cancelLongPress);
+      window.removeEventListener("pointercancel", cancelLongPress);
       view?.destroy();
       view = null;
     };

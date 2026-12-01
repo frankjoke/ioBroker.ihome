@@ -70,6 +70,8 @@
   /** A richer surface (CodeMirror) when the hosting tool registered one. */
   const backend = $derived(getCodeEditorBackend());
   let cm = $state<CodeEditorHandle | null>(null);
+  /** Right-click/long-press menu position, viewport coordinates. */
+  let menu = $state<{ x: number; y: number } | null>(null);
   let editor = $state<HTMLDivElement>();
   let textarea = $state<HTMLTextAreaElement>();
   let highlight = $state<HTMLPreElement>();
@@ -304,6 +306,13 @@
         {label}
         {minRows}
         {onfocus}
+        onmenu={(x, y) => {
+          cm?.rememberSelection();
+          menu = {
+            x: Math.min(x, globalThis.innerWidth - 210),
+            y: Math.min(y, globalThis.innerHeight - 170),
+          };
+        }}
         placeholder={placeholder ??
           (mode === "statements" ? STATEMENT_PLACEHOLDER : "")}
       />
@@ -360,6 +369,49 @@
     {/if}
   {/if}
 </div>
+
+{#if menu}
+  <div
+    class="code-menu-backdrop"
+    role="presentation"
+    onclick={() => (menu = null)}
+  ></div>
+  <div
+    class="code-menu"
+    role="menu"
+    aria-label="Code actions"
+    style={`left:${menu.x}px; top:${menu.y}px`}
+  >
+    <button
+      type="button"
+      role="menuitem"
+      onclick={() => {
+        menu = null;
+        picking = true;
+      }}>Insert state reference…</button
+    >
+    <button
+      type="button"
+      role="menuitem"
+      onclick={() => {
+        menu = null;
+        void toggleCommentSelection();
+      }}>Comment / uncomment</button
+    >
+    {#if allowNoop}
+      <button
+        type="button"
+        role="menuitem"
+        onclick={() => {
+          menu = null;
+          void insertText(
+            mode === "statements" ? "return this.NOOP" : "this.NOOP",
+          );
+        }}>No update</button
+      >
+    {/if}
+  </div>
+{/if}
 
 {#if picking}
   <SourcePicker
@@ -501,5 +553,41 @@
 
   .plain {
     color: inherit;
+  }
+
+  .code-menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+  }
+
+  .code-menu {
+    position: fixed;
+    z-index: 71;
+    min-width: 12rem;
+    display: flex;
+    flex-direction: column;
+    padding: 0.25rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm, 6px);
+    background: var(--surface-color);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  }
+
+  .code-menu button {
+    padding: 0.4rem 0.6rem;
+    border: 0;
+    border-radius: var(--border-radius-sm, 4px);
+    background: none;
+    color: var(--text-color);
+    font: inherit;
+    font-size: var(--body-sm);
+    text-align: left;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .code-menu button:hover {
+    background: var(--surface-container);
   }
 </style>
