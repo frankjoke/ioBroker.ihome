@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.12",
+    "version": "0.6.13",
     "news": {
+      "0.6.13": {
+        "en": "States and Logic now share one internal Workbench tool: States, Actions, Logic, Variables and Constants as tabs of a single page, opened from the cog menu under Tools. Its tabs replace the main bar entries while open; the old States and Logic pages stay reachable in the cog menu as a fallback. Every tab scrolls its own list instead of the page, and all five use the same header row with icon, title, help and actions.",
+        "de": "States und Logic teilen sich jetzt ein internes Workbench-Tool: States, Actions, Logic, Variables und Constants als Tabs einer einzigen Seite, geöffnet über das Zahnradmenü unter Tools. Seine Tabs ersetzen im geöffneten Zustand die Einträge der Hauptleiste; die alten Seiten States und Logic bleiben als Rückfall im Zahnradmenü erreichbar. Jeder Tab scrollt seine eigene Liste statt der Seite, und alle fünf nutzen dieselbe Kopfzeile mit Icon, Titel, Hilfe und Aktionen."
+      },
       "0.6.12": {
         "en": "The Connection tab now keeps the shaded page header with its icon and title, plus a short description above the broker form. The form stays permanently open; nothing else changed.",
         "de": "Der Connection-Tab behält jetzt die schattierte Seitenkopfzeile mit Icon und Titel sowie eine kurze Beschreibung über dem Broker-Formular. Das Formular bleibt dauerhaft geöffnet; sonst hat sich nichts geändert."

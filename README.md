@@ -159,6 +159,10 @@ Vite 8 runs **one dev server per project**: if it says another process holds
 the project, stop that server first (or append `-- --bypass-lock`).
 
 ## Changelog
+### 0.6.13 (2026-12-01)
+
+States and Logic now share one internal Workbench tool, opened from the cog menu under Tools. Its tabs are States, Actions, Logic, Variables and Constants, and they replace the main bar entries while it is open; the old States and Logic pages stay reachable in the cog menu as a fallback. Each tab scrolls its own list instead of the page, and all five use the same header row with icon, title, help and actions.
+
 ### 0.6.12 (2026-11-30)
 
 The Connection tab now keeps the shaded page header with its icon and title, plus a short description above the broker form. The form stays permanently open; nothing else changed.
