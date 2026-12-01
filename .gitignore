@@ -42,3 +42,7 @@ docs/
 
 # Isolated worktrees
 .worktrees/
+
+# Local editor/registry settings in plugin workspaces
+iplugins/*/.vscode/
+iplugins/*/.npmrc
