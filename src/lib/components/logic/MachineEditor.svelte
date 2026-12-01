@@ -162,6 +162,7 @@
   }
 
   function addState() {
+    openOption = "states";
     let index = stateNames.length + 1;
     let name = `State${index}`;
     while (name in logic.states) name = `State${++index}`;
@@ -631,176 +632,176 @@
       tabs={optionTabs}
     >
       {#snippet actions()}
-        {#if openOption === "states"}
-          <IconButton
-            icon="add"
-            label="Add state"
-            title="Add state"
-            onclick={addState}
-          />
-        {/if}
+        <button type="button" class="btn btn-sm" onclick={addState}>
+          <span class="material-symbols-outlined">add</span> State
+        </button>
       {/snippet}
       {#snippet children(id)}
         {#if id === "states"}
           <div class="states-body">
-    {#each Object.entries(logic.states) as [name, state] (name)}
-      {@const stateOpen = openState === name}
-      <div class="item" class:open={stateOpen}>
-        <!-- svelte-ignore a11y_click_events_have_key_events -->
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div class="item-line" onclick={(e) => onLineClick(e, name)}>
-          {#if stateOpen}
-            <input
-              class="name-input"
-              value={name}
-              aria-label={`Name for ${name}`}
-              onchange={(e) => renameState(name, e.currentTarget.value)}
-            />
-          {:else}
-            <button
-              type="button"
-              class="name"
-              onclick={() => toggleState(name)}
-            >
-              {name}
-            </button>
-          {/if}
-          {#if logic.start ? logic.start === name : stateNames[0] === name}
-            <span class="badge badge-secondary">start</span>
-          {/if}
-          <span class="hint text-muted">
-            {(state.on ?? []).length} event{(state.on ?? []).length === 1
-              ? ""
-              : "s"}{state.after
-              ? ` · after ${state.after.time} → ${state.after.goto}`
-              : ""}
-          </span>
-          <span class="item-actions">
-            <IconButton
-              icon="arrow_upward"
-              label={`Move ${name} up`}
-              title="Move up"
-              disabled={stateNames.indexOf(name) === 0}
-              onclick={() => moveState(name, -1)}
-            />
-            <IconButton
-              icon="arrow_downward"
-              label={`Move ${name} down`}
-              title="Move down"
-              disabled={stateNames.indexOf(name) === stateNames.length - 1}
-              onclick={() => moveState(name, 1)}
-            />
-            <IconButton
-              icon="delete"
-              danger
-              label={`Delete ${name}`}
-              title="Delete"
-              disabled={stateNames.length <= 1}
-              onclick={() => (pendingDelete = { kind: "state", name })}
-            />
-          </span>
-        </div>
+            {#each Object.entries(logic.states) as [name, state] (name)}
+              {@const stateOpen = openState === name}
+              <div class="item" class:open={stateOpen}>
+                <!-- svelte-ignore a11y_click_events_have_key_events -->
+                <!-- svelte-ignore a11y_no_static_element_interactions -->
+                <div class="item-line" onclick={(e) => onLineClick(e, name)}>
+                  {#if stateOpen}
+                    <input
+                      class="name-input"
+                      value={name}
+                      aria-label={`Name for ${name}`}
+                      onchange={(e) => renameState(name, e.currentTarget.value)}
+                    />
+                  {:else}
+                    <button
+                      type="button"
+                      class="name"
+                      onclick={() => toggleState(name)}
+                    >
+                      {name}
+                    </button>
+                  {/if}
+                  {#if logic.start ? logic.start === name : stateNames[0] === name}
+                    <span class="badge badge-secondary">start</span>
+                  {/if}
+                  <span class="hint text-muted">
+                    {(state.on ?? []).length} event{(state.on ?? []).length ===
+                    1
+                      ? ""
+                      : "s"}{state.after
+                      ? ` · after ${state.after.time} → ${state.after.goto}`
+                      : ""}
+                  </span>
+                  <span class="item-actions">
+                    <IconButton
+                      icon="arrow_upward"
+                      label={`Move ${name} up`}
+                      title="Move up"
+                      disabled={stateNames.indexOf(name) === 0}
+                      onclick={() => moveState(name, -1)}
+                    />
+                    <IconButton
+                      icon="arrow_downward"
+                      label={`Move ${name} down`}
+                      title="Move down"
+                      disabled={stateNames.indexOf(name) ===
+                        stateNames.length - 1}
+                      onclick={() => moveState(name, 1)}
+                    />
+                    <IconButton
+                      icon="delete"
+                      danger
+                      label={`Delete ${name}`}
+                      title="Delete"
+                      disabled={stateNames.length <= 1}
+                      onclick={() => (pendingDelete = { kind: "state", name })}
+                    />
+                  </span>
+                </div>
 
-        {#if stateOpen}
-          <div class="item-editor">
-            <div class="state-options">
-              <OptionTabs
-                bind:value={stateTab}
-                label="State options"
-                tabs={stateTabs(state)}
-                collapsible={false}
-              >
-                {#snippet children(id)}
-                  <div class="option-body">
-                    {#if id === "enter"}
-                      <CodeField
-                        code={state.enter?.code ?? ""}
-                        mode="statements"
-                        label="On enter"
-                        minRows={3}
-                        {logics}
-                        inputs={logic.inputs}
-                        onchange={(code) =>
-                          updateState(name, {
-                            ...state,
-                            enter: code.trim() ? { code } : undefined,
-                          })}
-                      />
-                    {:else if id === "exit"}
-                      <CodeField
-                        code={state.exit?.code ?? ""}
-                        mode="statements"
-                        label="On exit"
-                        minRows={3}
-                        {logics}
-                        inputs={logic.inputs}
-                        onchange={(code) =>
-                          updateState(name, {
-                            ...state,
-                            exit: code.trim() ? { code } : undefined,
-                          })}
-                      />
-                    {:else}
-                      <div class="row">
-                        <label class="inline"
-                          >after
-                          <input
-                            class="duration"
-                            aria-label={`After time for ${name}`}
-                            placeholder="100ms"
-                            value={state.after?.time ?? ""}
-                            onchange={(e) =>
-                              updateState(name, {
-                                ...state,
-                                after: e.currentTarget.value.trim()
-                                  ? {
-                                      time: e.currentTarget.value.trim(),
-                                      goto:
-                                        state.after?.goto ??
-                                        stateNames.find((s) => s !== name) ??
-                                        name,
-                                    }
-                                  : undefined,
-                              })}
-                          />
-                        </label>
-                        <label class="inline"
-                          >goto
-                          <select
-                            aria-label={`After target for ${name}`}
-                            value={state.after?.goto ?? ""}
-                            onchange={(e) =>
-                              updateState(name, {
-                                ...state,
-                                after: state.after
-                                  ? {
-                                      ...state.after,
-                                      goto: e.currentTarget.value,
-                                    }
-                                  : {
-                                      time: "1m",
-                                      goto: e.currentTarget.value,
-                                    },
-                              })}
-                          >
-                            <option value="">— none —</option>
-                            {#each stateNames as target (target)}
-                              <option value={target}>{target}</option>
-                            {/each}
-                          </select>
-                        </label>
-                      </div>
-                    {/if}
+                {#if stateOpen}
+                  <div class="item-editor">
+                    <div class="state-options">
+                      <OptionTabs
+                        bind:value={stateTab}
+                        label="State options"
+                        tabs={stateTabs(state)}
+                        collapsible={false}
+                      >
+                        {#snippet children(id)}
+                          <div class="option-body">
+                            {#if id === "enter"}
+                              <CodeField
+                                code={state.enter?.code ?? ""}
+                                mode="statements"
+                                label="On enter"
+                                minRows={3}
+                                {logics}
+                                inputs={logic.inputs}
+                                onchange={(code) =>
+                                  updateState(name, {
+                                    ...state,
+                                    enter: code.trim() ? { code } : undefined,
+                                  })}
+                              />
+                            {:else if id === "exit"}
+                              <CodeField
+                                code={state.exit?.code ?? ""}
+                                mode="statements"
+                                label="On exit"
+                                minRows={3}
+                                {logics}
+                                inputs={logic.inputs}
+                                onchange={(code) =>
+                                  updateState(name, {
+                                    ...state,
+                                    exit: code.trim() ? { code } : undefined,
+                                  })}
+                              />
+                            {:else}
+                              <div class="row">
+                                <label class="inline"
+                                  >after
+                                  <input
+                                    class="duration"
+                                    aria-label={`After time for ${name}`}
+                                    placeholder="100ms"
+                                    value={state.after?.time ?? ""}
+                                    onchange={(e) =>
+                                      updateState(name, {
+                                        ...state,
+                                        after: e.currentTarget.value.trim()
+                                          ? {
+                                              time: e.currentTarget.value.trim(),
+                                              goto:
+                                                state.after?.goto ??
+                                                stateNames.find(
+                                                  (s) => s !== name,
+                                                ) ??
+                                                name,
+                                            }
+                                          : undefined,
+                                      })}
+                                  />
+                                </label>
+                                <label class="inline"
+                                  >goto
+                                  <select
+                                    aria-label={`After target for ${name}`}
+                                    value={state.after?.goto ?? ""}
+                                    onchange={(e) =>
+                                      updateState(name, {
+                                        ...state,
+                                        after: state.after
+                                          ? {
+                                              ...state.after,
+                                              goto: e.currentTarget.value,
+                                            }
+                                          : {
+                                              time: "1m",
+                                              goto: e.currentTarget.value,
+                                            },
+                                      })}
+                                  >
+                                    <option value="">— none —</option>
+                                    {#each stateNames as target (target)}
+                                      <option value={target}>{target}</option>
+                                    {/each}
+                                  </select>
+                                </label>
+                              </div>
+                            {/if}
+                          </div>
+                        {/snippet}
+                      </OptionTabs>
+                    </div>
+
+                    {@render eventList(name, state)}
                   </div>
-                {/snippet}
-              </OptionTabs>
-            </div>
-
-            {@render eventList(name, state)}
+                {/if}
+              </div>
+            {/each}
           </div>
-        {/if}
-      </div>
-    {/each}</div>
         {:else if id === "init"}
           <div class="option-body">
             <p class="hint text-muted">
@@ -869,7 +870,6 @@
       {/snippet}
     </OptionTabs>
   </div>
-
 </div>
 
 {#if pendingDelete}

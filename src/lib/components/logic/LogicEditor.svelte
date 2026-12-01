@@ -189,9 +189,6 @@
       {logics}
       onchange={(next) => patch({ output: next })}
     />
-  </div>
-
-  <div class="block">
     <div class="form-grid">
       <label class="field"
         ><span class="label-mono">Rooms</span>
