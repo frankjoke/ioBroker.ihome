@@ -53,7 +53,7 @@
     id: string;
     object: any;
     live: any;
-    onchanged: () => void;
+    onchanged: (name?: string) => void;
   } = $props();
 
   const objects = $derived(ioBroker.objects as unknown as Map<string, any>);
@@ -269,7 +269,7 @@
       nextSaved.rooms = [...draft.rooms];
       nextSaved.functions = [...draft.functions];
       saved = { ...nextSaved };
-      onchanged();
+      onchanged(name);
     } catch (failure) {
       error = failure instanceof Error ? failure.message : String(failure);
     } finally {

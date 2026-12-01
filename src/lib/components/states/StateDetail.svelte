@@ -287,7 +287,7 @@
       );
     }
     openOverrideId = next.id;
-    toast.success("Override saved.");
+    toast.success(`Override “${next.name}” saved.`);
   }
 
   /** Remove the broker object and its value; history and iHome references stay. */
@@ -314,6 +314,7 @@
   }
 
   async function deleteOverride(idToRemove: string): Promise<void> {
+    const removed = overrides.find((entry) => entry.id === idToRemove);
     const registry = getOverrideRegistry();
     const result = await commitOverrides(
       removeOverrideEntry(registry, idToRemove),
@@ -327,7 +328,7 @@
       );
     }
     openOverrideId = null;
-    toast.success("Override removed.");
+    toast.success(`Override “${removed?.name ?? idToRemove}” removed.`);
   }
 </script>
 
@@ -418,7 +419,10 @@
               {id}
               {object}
               {live}
-              onchanged={() => toast.success("State settings saved.")}
+              onchanged={(name) =>
+                toast.success(
+                  `State “${name || localizeName(common.name) || id}” saved.`,
+                )}
             />
           {/key}
         </div>
