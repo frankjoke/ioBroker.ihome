@@ -1453,8 +1453,6 @@
   }
 
   .history.embedded .item-editor {
-    padding: 0;
-    border: 0;
-    background: transparent;
+    padding: 0.5rem;
   }
 </style>

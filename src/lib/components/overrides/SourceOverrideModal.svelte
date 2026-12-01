@@ -671,7 +671,9 @@
 {/snippet}
 
 {#if inline}
-  {@render body()}
+  <div class="override-inline">
+    {@render body()}
+  </div>
 {:else}
   <div
     class="modal"
@@ -742,6 +744,12 @@
 {/if}
 
 <style>
+  .override-inline {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
   .modal {
     position: fixed;
     inset: 0;
