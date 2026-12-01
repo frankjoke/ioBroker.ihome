@@ -108,6 +108,15 @@
   let valueTouched = false;
 
   const dirty = $derived(JSON.stringify(draft) !== JSON.stringify(saved));
+
+  /** The owning line renders the Save/Cancel buttons, so it needs the state. */
+  export function isDirty(): boolean {
+    return dirty;
+  }
+
+  export function isBusy(): boolean {
+    return busy;
+  }
   const common = $derived((object?.common ?? {}) as Record<string, any>);
   const managed = $derived<string | undefined>(
     object?.native?.ihomeCollection?.plugin,
@@ -182,7 +191,7 @@
     }
   }
 
-  async function save(): Promise<void> {
+  export async function save(): Promise<void> {
     const name = draft.name.trim();
     if (name !== saved.name && !name) {
       error = "The state name must not be empty.";
@@ -268,7 +277,7 @@
     }
   }
 
-  function reset(): void {
+  export function reset(): void {
     draft = {
       ...saved,
       states: { ...saved.states },
@@ -417,24 +426,6 @@
     </div>
 
     {#if error}<p class="hint text-danger">{error}</p>{/if}
-
-    <div class="actions">
-      <button
-        type="button"
-        class="btn btn-sm"
-        disabled={!dirty || busy}
-        onclick={reset}
-      >
-        <span class="material-symbols-outlined" aria-hidden="true">close</span>
-        Cancel
-      </button>
-      <button
-        type="button"
-        class="btn btn-primary btn-sm"
-        disabled={!dirty || busy}
-        onclick={() => void save()}>{busy ? "Saving…" : "Save"}</button
-      >
-    </div>
   </div>
 
   <div class="live-value section-panel">
@@ -595,8 +586,7 @@
     align-self: flex-start;
   }
 
-  .value-row .btn .material-symbols-outlined,
-  .actions .btn .material-symbols-outlined {
+  .value-row .btn .material-symbols-outlined {
     font-size: 14px;
   }
 
@@ -611,12 +601,6 @@
   .value-hint {
     margin: 0;
     overflow-wrap: anywhere;
-  }
-
-  .actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.4rem;
   }
 
   @media (max-width: 560px) {

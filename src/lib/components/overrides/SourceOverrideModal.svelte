@@ -115,6 +115,18 @@
     !override || JSON.stringify(draft) !== JSON.stringify(savedDraft),
   );
 
+  // Inline, the owning line renders Save/Cancel; the modal keeps its footer.
+  export function isDirty(): boolean {
+    return dirty;
+  }
+  export function isBusy(): boolean {
+    return busy;
+  }
+  export function reset(): void {
+    draft = JSON.parse(JSON.stringify(savedDraft)) as SourceOverride;
+    error = "";
+  }
+
   const objects = $derived(ioBroker.objects as Map<string, any>);
   const states = $derived(ioBroker.states as Map<string, any>);
   const stateHasHistory = $derived(
@@ -298,7 +310,7 @@
     };
   }
 
-  async function save(): Promise<void> {
+  export async function save(): Promise<void> {
     error = "";
     const name = draft.name.trim();
     if (!/[A-Za-z0-9]/.test(name)) {
@@ -659,39 +671,7 @@
 {/snippet}
 
 {#if inline}
-  <div class="override-inline">
-    {@render body()}
-    <div class="actions">
-      <div class="actions-left">
-        {#if override && !inline}
-          <button
-            type="button"
-            class="btn btn-danger btn-sm"
-            disabled={busy}
-            onclick={() => (confirmDelete = true)}
-          >
-            <span class="material-symbols-outlined">delete</span>
-            Delete
-          </button>
-        {/if}
-      </div>
-      <div class="actions-buttons">
-        <button type="button" class="btn btn-sm" onclick={onClose}>
-          <span class="material-symbols-outlined" aria-hidden="true">close</span
-          >
-          Close
-        </button>
-        <button
-          type="button"
-          class="btn btn-primary btn-sm"
-          disabled={busy || !dirty}
-          onclick={save}
-        >
-          Save
-        </button>
-      </div>
-    </div>
-  </div>
+  {@render body()}
 {:else}
   <div
     class="modal"

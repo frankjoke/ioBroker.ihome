@@ -56,6 +56,17 @@
     ondelete?: (id: string) => void;
   } = $props();
 
+  type EditorHandle = {
+    isDirty: () => boolean;
+    isBusy: () => boolean;
+    save: () => Promise<void>;
+    reset: () => void;
+  };
+
+  let stateEditor = $state<EditorHandle | null>(null);
+  let overrideEditor = $state<EditorHandle | null>(null);
+  let historyEditor = $state<EditorHandle | null>(null);
+
   let openState = $state(true);
   let openOverrideId = $state<string | null>(null);
   let openHistoryKey = $state<string | null>(null);
@@ -379,11 +390,29 @@
             : ""}</span
         >
         {#if stateAgo}<span class="hint text-muted">{stateAgo}</span>{/if}
+        {#if openState}
+          <span class="item-actions">
+            <button
+              type="button"
+              class="btn btn-sm"
+              disabled={!stateEditor?.isDirty() || stateEditor?.isBusy()}
+              onclick={() => stateEditor?.reset()}>Cancel</button
+            >
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              disabled={!stateEditor?.isDirty() || stateEditor?.isBusy()}
+              onclick={() => void stateEditor?.save()}
+              >{stateEditor?.isBusy() ? "Saving…" : "Save"}</button
+            >
+          </span>
+        {/if}
       </div>
       {#if openState}
         <div class="item-editor">
           {#key id}
             <StateGeneral
+              bind:this={stateEditor}
               {id}
               {object}
               {live}
@@ -431,6 +460,23 @@
             />
           {/if}
           <span class="item-actions">
+            {#if openOverrideId === override.id}
+              <button
+                type="button"
+                class="btn btn-sm"
+                disabled={!overrideEditor?.isDirty() ||
+                  overrideEditor?.isBusy()}
+                onclick={() => overrideEditor?.reset()}>Cancel</button
+              >
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                disabled={!overrideEditor?.isDirty() ||
+                  overrideEditor?.isBusy()}
+                onclick={() => void overrideEditor?.save()}
+                >{overrideEditor?.isBusy() ? "Saving…" : "Save"}</button
+              >
+            {/if}
             <IconButton
               icon="delete"
               danger
@@ -442,6 +488,7 @@
         {#if openOverrideId === override.id}
           <div class="item-editor">
             <SourceOverrideModal
+              bind:this={overrideEditor}
               inline
               stateId={id}
               {object}
@@ -460,9 +507,28 @@
       <div class="item open">
         <div class="item-line">
           <span class="name">New override</span>
+          <span class="item-actions">
+            <button
+              type="button"
+              class="btn btn-sm"
+              disabled={!overrideEditor?.isDirty() || overrideEditor?.isBusy()}
+              onclick={() => {
+                overrideEditor?.reset();
+                openOverrideId = null;
+              }}>Cancel</button
+            >
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              disabled={!overrideEditor?.isDirty() || overrideEditor?.isBusy()}
+              onclick={() => void overrideEditor?.save()}
+              >{overrideEditor?.isBusy() ? "Saving…" : "Save"}</button
+            >
+          </span>
         </div>
         <div class="item-editor">
           <SourceOverrideModal
+            bind:this={overrideEditor}
             inline
             stateId={id}
             {object}
@@ -517,7 +583,23 @@
                 onchange={(event) =>
                   void toggleHistory(key, event.currentTarget.checked)}
               />
+              <span>Enabled</span>
             </label>
+            {#if openHistoryKey === key}
+              <button
+                type="button"
+                class="btn btn-sm"
+                disabled={!historyEditor?.isDirty() || historyEditor?.isBusy()}
+                onclick={() => historyEditor?.reset()}>Cancel</button
+              >
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                disabled={!historyEditor?.isDirty() || historyEditor?.isBusy()}
+                onclick={() => void historyEditor?.save()}
+                >{historyEditor?.isBusy() ? "Saving…" : "Save"}</button
+              >
+            {/if}
             <IconButton
               icon="delete"
               danger
@@ -527,18 +609,18 @@
           </span>
         </div>
         {#if openHistoryKey === key}
-          <div class="item-editor">
-            {#key id}
-              <HistoryData
-                stateId={id}
-                customKeys={historyKeys}
-                {object}
-                defaultAdapter={defaultHistory}
-                adapters={historyCandidates}
-                openAdapter={key}
-              />
-            {/key}
-          </div>
+          {#key id}
+            <HistoryData
+              bind:this={historyEditor}
+              embedded
+              stateId={id}
+              customKeys={historyKeys}
+              {object}
+              defaultAdapter={defaultHistory}
+              adapters={historyCandidates}
+              openAdapter={key}
+            />
+          {/key}
         {/if}
       </div>
     {/each}

@@ -47,6 +47,7 @@
     defaultAdapter,
     adapters = [],
     openAdapter = $bindable(""),
+    embedded = false,
   }: {
     stateId: string;
     customKeys: string[];
@@ -56,6 +57,8 @@
     adapters?: string[];
     /** The open adapter; owned by the parent so it survives tab switches. */
     openAdapter?: string;
+    /** The owning list line renders the frame and the Save/Cancel buttons. */
+    embedded?: boolean;
   } = $props();
 
   const DURATIONS = [
@@ -300,6 +303,31 @@
         retentionDirty ||
         derivedDirty),
   );
+
+  /** The owning line renders Save/Cancel; it reads the draft through these. */
+  export function isDirty(): boolean {
+    return configDirty;
+  }
+  export function isBusy(): boolean {
+    return saving;
+  }
+  export async function save(): Promise<void> {
+    await saveConfig();
+  }
+  export function reset(): void {
+    const key = openAdapter;
+    if (!key) return;
+    draftMode = loggingModeOf(key);
+    seedDerivedDrafts(derivedEntryOf(key));
+    seededDocument = isHistoryDerivedLoaded();
+    draftAlias = aliasOf(key);
+    draftRetention = retentionPresetOf(key);
+    draftRetentionDays = String(
+      Math.round(retentionDays(customValue(key)) ?? 0),
+    );
+    error = "";
+    message = "";
+  }
 
   async function saveConfig(): Promise<void> {
     const key = openAdapter;
@@ -814,7 +842,7 @@
   });
 </script>
 
-<div class="history">
+<div class="history" class:embedded>
   {#if customKeys.length === 0}
     <p class="hint text-muted">
       No history adapter is configured for this state. Use + History on the tab
@@ -1406,5 +1434,27 @@
 
   .small input.duration {
     width: 7rem;
+  }
+
+  /* The owning line is the frame; this is just its content. */
+  .history.embedded .items {
+    gap: 0;
+  }
+
+  .history.embedded .item,
+  .history.embedded .item.open {
+    border: 0;
+    background: transparent;
+    border-radius: 0;
+  }
+
+  .history.embedded .item > .item-line {
+    display: none;
+  }
+
+  .history.embedded .item-editor {
+    padding: 0;
+    border: 0;
+    background: transparent;
   }
 </style>
