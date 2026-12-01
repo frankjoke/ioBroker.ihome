@@ -66,9 +66,7 @@ it("maps legacy config routes into the tool", () => {
   expect(legacyToolTarget("#/states?state=a.b")).toBe(
     "/tool/workbench?tab=states&state=a.b",
   );
-  expect(legacyToolTarget("#/variables")).toBe(
-    "/tool/workbench?tab=variables",
-  );
+  expect(legacyToolTarget("#/variables")).toBe("/tool/workbench?tab=variables");
   expect(legacyToolTarget("#/logic")).toBe("/tool/workbench?tab=logic");
   expect(legacyToolTarget("#/logic?kind=actions")).toBe(
     "/tool/workbench?tab=actions",
