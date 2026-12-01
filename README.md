@@ -159,6 +159,10 @@ Vite 8 runs **one dev server per project**: if it says another process holds
 the project, stop that server first (or append `-- --bypass-lock`).
 
 ## Changelog
+### 0.6.14 (2026-12-01)
+
+The States & Logic Workbench gained a folding state detail: State, override and history lines carry their icon, live value and sparkline, with Save/Cancel on the line and a confirmation before a red trash. History offers a 2-day range, toasts name the item they saved, and overrides round their current value to the set decimals. On touch screens the cog menu opens a tool in a new tab with a dedicated button. The old States, Logic and Variables links redirect into the Workbench and deep links select the state or logic they name; the cog no longer lists the old pages. The Settings tool now initialises the stores its tabs need (templates, icons, pages, formulas, logic), so their editors load and save, and applying a template opens the logic or action it created.
+
 ### 0.6.13 (2026-12-01)
 
 States and Logic now share one internal Workbench tool, opened from the cog menu under Tools. Its tabs are States, Actions, Logic, Variables and Constants, and they replace the main bar entries while it is open; the old States and Logic pages stay reachable in the cog menu as a fallback. Each tab scrolls its own list instead of the page, and all five use the same header row with icon, title, help and actions.

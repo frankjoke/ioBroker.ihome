@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.13",
+    "version": "0.6.14",
     "news": {
+      "0.6.14": {
+        "en": "The States & Logic Workbench gained a folding state detail: State, override and history lines carry their icon, live value and sparkline, with Save/Cancel on the line and a confirmation before a red trash. History offers a 2-day range, toasts name the item they saved, and overrides round their current value to the set decimals. On touch screens the cog menu opens a tool in a new tab with a dedicated button. The old States, Logic and Variables links redirect into the Workbench and deep links select the state or logic they name; the cog no longer lists the old pages. The Settings tool now initialises the stores its tabs need (templates, icons, pages, formulas, logic), so their editors load and save, and applying a template opens the logic or action it created.",
+        "de": "Das States & Logic-Workbench hat eine aufklappbare State-Detailansicht: State-, Override- und History-Zeilen tragen ihr Icon, den Live-Wert und eine Sparkline, Save/Cancel stehen in der Zeile und ein roter Papierkorb fragt nach. History bietet einen 2-Tage-Bereich, Meldungen nennen das gespeicherte Element, und Overrides runden ihren aktuellen Wert auf die eingestellten Dezimalstellen. Auf Touch-Geräten öffnet das Zahnradmenü ein Tool über eine eigene Schaltfläche in einem neuen Tab. Alte States-, Logic- und Variables-Links leiten in die Workbench um, Deep-Links wählen den genannten State bzw. Logic aus; das Zahnrad listet die alten Seiten nicht mehr. Das Settings-Tool initialisiert nun die Stores seiner Tabs (Templates, Icons, Pages, Formulas, Logic), sodass deren Editoren laden und speichern, und das Anwenden einer Vorlage öffnet die erzeugte Logic bzw. Action."
+      },
       "0.6.13": {
         "en": "States and Logic now share one internal Workbench tool: States, Actions, Logic, Variables and Constants as tabs of a single page, opened from the cog menu under Tools. Its tabs replace the main bar entries while open; the old States and Logic pages stay reachable in the cog menu as a fallback. Every tab scrolls its own list instead of the page, and all five use the same header row with icon, title, help and actions.",
         "de": "States und Logic teilen sich jetzt ein internes Workbench-Tool: States, Actions, Logic, Variables und Constants als Tabs einer einzigen Seite, geöffnet über das Zahnradmenü unter Tools. Seine Tabs ersetzen im geöffneten Zustand die Einträge der Hauptleiste; die alten Seiten States und Logic bleiben als Rückfall im Zahnradmenü erreichbar. Jeder Tab scrollt seine eigene Liste statt der Seite, und alle fünf nutzen dieselbe Kopfzeile mit Icon, Titel, Hilfe und Aktionen."
