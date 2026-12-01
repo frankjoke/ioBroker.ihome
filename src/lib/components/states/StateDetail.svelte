@@ -72,6 +72,8 @@
   let openHistoryKey = $state<string | null>(null);
   let deleting = $state(false);
   let deleteBusy = $state(false);
+  let pendingOverrideDelete = $state<SourceOverride | null>(null);
+  let pendingHistoryDelete = $state<string | null>(null);
 
   const overrides = $derived(
     overridesForState(getOverrideRegistry(), id, variables),
@@ -481,7 +483,7 @@
               icon="delete"
               danger
               label={`Delete override ${override.name}`}
-              onclick={() => void removeOverrideFromLine(override.id)}
+              onclick={() => (pendingOverrideDelete = override)}
             />
           </span>
         </div>
@@ -604,7 +606,7 @@
               icon="delete"
               danger
               label={`Remove ${key} history`}
-              onclick={() => void removeHistory(key)}
+              onclick={() => (pendingHistoryDelete = key)}
             />
           </span>
         </div>
@@ -627,6 +629,42 @@
       </div>
     {/each}
   </div>
+
+  {#if pendingOverrideDelete}
+    <ConfirmModal
+      title={`Delete override “${pendingOverrideDelete.name}”?`}
+      confirmLabel="Delete"
+      onConfirm={() => {
+        const entry = pendingOverrideDelete;
+        pendingOverrideDelete = null;
+        if (entry) void removeOverrideFromLine(entry.id);
+      }}
+      onCancel={() => (pendingOverrideDelete = null)}
+    >
+      <p class="text-muted">
+        Slots bound to it fall back to the raw state; rules naming it lose the
+        local.
+      </p>
+    </ConfirmModal>
+  {/if}
+
+  {#if pendingHistoryDelete}
+    <ConfirmModal
+      title={`Remove ${pendingHistoryDelete} history?`}
+      confirmLabel="Remove"
+      onConfirm={() => {
+        const key = pendingHistoryDelete;
+        pendingHistoryDelete = null;
+        if (key) void removeHistory(key);
+      }}
+      onCancel={() => (pendingHistoryDelete = null)}
+    >
+      <p class="text-muted">
+        The state stops logging through {pendingHistoryDelete}. Points already
+        stored in that adapter stay.
+      </p>
+    </ConfirmModal>
+  {/if}
 
   {#if deleting}
     <ConfirmModal
