@@ -225,7 +225,7 @@
   <div class="row fields-row top-row">
     {#if reading}
       <label class="field value-field">
-        <span class="label-mono">Current value</span>
+        <span class="label-mono">Output: current value</span>
         {#if multiline}
           <textarea
             class="value-text mono"

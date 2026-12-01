@@ -179,9 +179,6 @@
 
 <div class="editor-body">
   <div class="block section-panel">
-    <div class="block-head">
-      <span class="label-mono">Output</span>
-    </div>
     <OutputEditor
       {output}
       {reading}
@@ -363,14 +360,6 @@
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
-  }
-
-  .block-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    min-height: 1.6rem;
   }
 
   .test-head {
