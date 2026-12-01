@@ -23,6 +23,7 @@
     removeOverride as removeOverrideEntry,
     upsertOverride,
   } from "#lib/config/source-overrides.ts";
+  import { toast } from "#lib/stores/toasts.svelte.ts";
   import type { SourceOverride } from "#lib/types/overrides.ts";
   import type { GlobalVariable } from "#lib/config/variables.ts";
 
@@ -45,7 +46,6 @@
   let openHistoryAdapter = $state("");
   let overrideAutoTried = false;
   let historyAutoTried = false;
-  let message = $state("");
   let deleting = $state(false);
   let deleteBusy = $state(false);
 
@@ -141,8 +141,12 @@
 
   export async function addHistory(): Promise<void> {
     const result = await addStateHistory(id, object, objects);
-    message = result.message;
-    if (result.ok) tab = "history";
+    if (result.ok) {
+      toast.success(result.message);
+      tab = "history";
+    } else {
+      toast.error(result.message);
+    }
   }
 
   async function saveOverride(next: SourceOverride): Promise<void> {
@@ -159,14 +163,13 @@
       );
     }
     openOverrideId = next.id;
-    message = "Override saved.";
+    toast.success("Override saved.");
   }
 
   /** Remove the broker object and its value; history and iHome references stay. */
   async function deleteState(): Promise<void> {
     if (deleteBusy) return;
     deleteBusy = true;
-    message = "";
     try {
       await ioBroker.emitAsync("delObject", id);
       await ioBroker.emitAsync("delState", id).catch(() => undefined);
@@ -176,9 +179,11 @@
       ondelete?.(id);
     } catch (error) {
       deleting = false;
-      message = `Delete failed: ${
-        error instanceof Error ? error.message : String(error)
-      }`;
+      toast.error(
+        `Delete failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
     } finally {
       deleteBusy = false;
     }
@@ -198,7 +203,7 @@
       );
     }
     openOverrideId = null;
-    message = "Override removed.";
+    toast.success("Override removed.");
   }
 </script>
 
@@ -245,7 +250,7 @@
             {id}
             {object}
             {live}
-            onchanged={() => (message = "State settings saved.")}
+            onchanged={() => toast.success("State settings saved.")}
           />
         {/key}
       {:else if active === "override"}
@@ -363,8 +368,6 @@
       </p>
     </ConfirmModal>
   {/if}
-
-  {#if message}<p class="hint text-muted">{message}</p>{/if}
 </div>
 
 <style>

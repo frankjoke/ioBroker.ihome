@@ -399,6 +399,21 @@
   {/if}
 
   {#if draft.kind === "repair"}
+    <div class="preview">
+      <span class="label-mono">Current value</span>
+      <span class="mono"
+        >{formatValue(
+          applyRead(liveValue, draft.transform),
+          draft.unit ?? text(common.unit) ?? undefined,
+        )}</span
+      >
+      {#if draft.transform}
+        <span class="hint text-muted"
+          >raw {formatValue(liveValue, text(common.unit) || undefined)}</span
+        >
+      {/if}
+    </div>
+
     <div class="grid">
       <label class="field">
         <span class="label-mono">Type</span>
