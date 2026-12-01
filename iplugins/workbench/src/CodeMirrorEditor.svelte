@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import beautify from "js-beautify";
   import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
   import {
     defaultKeymap,
@@ -187,6 +188,42 @@
 
   export function focusEditor(): void {
     view?.focus();
+  }
+
+  /** JSON when the document is valid JSON, otherwise JavaScript. */
+  function formatText(text: string): string | null {
+    const trimmed = text.trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      try {
+        return JSON.stringify(JSON.parse(trimmed), null, tabSize);
+      } catch {
+        // Not JSON: fall through to the JavaScript formatter.
+      }
+    }
+    try {
+      const out = beautify.js_beautify(text, {
+        indent_size: tabSize,
+        brace_style: "collapse",
+        end_with_newline: false,
+      });
+      return out.trim() && out !== text ? out : null;
+    } catch {
+      return null;
+    }
+  }
+
+  export function formatCode(): void {
+    if (!view) return;
+    const current = view.state.doc.toString();
+    const next = formatText(current);
+    if (!next) return;
+    const anchor = Math.min(view.state.selection.main.anchor, next.length);
+    view.dispatch({
+      changes: { from: 0, to: current.length, insert: next },
+      selection: { anchor },
+    });
+    view.focus();
   }
 
   export function toggleCommentSelection(): void {

@@ -10,6 +10,8 @@ export interface CodeEditorHandle {
   insert: (text: string) => void;
   focusEditor: () => void;
   toggleCommentSelection: () => void;
+  /** Re-indent the document (JSON and JS/statements). */
+  formatCode: () => void;
 }
 
 /** A Svelte component that exports the `CodeEditorHandle` methods. */

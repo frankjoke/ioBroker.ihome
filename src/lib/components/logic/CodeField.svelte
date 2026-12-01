@@ -398,6 +398,14 @@
         void toggleCommentSelection();
       }}>Comment / uncomment</button
     >
+    <button
+      type="button"
+      role="menuitem"
+      onclick={() => {
+        menu = null;
+        cm?.formatCode();
+      }}>Format code</button
+    >
     {#if allowNoop}
       <button
         type="button"
