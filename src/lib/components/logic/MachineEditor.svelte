@@ -392,7 +392,7 @@
           {#if rowSummary(row)}
             <span class="event-summary mono">{rowSummary(row)}</span>
           {/if}
-          <label class="line-flag" title="Log this event">
+          <label class="line-flag push-right" title="Log this event">
             <span class="label-mono">log</span>
             <select
               aria-label={`Log level of event ${index + 1} in ${name}`}
@@ -412,6 +412,7 @@
             </select>
           </label>
           <label class="line-flag" title="Continue to the next row">
+            <span>continue</span>
             <input
               type="checkbox"
               checked={row.continue === true}
@@ -424,7 +425,6 @@
                 });
               }}
             />
-            <span>continue</span>
           </label>
           <span class="item-actions">
             <IconButton
@@ -1005,6 +1005,11 @@
 
   .line-flag input[type="checkbox"] {
     margin: 0;
+  }
+
+  /* Keep the log/continue group at the right, just before the row actions. */
+  .line-flag.push-right {
+    margin-left: auto;
   }
 
   .event-name {
