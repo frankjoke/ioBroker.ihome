@@ -62,6 +62,11 @@
   const showLineNumbers = $derived(settings.codeLineNumbers === true);
   const lineWrap = $derived(settings.codeWrap !== false);
   const oneDarkTheme = $derived(settings.codeColor === "one-dark");
+  const codeFont = $derived(
+    settings.codeFont === "system"
+      ? 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace'
+      : '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+  );
   const fontSize = $derived(
     settings.codeFontSize === "sm"
       ? 12
@@ -94,7 +99,8 @@
       outlineOffset: "-1px",
     },
     ".cm-scroller": {
-      fontFamily: "var(--font-family)",
+      fontFamily: "var(--cm-font-family)",
+      fontVariantLigatures: "contextual",
       fontSize: "var(--cm-font-size, 13px)",
       lineHeight: "1.5",
       maxHeight: "22rem",
@@ -281,7 +287,7 @@
   bind:this={host}
   class="cm-host"
   class:multiline={mode === "statements"}
-  style={`--cm-min-rows:${Math.max(1, minRows)};--cm-font-size:${fontSize}px`}
+  style={`--cm-min-rows:${Math.max(1, minRows)};--cm-font-size:${fontSize}px;--cm-font-family:${codeFont}`}
   aria-label={label}
 ></div>
 

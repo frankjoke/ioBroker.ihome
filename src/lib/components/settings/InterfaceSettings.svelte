@@ -24,6 +24,7 @@
   const codeLineNumbers = $derived(getSettings().codeLineNumbers === true);
   const codeWrap = $derived(getSettings().codeWrap !== false);
   const codeColor = $derived(String(getSettings().codeColor ?? "app"));
+  const codeFont = $derived(String(getSettings().codeFont ?? "jetbrains"));
   const codeSummary = $derived(
     [
       `${codeTabSize} spaces`,
@@ -192,6 +193,17 @@
               <option value="2">2 spaces</option>
               <option value="4">4 spaces</option>
               <option value="8">8 spaces</option>
+            </select>
+          </div>
+          <div class="ui-row">
+            <span class="label-mono row-label">Code font</span>
+            <select
+              aria-label="Code font"
+              value={codeFont}
+              onchange={(e) => set("codeFont", e.currentTarget.value)}
+            >
+              <option value="jetbrains">JetBrains Mono</option>
+              <option value="system">System monospace</option>
             </select>
           </div>
           <div class="ui-row">
