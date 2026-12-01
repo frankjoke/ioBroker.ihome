@@ -254,9 +254,7 @@
           EditorState.tabSize.of(next.tabSize),
           indentUnit.of(" ".repeat(next.tabSize)),
         ]),
-        gutterComp.reconfigure(
-          next.showLineNumbers ? lineNumbers() : [],
-        ),
+        gutterComp.reconfigure(next.showLineNumbers ? lineNumbers() : []),
         wrapComp.reconfigure(next.lineWrap ? EditorView.lineWrapping : []),
         themeComp.reconfigure(next.oneDarkTheme ? oneDark : []),
       ],
