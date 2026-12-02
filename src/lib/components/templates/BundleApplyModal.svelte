@@ -57,7 +57,7 @@
   let values = $state(logicApplyDefaults(bundle.params ?? []));
   // svelte-ignore state_referenced_locally
   let baseState = $state(
-    `${ioBroker.namespace}.Variables.${slugify(bundle.name) || "device"}`,
+    `${ioBroker.namespace}.Devices.${slugify(bundle.name) || "device"}`,
   );
   let apiShape = $state<DeviceTemplateShape | null>(null);
   let apiProblem = $state("");

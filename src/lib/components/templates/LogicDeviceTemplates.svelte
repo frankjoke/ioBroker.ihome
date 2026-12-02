@@ -155,7 +155,7 @@
     applyError = "";
     applyParams = {};
     applying = false;
-    baseState = `${ioBroker.namespace}.Variables.${slug(selected.name)}`;
+    baseState = `${ioBroker.namespace}.Devices.${slug(selected.name)}`;
   });
 
   export async function startApply(): Promise<void> {
@@ -196,7 +196,7 @@
     evaluated = shape;
     applySource = source;
     applyParams = defaults;
-    baseState = `${ioBroker.namespace}.Variables.${slug(selected?.name ?? "device")}`;
+    baseState = `${ioBroker.namespace}.Devices.${slug(selected?.name ?? "device")}`;
     applyOpen = true;
   }
 
