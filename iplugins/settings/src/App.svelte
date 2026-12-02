@@ -311,10 +311,7 @@
           title="Icons"
           description="Manage the shared icon and image library, then set the default icons for roles and templates. Defaults apply where an item has no icon of its own."
         />
-        <div class="icons-library">
-          <IconPoolManager embedded mode="library" />
-        </div>
-        <p class="label-mono icons-subhead">Default icons</p>
+        <IconPoolManager embedded mode="library" />
         <TemplateSection
           headless
           group="icons"
@@ -390,14 +387,6 @@
 <ToastHost />
 
 <style>
-  .icons-library {
-    margin-bottom: 1rem;
-  }
-
-  .icons-subhead {
-    margin: 0 0 0.4rem;
-  }
-
   :global(body) {
     margin: 0;
     background: transparent;

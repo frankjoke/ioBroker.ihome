@@ -68,6 +68,18 @@
   let baseUpdatedAt = $state(0);
   let search = $state("");
   let openId = $state<string | null>(null);
+  let openLibrary = $state(false);
+
+  /** The free line is a mouse convenience; controls keep their own hit areas. */
+  function onLibraryLineClick(event: MouseEvent) {
+    const target = event.target as HTMLElement;
+    if (
+      target.closest(".item-actions, button, input, select, textarea, a, label")
+    ) {
+      return;
+    }
+    openLibrary = !openLibrary;
+  }
   let pendingRemove = $state<LibraryIcon | null>(null);
   let importer = $state<Importer | null>(null);
   let added = $state(0);
@@ -424,10 +436,18 @@
     {/if}
 
     {#if showLibrary}
-      <div class="item">
-        <div class="item-line title-line">
+      <div class="item" class:open={openLibrary}>
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div class="item-line title-line" onclick={onLibraryLineClick}>
           <Icon value="apps" size={18} />
-          <span class="name">Icon & image library</span>
+          <button
+            type="button"
+            class="name"
+            aria-expanded={openLibrary}
+            onclick={() => (openLibrary = !openLibrary)}
+            >Icon & image library</button
+          >
           <span class="badge">{draft.library.length} icons</span>
           <!-- One document: Save rides the library line, so a delete can be
                saved without opening (or leaving) another icon. -->
@@ -459,208 +479,218 @@
             {/if}
           </span>
         </div>
-      </div>
-
-      {#if openIcon}
-        <div class="item open">
-          <div class="item-editor pool-editor">
-            <div class="editor-row">
-              <div class="icon-slot">
-                <span class="label-mono">Default</span>
-                <button
-                  type="button"
-                  class="btn btn-sm glyph-pick"
-                  title={`Change the default icon of ${label(openIcon)}`}
-                  aria-label={`Change the default icon of ${label(openIcon)}`}
-                  disabled={!writable}
-                  onclick={() =>
-                    (importer = {
-                      mode: "field",
-                      id: openIcon.id,
-                      field: "value",
-                    })}
-                >
-                  <Icon value={openIcon.value} size={18} />
-                </button>
-              </div>
-              <div class="icon-slot">
-                <span class="label-mono">Twin (on)</span>
-                <div class="active-line">
-                  <button
-                    type="button"
-                    class="btn btn-sm glyph-pick"
-                    title={`Set the on-twin of ${label(openIcon)}`}
-                    aria-label={`Set the on-twin of ${label(openIcon)}`}
-                    disabled={!writable}
-                    onclick={() =>
-                      (importer = {
-                        mode: "field",
-                        id: openIcon.id,
-                        field: "twin",
-                      })}
-                  >
-                    {#if draft.twins[openIcon.value]}
-                      <Icon value={draft.twins[openIcon.value]} size={18} />
-                    {:else}
-                      <span class="material-symbols-outlined">add</span>
-                    {/if}
-                  </button>
-                  {#if draft.twins[openIcon.value]}
-                    <IconButton
-                      icon="close"
-                      label={`Clear the twin of ${label(openIcon)}`}
-                      disabled={!writable}
-                      onclick={() => setTwinValue(openIcon!.id, "")}
-                    />
-                  {:else if twinSuggestion}
-                    <button
-                      type="button"
-                      class="btn btn-outline btn-sm"
-                      title={`Pair as off/on: ${twinSuggestion.off} / ${twinSuggestion.on}`}
-                      disabled={!writable}
-                      onclick={() => applySuggestion(twinSuggestion)}
-                    >
-                      Pair with {twinSuggestion.off === openIcon.value
-                        ? twinSuggestion.on
-                        : twinSuggestion.off}
-                    </button>
-                  {/if}
-                </div>
-              </div>
-              <label class="field name-field">
-                <span class="label-mono">Name</span>
-                <input
-                  type="text"
-                  placeholder="optional"
-                  value={openIcon.name ?? ""}
-                  disabled={!writable}
-                  oninput={(e) => updateIcon({ name: e.currentTarget.value })}
-                />
-              </label>
-              {#if dirty}
-                <span class="item-actions">
-                  <button
-                    type="button"
-                    class="btn btn-primary btn-sm"
-                    title="Save the whole icon library"
-                    disabled={!writable || saving}
-                    onclick={save}
-                  >
-                    {saving ? "Saving…" : "Save"}
-                  </button>
-                </span>
-              {/if}
-            </div>
-            <div class="field keywords">
-              <span class="label-mono">Keywords</span>
-              <div class="keyword-chips">
-                {#each openIcon.keywords as word (word)}
-                  <span class="keyword-chip">
-                    {word}
-                    <button
-                      type="button"
-                      class="chip-x"
-                      aria-label={`Remove keyword ${word}`}
-                      disabled={!writable}
-                      onclick={() => removeKeyword(word)}
-                    >
-                      <span class="material-symbols-outlined">close</span>
-                    </button>
-                  </span>
-                {/each}
-              </div>
-              <div class="keyword-add">
-                <div class="keyword-input">
-                  <input
-                    type="text"
-                    aria-label="Add a keyword"
-                    placeholder="add a keyword"
-                    bind:value={keywordDraft}
-                    disabled={!writable}
-                    onfocus={() => (keywordOpen = true)}
-                    onblur={() => (keywordOpen = false)}
-                    onkeydown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        addKeyword();
-                      }
-                      if (e.key === "Escape") keywordOpen = false;
-                    }}
-                  />
-                  {#if keywordOpen && keywordSuggestions.length}
-                    <div class="suggest">
-                      {#each keywordSuggestions as word (word)}
+        {#if openLibrary}
+          <div class="item-editor">
+            {#if openIcon}
+              <div class="item open">
+                <div class="item-editor pool-editor">
+                  <div class="editor-row">
+                    <div class="icon-slot">
+                      <span class="label-mono">Default</span>
+                      <button
+                        type="button"
+                        class="btn btn-sm glyph-pick"
+                        title={`Change the default icon of ${label(openIcon)}`}
+                        aria-label={`Change the default icon of ${label(openIcon)}`}
+                        disabled={!writable}
+                        onclick={() =>
+                          (importer = {
+                            mode: "field",
+                            id: openIcon.id,
+                            field: "value",
+                          })}
+                      >
+                        <Icon value={openIcon.value} size={18} />
+                      </button>
+                    </div>
+                    <div class="icon-slot">
+                      <span class="label-mono">Twin (on)</span>
+                      <div class="active-line">
                         <button
                           type="button"
-                          class="suggest-row"
-                          onmousedown={(event) => {
-                            event.preventDefault();
-                            addKeywordWords(word);
-                            keywordOpen = false;
-                          }}
+                          class="btn btn-sm glyph-pick"
+                          title={`Set the on-twin of ${label(openIcon)}`}
+                          aria-label={`Set the on-twin of ${label(openIcon)}`}
+                          disabled={!writable}
+                          onclick={() =>
+                            (importer = {
+                              mode: "field",
+                              id: openIcon.id,
+                              field: "twin",
+                            })}
                         >
-                          {word}
+                          {#if draft.twins[openIcon.value]}
+                            <Icon
+                              value={draft.twins[openIcon.value]}
+                              size={18}
+                            />
+                          {:else}
+                            <span class="material-symbols-outlined">add</span>
+                          {/if}
                         </button>
+                        {#if draft.twins[openIcon.value]}
+                          <IconButton
+                            icon="close"
+                            label={`Clear the twin of ${label(openIcon)}`}
+                            disabled={!writable}
+                            onclick={() => setTwinValue(openIcon!.id, "")}
+                          />
+                        {:else if twinSuggestion}
+                          <button
+                            type="button"
+                            class="btn btn-outline btn-sm"
+                            title={`Pair as off/on: ${twinSuggestion.off} / ${twinSuggestion.on}`}
+                            disabled={!writable}
+                            onclick={() => applySuggestion(twinSuggestion)}
+                          >
+                            Pair with {twinSuggestion.off === openIcon.value
+                              ? twinSuggestion.on
+                              : twinSuggestion.off}
+                          </button>
+                        {/if}
+                      </div>
+                    </div>
+                    <label class="field name-field">
+                      <span class="label-mono">Name</span>
+                      <input
+                        type="text"
+                        placeholder="optional"
+                        value={openIcon.name ?? ""}
+                        disabled={!writable}
+                        oninput={(e) =>
+                          updateIcon({ name: e.currentTarget.value })}
+                      />
+                    </label>
+                    {#if dirty}
+                      <span class="item-actions">
+                        <button
+                          type="button"
+                          class="btn btn-primary btn-sm"
+                          title="Save the whole icon library"
+                          disabled={!writable || saving}
+                          onclick={save}
+                        >
+                          {saving ? "Saving…" : "Save"}
+                        </button>
+                      </span>
+                    {/if}
+                  </div>
+                  <div class="field keywords">
+                    <span class="label-mono">Keywords</span>
+                    <div class="keyword-chips">
+                      {#each openIcon.keywords as word (word)}
+                        <span class="keyword-chip">
+                          {word}
+                          <button
+                            type="button"
+                            class="chip-x"
+                            aria-label={`Remove keyword ${word}`}
+                            disabled={!writable}
+                            onclick={() => removeKeyword(word)}
+                          >
+                            <span class="material-symbols-outlined">close</span>
+                          </button>
+                        </span>
                       {/each}
                     </div>
-                  {/if}
+                    <div class="keyword-add">
+                      <div class="keyword-input">
+                        <input
+                          type="text"
+                          aria-label="Add a keyword"
+                          placeholder="add a keyword"
+                          bind:value={keywordDraft}
+                          disabled={!writable}
+                          onfocus={() => (keywordOpen = true)}
+                          onblur={() => (keywordOpen = false)}
+                          onkeydown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              addKeyword();
+                            }
+                            if (e.key === "Escape") keywordOpen = false;
+                          }}
+                        />
+                        {#if keywordOpen && keywordSuggestions.length}
+                          <div class="suggest">
+                            {#each keywordSuggestions as word (word)}
+                              <button
+                                type="button"
+                                class="suggest-row"
+                                onmousedown={(event) => {
+                                  event.preventDefault();
+                                  addKeywordWords(word);
+                                  keywordOpen = false;
+                                }}
+                              >
+                                {word}
+                              </button>
+                            {/each}
+                          </div>
+                        {/if}
+                      </div>
+                      <button
+                        type="button"
+                        class="btn btn-outline btn-sm"
+                        disabled={!writable || !keywordDraft.trim()}
+                        onclick={addKeyword}>Add</button
+                      >
+                    </div>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  class="btn btn-outline btn-sm"
-                  disabled={!writable || !keywordDraft.trim()}
-                  onclick={addKeyword}>Add</button
-                >
+              </div>
+            {/if}
+
+            <div class="list-toolbar">
+              <div class="list-filter">
+                <span class="label-mono filter-label">Filters</span>
+                <input
+                  type="search"
+                  placeholder="Search name, keywords or icon…"
+                  bind:value={search}
+                />
               </div>
             </div>
+
+            {#if rows.length === 0}
+              <div class="card empty-state">
+                <p class="text-muted">No icons match the search.</p>
+              </div>
+            {:else}
+              <div class="tiles">
+                {#each rows as entry (entry.id)}
+                  {@const twin = draft.twins[entry.value]}
+                  <div class="tile" class:current={openId === entry.id}>
+                    <button
+                      type="button"
+                      class="tile-main"
+                      title={`${label(entry)}${twin ? " (pair)" : ""}`}
+                      aria-label={`${label(entry)}${twin ? " (pair)" : ""}`}
+                      aria-pressed={openId === entry.id}
+                      onclick={() =>
+                        (openId = openId === entry.id ? null : entry.id)}
+                    >
+                      <Icon value={entry.value} size={24} />
+                      {#if twin}
+                        <span class="tile-twin"
+                          ><Icon value={twin} size={16} /></span
+                        >
+                      {/if}
+                    </button>
+                    <IconButton
+                      icon="delete"
+                      danger
+                      label={`Delete ${label(entry)}`}
+                      disabled={!writable}
+                      onclick={() => (pendingRemove = entry)}
+                    />
+                  </div>
+                {/each}
+              </div>
+            {/if}
           </div>
-        </div>
-      {/if}
-
-      <div class="list-toolbar">
-        <div class="list-filter">
-          <span class="label-mono filter-label">Filters</span>
-          <input
-            type="search"
-            placeholder="Search name, keywords or icon…"
-            bind:value={search}
-          />
-        </div>
+        {/if}
       </div>
-
-      {#if rows.length === 0}
-        <div class="card empty-state">
-          <p class="text-muted">No icons match the search.</p>
-        </div>
-      {:else}
-        <div class="tiles">
-          {#each rows as entry (entry.id)}
-            {@const twin = draft.twins[entry.value]}
-            <div class="tile" class:current={openId === entry.id}>
-              <button
-                type="button"
-                class="tile-main"
-                title={`${label(entry)}${twin ? " (pair)" : ""}`}
-                aria-label={`${label(entry)}${twin ? " (pair)" : ""}`}
-                aria-pressed={openId === entry.id}
-                onclick={() => (openId = openId === entry.id ? null : entry.id)}
-              >
-                <Icon value={entry.value} size={24} />
-                {#if twin}
-                  <span class="tile-twin"><Icon value={twin} size={16} /></span>
-                {/if}
-              </button>
-              <IconButton
-                icon="delete"
-                danger
-                label={`Delete ${label(entry)}`}
-                disabled={!writable}
-                onclick={() => (pendingRemove = entry)}
-              />
-            </div>
-          {/each}
-        </div>
-      {/if}
     {:else}
       <IconDefaults
         {draft}
@@ -709,6 +739,7 @@
   /* The Templates page's list styles are scoped there; the manager needs its
      own copies. */
   .title-line {
+    cursor: pointer;
     cursor: default;
   }
 

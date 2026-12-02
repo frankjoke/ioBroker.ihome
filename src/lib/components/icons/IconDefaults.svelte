@@ -38,6 +38,18 @@
   type Target = { kind: "roles" | "templates"; key: string; name: string };
 
   let search = $state("");
+  let open = $state(false);
+
+  /** The free line is a mouse convenience; controls keep their own hit areas. */
+  function onLineClick(event: MouseEvent) {
+    const target = event.target as HTMLElement;
+    if (
+      target.closest(".item-actions, button, input, select, textarea, a, label")
+    ) {
+      return;
+    }
+    open = !open;
+  }
   let target = $state<Target | null>(null);
 
   const roleRows = $derived.by(() => {
@@ -106,10 +118,17 @@
 </script>
 
 <div class="defaults-page">
-  <div class="item">
-    <div class="item-line title-line">
+  <div class="item" class:open>
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="item-line title-line" onclick={onLineClick}>
       <Icon value="tune" size={18} />
-      <span class="name">Default icons</span>
+      <button
+        type="button"
+        class="name"
+        aria-expanded={open}
+        onclick={() => (open = !open)}>Default icons</button
+      >
       <span class="badge"
         >{Object.keys(draft.defaults.roles).length} roles ·
         {Object.keys(draft.defaults.templates).length} templates</span
@@ -125,118 +144,125 @@
         </button>
       </span>
     </div>
-  </div>
-
-  <div class="list-filter">
-    <span class="label-mono filter-label">Filters</span>
-    <input
-      type="search"
-      placeholder="Search roles or templates…"
-      bind:value={search}
-    />
-  </div>
-
-  <p class="label-mono group-title">Roles</p>
-  {#if roleRows.length === 0}
-    <p class="hint text-muted">No roles match the search.</p>
-  {:else}
-    <div class="list">
-      {#each roleRows as row (row.value)}
-        {@const icon = effective("roles", row.value, glyphForRole(row.value))}
-        <div class="item">
-          <div class="item-line">
-            {#if icon.value}
-              <Icon value={icon.value} size={18} />
-            {:else}
-              <span class="material-symbols-outlined muted">help</span>
-            {/if}
-            <span class="name role-name">{row.value}</span>
-            {#if roleCount(row.label)}
-              <span class="badge">{roleCount(row.label)}</span>
-            {/if}
-            {#if icon.twin}
-              <Icon value={icon.twin} size={16} />
-            {/if}
-            {#if !icon.own && !icon.family && icon.value}
-              <span class="badge">code default</span>
-            {/if}
-            {#if icon.family}
-              <span class="badge">family default</span>
-            {/if}
-            <span class="item-actions">
-              {#if icon.own}
-                <IconButton
-                  icon="restart_alt"
-                  label={`Reset the default of ${row.value}`}
-                  disabled={!writable}
-                  onclick={() => onSet("roles", row.value, null)}
-                />
-              {/if}
-              <IconButton
-                icon="edit"
-                label={`Change the default icon of ${row.value}`}
-                disabled={!writable}
-                onclick={() =>
-                  (target = {
-                    kind: "roles",
-                    key: row.value,
-                    name: row.value,
-                  })}
-              />
-            </span>
-          </div>
+    {#if open}
+      <div class="item-editor">
+        <div class="list-filter">
+          <span class="label-mono filter-label">Filters</span>
+          <input
+            type="search"
+            placeholder="Search roles or templates…"
+            bind:value={search}
+          />
         </div>
-      {/each}
-    </div>
-  {/if}
 
-  <p class="label-mono group-title">Templates</p>
-  {#if templateRows.length === 0}
-    <p class="hint text-muted">No templates match the search.</p>
-  {:else}
-    <div class="list">
-      {#each templateRows as row (row.id)}
-        {@const icon = effective("templates", row.id, row.fallback)}
-        <div class="item">
-          <div class="item-line">
-            {#if icon.value}
-              <Icon value={icon.value} size={18} />
-            {:else}
-              <span class="material-symbols-outlined muted">help</span>
-            {/if}
-            <span class="name">{row.name}</span>
-            {#if icon.twin}
-              <Icon value={icon.twin} size={16} />
-            {/if}
-            {#if !icon.own && icon.value}
-              <span class="badge">code default</span>
-            {/if}
-            <span class="item-actions">
-              {#if icon.own}
-                <IconButton
-                  icon="restart_alt"
-                  label={`Reset the default of ${row.name}`}
-                  disabled={!writable}
-                  onclick={() => onSet("templates", row.id, null)}
-                />
-              {/if}
-              <IconButton
-                icon="edit"
-                label={`Change the default icon of ${row.name}`}
-                disabled={!writable}
-                onclick={() =>
-                  (target = {
-                    kind: "templates",
-                    key: row.id,
-                    name: row.name,
-                  })}
-              />
-            </span>
+        <p class="label-mono group-title">Roles</p>
+        {#if roleRows.length === 0}
+          <p class="hint text-muted">No roles match the search.</p>
+        {:else}
+          <div class="list">
+            {#each roleRows as row (row.value)}
+              {@const icon = effective(
+                "roles",
+                row.value,
+                glyphForRole(row.value),
+              )}
+              <div class="item">
+                <div class="item-line">
+                  {#if icon.value}
+                    <Icon value={icon.value} size={18} />
+                  {:else}
+                    <span class="material-symbols-outlined muted">help</span>
+                  {/if}
+                  <span class="name role-name">{row.value}</span>
+                  {#if roleCount(row.label)}
+                    <span class="badge">{roleCount(row.label)}</span>
+                  {/if}
+                  {#if icon.twin}
+                    <Icon value={icon.twin} size={16} />
+                  {/if}
+                  {#if !icon.own && !icon.family && icon.value}
+                    <span class="badge">code default</span>
+                  {/if}
+                  {#if icon.family}
+                    <span class="badge">family default</span>
+                  {/if}
+                  <span class="item-actions">
+                    {#if icon.own}
+                      <IconButton
+                        icon="restart_alt"
+                        label={`Reset the default of ${row.value}`}
+                        disabled={!writable}
+                        onclick={() => onSet("roles", row.value, null)}
+                      />
+                    {/if}
+                    <IconButton
+                      icon="edit"
+                      label={`Change the default icon of ${row.value}`}
+                      disabled={!writable}
+                      onclick={() =>
+                        (target = {
+                          kind: "roles",
+                          key: row.value,
+                          name: row.value,
+                        })}
+                    />
+                  </span>
+                </div>
+              </div>
+            {/each}
           </div>
-        </div>
-      {/each}
-    </div>
-  {/if}
+        {/if}
+
+        <p class="label-mono group-title">Templates</p>
+        {#if templateRows.length === 0}
+          <p class="hint text-muted">No templates match the search.</p>
+        {:else}
+          <div class="list">
+            {#each templateRows as row (row.id)}
+              {@const icon = effective("templates", row.id, row.fallback)}
+              <div class="item">
+                <div class="item-line">
+                  {#if icon.value}
+                    <Icon value={icon.value} size={18} />
+                  {:else}
+                    <span class="material-symbols-outlined muted">help</span>
+                  {/if}
+                  <span class="name">{row.name}</span>
+                  {#if icon.twin}
+                    <Icon value={icon.twin} size={16} />
+                  {/if}
+                  {#if !icon.own && icon.value}
+                    <span class="badge">code default</span>
+                  {/if}
+                  <span class="item-actions">
+                    {#if icon.own}
+                      <IconButton
+                        icon="restart_alt"
+                        label={`Reset the default of ${row.name}`}
+                        disabled={!writable}
+                        onclick={() => onSet("templates", row.id, null)}
+                      />
+                    {/if}
+                    <IconButton
+                      icon="edit"
+                      label={`Change the default icon of ${row.name}`}
+                      disabled={!writable}
+                      onclick={() =>
+                        (target = {
+                          kind: "templates",
+                          key: row.id,
+                          name: row.name,
+                        })}
+                    />
+                  </span>
+                </div>
+              </div>
+            {/each}
+          </div>
+        {/if}
+      </div>
+    {/if}
+  </div>
 </div>
 
 {#if target}
@@ -257,7 +283,7 @@
   }
 
   .title-line {
-    cursor: default;
+    cursor: pointer;
   }
 
   .group-title {
