@@ -597,6 +597,10 @@
                 onchange={() => void loadFolder(normalizeBase())}
               />
             </div>
+            <p class="hint text-muted">
+              Any broker folder works, e.g. <code>adapter/fronius</code> lists that
+              adapter's admin icons.
+            </p>
             <label class="check copy-check">
               <input type="checkbox" bind:checked={downloadCopy} />
               <span>Save a copy (survives adapter updates)</span>
