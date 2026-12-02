@@ -4,6 +4,7 @@
   import RoleSelect from "#lib/components/common/RoleSelect.svelte";
   import IconPicker from "#lib/components/common/IconPicker.svelte";
   import Icon from "#lib/components/common/Icon.svelte";
+  import { objectIconStoreValue } from "#lib/config/icon-ops.ts";
 
   const TYPES = [
     "boolean",
@@ -69,7 +70,7 @@
           type: objectType,
           common: {
             name: name.trim(),
-            ...(icon.trim() ? { icon: icon.trim() } : {}),
+            ...(icon.trim() ? { icon: objectIconStoreValue(icon) } : {}),
           },
           native: {},
         });

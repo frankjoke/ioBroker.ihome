@@ -261,6 +261,16 @@ export function deviceFaceIcon(
  * configured. Absolutes, data URIs, symbols and already-prefixed paths are left
  * alone; so is a leading `/` (a root path with nothing to prefix).
  */
+/** An icon value as it should be stored on an ioBroker object. The picker
+ *  shows adapter icons as `adapter/<adapter>/<file>`; admin resolves an
+ *  object's `common.icon` against the object's own adapter, so that form
+ *  breaks there. A leading slash is broker-root-relative for both. */
+export function objectIconStoreValue(value: string): string {
+  const icon = String(value ?? "").trim();
+  if (!icon) return "";
+  return icon.startsWith("adapter/") ? `/${icon}` : icon;
+}
+
 export function brokerIconPath(value: string, ownerId: string): string {
   const icon = String(value ?? "").trim();
   if (!icon) return "";

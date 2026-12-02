@@ -5,6 +5,7 @@ import {
   deviceFaceIcon,
   deviceObjectIcon,
   objectIconValue,
+  objectIconStoreValue,
   glyphForRole,
   pluginPageAdapter,
   pluginPageIcon,
@@ -301,4 +302,20 @@ it("derives a plugin page's adapter icon from its URL", () => {
   expect(pluginPageIcon(objects, { icon: "web_asset", url: "/nope/" })).toEqual(
     { value: "web_asset" },
   );
+});
+
+it("stores an adapter icon root-absolute for common.icon", () => {
+  expect(objectIconStoreValue("adapter/fronius/fronius.png")).toBe(
+    "/adapter/fronius/fronius.png",
+  );
+});
+
+it("keeps symbols, urls, data URIs and root paths", () => {
+  expect(objectIconStoreValue("battery_full")).toBe("battery_full");
+  expect(objectIconStoreValue("https://x/y.png")).toBe("https://x/y.png");
+  expect(objectIconStoreValue("data:image/svg+xml;base64,AA")).toBe(
+    "data:image/svg+xml;base64,AA",
+  );
+  expect(objectIconStoreValue("/adapter/a/b.png")).toBe("/adapter/a/b.png");
+  expect(objectIconStoreValue("  ")).toBe("");
 });
