@@ -43,11 +43,12 @@
   --text-color: #1a1c22;
   --text-muted: #5b5e6e;
   /* CodeMirror tokens: a readable palette for the code fields. */
-  --code-keyword: #494bd6;
-  --code-string: #00795a;
-  --code-number: #8a4b00;
-  --code-comment: #6b6e7e;
-  --code-function: #005a8c;
+  --code-keyword: #3436c9;
+  --code-string: #006349;
+  --code-number: #7a3b00;
+  --code-comment: #4f5262;
+  --code-function: #00456e;
+  --code-weight: 500;
   --on-surface: #1a1c22;
   --on-surface-variant: #5b5e6e;
   --on-inverse-surface: #f7f8fc;
@@ -141,11 +142,12 @@ html.dark {
 
   --text-color: #dfe2ee;
   --text-muted: #908fa0;
-  --code-keyword: #c0c1ff;
-  --code-string: #4edea3;
-  --code-number: #ffd614;
-  --code-comment: #908fa0;
-  --code-function: #8ab4f8;
+  --code-keyword: #d3d4ff;
+  --code-string: #6ff0bb;
+  --code-number: #ffe14d;
+  --code-comment: #a8a7ba;
+  --code-function: #a9c9ff;
+  --code-weight: 400;
   --on-surface: #dfe2ee;
   --on-surface-variant: #c7c4d7;
   --on-inverse-surface: #1c2028;

@@ -120,7 +120,7 @@
     },
     {
       tag: [t.operator, t.punctuation, t.separator, t.bracket],
-      color: "var(--text-muted)",
+      color: "var(--text-color)",
     },
     { tag: [t.meta, t.annotation], color: "var(--text-muted)" },
   ]);
@@ -147,6 +147,7 @@
     ".cm-content": {
       padding: "0.35rem 0.5rem",
       caretColor: "var(--text-color)",
+      fontWeight: "var(--code-weight, 400)",
     },
     ".cm-placeholder": { color: "var(--text-muted)" },
   });
