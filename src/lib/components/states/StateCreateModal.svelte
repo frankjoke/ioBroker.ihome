@@ -16,12 +16,16 @@
   let {
     oncreated,
     onclose,
+    mode = "state",
   }: {
     oncreated: (id: string) => void;
     onclose: () => void;
+    /** "folder" creates a grouping object (channel/device/folder), not a state. */
+    mode?: "state" | "folder";
   } = $props();
 
   let id = $state("0_userdata.0.");
+  let objectType = $state<"channel" | "device" | "folder">("channel");
   let name = $state("");
   let type = $state("number");
   let role = $state("value");
@@ -45,11 +49,29 @@
   async function create(): Promise<void> {
     const stateId = id.trim();
     if (!stateId) {
-      error = "Enter a state id.";
+      error = mode === "folder" ? "Enter the folder id." : "Enter a state id.";
       return;
     }
     if (!name.trim()) {
-      error = "Enter a state name.";
+      error =
+        mode === "folder" ? "Enter the folder name." : "Enter a state name.";
+      return;
+    }
+    if (mode === "folder") {
+      busy = true;
+      error = "";
+      try {
+        await ioBroker.emitAsync("setObject", stateId, {
+          type: objectType,
+          common: { name: name.trim() },
+          native: {},
+        });
+        oncreated(stateId);
+      } catch (failure) {
+        error = failure instanceof Error ? failure.message : String(failure);
+      } finally {
+        busy = false;
+      }
       return;
     }
     busy = true;
@@ -85,21 +107,37 @@
   }}
 />
 
-<div class="modal" role="dialog" aria-modal="true" aria-label="New state">
+<div
+  class="modal"
+  role="dialog"
+  aria-modal="true"
+  aria-label={mode === "folder" ? "New folder" : "New state"}
+>
   <div class="modal-card card">
-    <h3>New state</h3>
+    <h3>{mode === "folder" ? "New folder" : "New state"}</h3>
     <p class="hint text-muted">
-      Create a normal state object. Namespaces such as
-      <span class="mono">0_userdata.0</span> are the usual home for user states.
+      {#if mode === "folder"}
+        A grouping object for states, e.g.
+        <span class="mono">ihome.0.Devices.Fronius</span>. A channel is the
+        usual group; a device marks one physical unit, a folder is the older
+        form.
+      {:else}
+        Create a normal state object. Namespaces such as
+        <span class="mono">0_userdata.0</span> are the usual home for user states.
+      {/if}
     </p>
 
     <label class="field">
-      <span class="label-mono">State id</span>
+      <span class="label-mono"
+        >{mode === "folder" ? "Folder id" : "State id"}</span
+      >
       <input
         class="mono"
         bind:value={id}
         oninput={(event) => idChanged(event.currentTarget.value)}
-        placeholder="0_userdata.0.myState"
+        placeholder={mode === "folder"
+          ? "ihome.0.Devices.Fronius"
+          : "0_userdata.0.myState"}
         autocomplete="off"
       />
     </label>
@@ -109,40 +147,53 @@
         <span class="label-mono">Name</span>
         <input bind:value={name} placeholder="My state" />
       </label>
-      <label class="field">
-        <span class="label-mono">Type</span>
-        <select bind:value={type}>
-          {#each TYPES as entry (entry)}
-            <option value={entry}>{entry}</option>
-          {/each}
-        </select>
-      </label>
-      <label class="field">
-        <span class="label-mono">Role</span>
-        <RoleSelect
-          value={role}
-          options={roles}
-          {type}
-          label="Role"
-          onchange={(next) => (role = next)}
-        />
-      </label>
-      <label class="field">
-        <span class="label-mono">Unit</span>
-        <input bind:value={unit} />
-      </label>
+      {#if mode === "folder"}
+        <label class="field">
+          <span class="label-mono">Object type</span>
+          <select bind:value={objectType}>
+            <option value="channel">Channel</option>
+            <option value="device">Device</option>
+            <option value="folder">Folder</option>
+          </select>
+        </label>
+      {:else}
+        <label class="field">
+          <span class="label-mono">Type</span>
+          <select bind:value={type}>
+            {#each TYPES as entry (entry)}
+              <option value={entry}>{entry}</option>
+            {/each}
+          </select>
+        </label>
+        <label class="field">
+          <span class="label-mono">Role</span>
+          <RoleSelect
+            value={role}
+            options={roles}
+            {type}
+            label="Role"
+            onchange={(next) => (role = next)}
+          />
+        </label>
+        <label class="field">
+          <span class="label-mono">Unit</span>
+          <input bind:value={unit} />
+        </label>
+      {/if}
     </div>
 
-    <div class="checks">
-      <label class="check">
-        <input type="checkbox" bind:checked={read} />
-        <span>Read</span>
-      </label>
-      <label class="check">
-        <input type="checkbox" bind:checked={write} />
-        <span>Write</span>
-      </label>
-    </div>
+    {#if mode !== "folder"}
+      <div class="checks">
+        <label class="check">
+          <input type="checkbox" bind:checked={read} />
+          <span>Read</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" bind:checked={write} />
+          <span>Write</span>
+        </label>
+      </div>
+    {/if}
 
     {#if error}<p class="hint text-danger">{error}</p>{/if}
 

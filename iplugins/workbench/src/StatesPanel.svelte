@@ -51,6 +51,7 @@
   let instance = $state(saved?.instance ?? "");
   let selectedId = $state("");
   let creating = $state(false);
+  let creatingFolder = $state(false);
   let detailRef = $state<{
     addHistory: () => void | Promise<void>;
     addOverride: () => void;
@@ -207,6 +208,11 @@
     }
   }
 
+  function folderCreated(folderId: string): void {
+    creatingFolder = false;
+    toast.success(`Folder “${folderId}” created.`);
+  }
+
   function created(id: string): void {
     creating = false;
     instance = "";
@@ -340,6 +346,11 @@
       >
         + State
       </button>
+      <button
+        type="button"
+        class="btn btn-sm"
+        onclick={() => (creatingFolder = true)}>+ Folder</button
+      >
     {/snippet}
   </SettingsHead>
 
@@ -381,6 +392,14 @@
 
 {#if creating}
   <StateCreateModal oncreated={created} onclose={() => (creating = false)} />
+{/if}
+
+{#if creatingFolder}
+  <StateCreateModal
+    mode="folder"
+    oncreated={folderCreated}
+    onclose={() => (creatingFolder = false)}
+  />
 {/if}
 
 {#if stateMenu}
