@@ -1,4 +1,5 @@
 import * as utils from "@iobroker/adapter-core";
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import * as SunCalc from "suncalc";
@@ -23,6 +24,7 @@ import {
   type RuntimeDerivedEntry,
 } from "./history-derived";
 import { compileDerivedFunction } from "./history-derived-runtime";
+import { iconSlug, downloadIcon } from "./icon-download";
 import {
   stateCommonDiff,
   stateObjectWithDiff,
@@ -167,6 +169,11 @@ const LEGACY_PREFIX = "0_userdata.0.Test.AiHome.";
 
 /** How often the adapter logs that it is still alive. */
 const HEARTBEAT_MS = 10 * 60 * 1000;
+
+/** `writeFileAsync` takes binary too; the plugin host type only says text. */
+interface BinaryFileHost {
+  writeFileAsync(adapter: string, path: string, data: Buffer): Promise<void>;
+}
 
 interface VariableInput {
   id?: unknown;
@@ -373,6 +380,7 @@ class IHome extends utils.Adapter {
     this.on("log", (entry: ioBroker.LogMessage) => this.onLog(entry));
     this.on("message", (obj) => {
       if (obj.command === "phone") void this.onPhoneMessage(obj);
+      else if (obj.command === "iconCopy") void this.onIconCopyMessage(obj);
       else if (obj.command === "push") void this.onPushMessage(obj);
       else if (obj.command === "notify") void this.onNotifyMessage(obj);
       else if (obj.command === "logicTest") void this.onLogicTestMessage(obj);
@@ -2569,6 +2577,36 @@ class IHome extends utils.Adapter {
     } catch (error) {
       this.log.warn(`phone message: ${String(error)}`);
       reply({ ok: false, error: String(error) });
+    }
+  }
+
+  /** A web icon `Save a copy` cannot be read in the browser (cross-origin),
+   *  so the adapter downloads it into the shared icon space. */
+  private async onIconCopyMessage(obj: ioBroker.Message): Promise<void> {
+    const reply = (result: unknown): void => {
+      if (obj.callback)
+        this.sendTo(obj.from, obj.command, result, obj.callback);
+    };
+    const message = isRecord(obj.message) ? obj.message : {};
+    const url = typeof message.url === "string" ? message.url : "";
+    const name = typeof message.name === "string" ? message.name : "";
+    try {
+      const icon = await downloadIcon(url);
+      if (!icon) {
+        reply({ error: "the image could not be downloaded" });
+        return;
+      }
+      const fileName = `${randomUUID().slice(0, 8)}-${iconSlug(name)}.${icon.extension}`;
+      await (this as unknown as BinaryFileHost).writeFileAsync(
+        "ihome.meta",
+        `icons/${fileName}`,
+        Buffer.from(icon.bytes),
+      );
+      reply({ value: `/ihome.meta/icons/${fileName}` });
+    } catch (error) {
+      const text = error instanceof Error ? error.message : String(error);
+      this.log.warn(`icon copy: ${text}`);
+      reply({ error: text });
     }
   }
 

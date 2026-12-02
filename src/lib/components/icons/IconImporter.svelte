@@ -23,7 +23,11 @@
   } from "#lib/config/icon-source.ts";
   import { listMetaDir } from "#lib/config/meta-files.ts";
   import { brokerIconPath } from "#lib/config/icon-ops.ts";
-  import { copyIconFile, writeIconFile } from "#lib/config/icon-files.ts";
+  import {
+    copyIconFile,
+    copyIconFromUrl,
+    writeIconFile,
+  } from "#lib/config/icon-files.ts";
 
   /** Pick one icon and close. The values are already in stored form;
    *  keywords/name are suggestions. */
@@ -76,6 +80,9 @@
   /** A pasted SVG/HTML, image URL or path: the importer's non-file entry. */
   let customOpen = $state(false);
   let customValue = $state("");
+  /** A web file the adapter could not fetch: Add then stores the link. */
+  let failedCopy = $state("");
+  let copyNote = $state("");
 
   const allowed = $derived(
     RESOURCES.filter((entry) => resources.includes(entry.id)),
@@ -400,6 +407,21 @@
     onClose();
   }
 
+  /** Store a picked file locally when the copy flag is on. Web URLs go through
+   *  the adapter: the browser cannot read a cross-origin image. */
+  async function stored(value: string, name: string): Promise<string> {
+    if (!downloadCopy) return value;
+    const web = /^https?:\/\//i.test(value);
+    if (!web && !value.startsWith("/") && !value.startsWith("adapter/")) {
+      return value;
+    }
+    return (
+      (web
+        ? await copyIconFromUrl(value, name)
+        : await copyIconFile(value, name)) ?? value
+    );
+  }
+
   function pickLibrary(icon: LibraryIcon): void {
     deliver({
       value: icon.value,
@@ -420,23 +442,24 @@
     });
   }
 
-  function pickObject(entry: { id: string; value: string }): void {
+  async function pickObject(entry: {
+    id: string;
+    value: string;
+  }): Promise<void> {
+    const name = entry.id.split(".").pop() ?? entry.id;
     deliver({
-      value: brokerIconPath(entry.value, entry.id),
+      value: await stored(brokerIconPath(entry.value, entry.id), name),
       meta: {
         keywords: keywordWords(entry.id),
-        name: entry.id.split(".").pop() ?? entry.id,
+        name,
       },
     });
   }
 
   async function pickFile(entry: SourceEntry): Promise<void> {
     const reference = importValue(basePath, entry.path);
-    const value =
-      (downloadCopy ? await copyIconFile(reference, entry.label) : null) ??
-      reference;
     deliver({
-      value,
+      value: await stored(reference, entry.label),
       meta: {
         keywords: keywordsFromPath(basePath, entry.path),
         name: entry.label,
@@ -472,11 +495,27 @@
     return file.replace(/\.[^.]+$/, "") || "Custom icon";
   }
 
-  function useCustom(): void {
-    const value = customValue.trim();
-    if (!value) return;
-    const name = customName(value);
-    onPick(value, { keywords: keywordWords(name), name });
+  async function useCustom(): Promise<void> {
+    const raw = customValue.trim();
+    if (!raw) return;
+    const name = customName(raw);
+    if (failedCopy !== raw) {
+      copyNote = "";
+      const value = await stored(raw, name);
+      if (value !== raw) {
+        onPick(value, { keywords: keywordWords(name), name });
+        onClose();
+        return;
+      }
+      // Only a web file can fail here; an inline SVG or path is stored as typed.
+      if (downloadCopy && /^https?:\/\//i.test(raw)) {
+        failedCopy = raw;
+        copyNote =
+          "The file could not be copied — Add again to store the link.";
+        return;
+      }
+    }
+    onPick(raw, { keywords: keywordWords(name), name });
     onClose();
   }
 
@@ -542,9 +581,17 @@
             type="button"
             class="btn btn-primary btn-sm"
             disabled={!customValue.trim()}
-            onclick={useCustom}>Add</button
+            onclick={useCustom}
+            >{failedCopy === customValue.trim() ? "Add as link" : "Add"}</button
           >
         </div>
+        <label class="check copy-check">
+          <input type="checkbox" bind:checked={downloadCopy} />
+          <span>Save a local copy (web files are fetched by iHome)</span>
+        </label>
+        {#if copyNote && failedCopy === customValue.trim()}
+          <p class="hint text-muted">{copyNote}</p>
+        {/if}
       {/if}
       {#if uploadError}
         <p class="text-danger hint">{uploadError}</p>

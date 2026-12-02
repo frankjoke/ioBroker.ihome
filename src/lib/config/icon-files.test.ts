@@ -1,15 +1,21 @@
 import { it, expect, vi } from "vitest";
 
 vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
-  ioBroker: { emitAsync: vi.fn(async () => undefined) },
+  ioBroker: {
+    emitAsync: vi.fn(async () => undefined),
+    sendTo: vi.fn(async () => undefined),
+    namespace: "ihome.0",
+  },
 }));
 import {
+  copyIconFromUrl,
   extensionOf,
   iconFileName,
   isMetaIconValue,
   metaPathFor,
   slug,
 } from "#lib/config/icon-files.ts";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 
 it("recognises values that point into the shared space", () => {
   expect(isMetaIconValue("/ihome.meta/icons/a.svg")).toBe(true);
@@ -33,4 +39,35 @@ it("keeps the extension and slug short", () => {
   expect(extensionOf("noext")).toBe("noext");
   expect(slug("My CuStOm Icon!.svg")).toBe("my-custom-icon");
   expect(slug("")).toBe("");
+});
+
+it("takes the shared-space path of a server-side web copy", async () => {
+  const reply = { value: "/ihome.meta/icons/ab12cd34-favicon.png" };
+  vi.mocked(ioBroker.sendTo).mockResolvedValueOnce(reply);
+  await expect(
+    copyIconFromUrl("https://example.com/favicon.png", "favicon"),
+  ).resolves.toBe(reply.value);
+  expect(ioBroker.sendTo).toHaveBeenCalledWith("ihome.0", "iconCopy", {
+    url: "https://example.com/favicon.png",
+    name: "favicon",
+  });
+});
+
+it("keeps no copy when the server refused or answered oddly", async () => {
+  vi.mocked(ioBroker.sendTo).mockResolvedValueOnce({
+    error: "the image could not be downloaded",
+  });
+  await expect(
+    copyIconFromUrl("https://example.com/favicon.png", "favicon"),
+  ).resolves.toBeNull();
+  vi.mocked(ioBroker.sendTo).mockResolvedValueOnce({
+    value: "adapter/x/y.png",
+  });
+  await expect(
+    copyIconFromUrl("https://example.com/favicon.png", "favicon"),
+  ).resolves.toBeNull();
+  vi.mocked(ioBroker.sendTo).mockRejectedValueOnce(new Error("no adapter"));
+  await expect(
+    copyIconFromUrl("https://example.com/favicon.png", "favicon"),
+  ).resolves.toBeNull();
 });

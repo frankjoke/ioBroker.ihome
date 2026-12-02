@@ -9,6 +9,7 @@ import {
   writeMetaBinary,
   writeMetaText,
 } from "#lib/config/meta-files.ts";
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import { iconSrc } from "#lib/utils/icon-url.ts";
 
 export { META_ADAPTER };
@@ -132,6 +133,24 @@ export async function copyIconFile(
     );
     await writeMetaBinary(META_ADAPTER, `${ICON_DIR}/${fileName}`, bytes);
     return `${META_PREFIX}${fileName}`;
+  } catch {
+    return null;
+  }
+}
+
+/** A web image the browser cannot read (cross-origin): the adapter downloads
+ *  it into the shared space instead. Null when the download fails. */
+export async function copyIconFromUrl(
+  url: string,
+  name: string,
+): Promise<string | null> {
+  try {
+    const reply = (await ioBroker.sendTo(ioBroker.namespace, "iconCopy", {
+      url,
+      name,
+    })) as { value?: unknown } | null | undefined;
+    const value = reply?.value;
+    return typeof value === "string" && isMetaIconValue(value) ? value : null;
   } catch {
     return null;
   }

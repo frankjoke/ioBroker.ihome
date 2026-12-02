@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.15",
+    "version": "0.6.16",
     "news": {
+      "0.6.16": {
+        "en": "Importing a web icon with “Save a local copy” now works for any host: the adapter fetches the image server-side into ihome.meta/icons instead of letting the browser try (which fails on cross-origin rules). Duplicated logics start disabled and unmanaged.",
+        "de": "Beim Import eines Web-Icons mit „Lokale Kopie speichern“ funktioniert jetzt jeder Host: Der Adapter lädt das Bild serverseitig nach ihome.meta/icons, statt es den Browser versuchen zu lassen (was an Cross-Origin-Regeln scheitert). Duplizierte Logiken starten deaktiviert und unverwaltet."
+      },
       "0.6.15": {
         "en": "The States & Logic tool now uses CodeMirror for its code fields: syntax highlighting with an iHome palette, right-click and long-press actions (insert a state, comment, format the code), and editor settings under Settings → Interface (font, size, colour scheme, tab size, line numbers, wrap). The logic editor is reorganised: a state opens on Timeout, the machine's States are the first tab with a + State button, events carry log and continue on their line, and conditions live in a removable subpanel with a + Condition button. The output block shows the current value and target on one line. Settings also initialises the stores its tabs need, so template editors load and save, and applying a template opens the logic it created.",
         "de": "Das States & Logic-Tool nutzt für seine Code-Felder jetzt CodeMirror: Syntaxhervorhebung mit einer iHome-Palette, Aktionen per Rechtsklick und Langdruck (State einfügen, kommentieren, Code formatieren) sowie Editor-Einstellungen unter Settings → Interface (Schrift, Größe, Farbschema, Tabulator, Zeilennummern, Umbruch). Der Logic-Editor ist neu geordnet: ein State öffnet auf Timeout, die States sind der erste Tab mit + State, Events tragen Log und Continue in ihrer Zeile, und Bedingungen liegen in einem entfernbaren Unterpanel mit + Condition. Der Ausgabe-Block zeigt aktuellen Wert und Ziel in einer Zeile. Settings initialisiert außerdem die Stores seiner Tabs, sodass Vorlagen-Editoren laden und speichern, und das Anwenden einer Vorlage öffnet die erzeugte Logic."
@@ -87,10 +91,6 @@
       "0.3.3": {
         "en": "HTTP input plugin: receive GET, POST or PUT data from devices and webhooks and write it to one JSON state or directly to a list of target states, with per-target transforms; endpoints can set their own bind, port, token and enabled flag. Built-in plugins export their settings, and plugins may bundle a device template that the UI creates when they are enabled; the import dialog includes a read-only NUT UPS example with such a device. Wake-on-LAN accepts a direct MAC/IP payload.",
         "de": "HTTP-Input-Plugin: GET-, POST- oder PUT-Daten von Geräten und Webhooks empfangen und in einen JSON-State oder direkt in eine Liste von Ziel-States mit Transformationen schreiben; Endpunkte können eigenes Bind, Port, Token und Enabled setzen. Integrierte Plugins exportieren ihre Einstellungen, und Plugins können eine Gerätevorlage mitbringen, die die UI beim Aktivieren erzeugt; der Import-Dialog enthält ein Read-only-Beispiel für eine NUT-USV mit solch einem Gerät. Wake-on-LAN akzeptiert direkte MAC/IP-Optionen."
-      },
-      "0.3.2": {
-        "en": "Plugins page: list built-in and user plugins, enable/disable them, manage per-plugin settings and debug logs, read help/usage, export user plugins and stage JSON imports. Imported plugins start disabled and need an adapter restart from Admin; code changes stay in Admin.",
-        "de": "Plugin-Seite: integrierte und Benutzer-Plugins auflisten, aktivieren/deaktivieren, Einstellungen und Debug-Logs pro Plugin verwalten, Hilfe/Nutzung lesen, Benutzer-Plugins exportieren und JSON-Importe vorbereiten. Importierte Plugins starten deaktiviert und brauchen einen Adapter-Neustart aus Admin; Code-Änderungen bleiben in Admin."
       }
     },
     "titleLang": {
@@ -119,7 +119,9 @@
       "uk": "Адаптер візуального інтерфейсу для автоматизаціїбудинку ioBroker з Svelte SPA",
       "zh-cn": "用于ioBroker家庭自动化的Svelte SPA可视化界面适配器"
     },
-    "authors": ["Frank Joke <frankjoke@hotmail.com>"],
+    "authors": [
+      "Frank Joke <frankjoke@hotmail.com>"
+    ],
     "keywords": [
       "ioBroker",
       "ihome",
@@ -192,8 +194,12 @@
     "networkDevices": [],
     "plugins": []
   },
-  "encryptedNative": ["vapidPrivateKey"],
-  "protectedNative": ["vapidPrivateKey"],
+  "encryptedNative": [
+    "vapidPrivateKey"
+  ],
+  "protectedNative": [
+    "vapidPrivateKey"
+  ],
   "objects": [
     {
       "_id": "ihome.meta",
