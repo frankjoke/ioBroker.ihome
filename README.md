@@ -159,6 +159,10 @@ Vite 8 runs **one dev server per project**: if it says another process holds
 the project, stop that server first (or append `-- --bypass-lock`).
 
 ## Changelog
+### 0.6.15 (2026-12-02)
+
+The States & Logic tool now uses CodeMirror for its code fields: syntax highlighting with an iHome palette, right-click and long-press actions (insert a state, comment, format the code), and editor settings under Settings → Interface (font, size, colour scheme, tab size, line numbers, wrap). The logic editor is reorganised: a state opens on Timeout, the machine's States are the first tab with a + State button, events carry log and continue on their line, and conditions live in a removable subpanel with a + Condition button. The output block shows the current value and target on one line. Settings also initialises the stores its tabs need, so template editors load and save, and applying a template opens the logic it created.
+
 ### 0.6.14 (2026-12-01)
 
 The States & Logic Workbench gained a folding state detail: State, override and history lines carry their icon, live value and sparkline, with Save/Cancel on the line and a confirmation before a red trash. History offers a 2-day range, toasts name the item they saved, and overrides round their current value to the set decimals. On touch screens the cog menu opens a tool in a new tab with a dedicated button. The old States, Logic and Variables links redirect into the Workbench and deep links select the state or logic they name; the cog no longer lists the old pages. The Settings tool now initialises the stores its tabs need (templates, icons, pages, formulas, logic), so their editors load and save, and applying a template opens the logic or action it created.

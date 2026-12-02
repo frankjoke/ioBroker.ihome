@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.14",
+    "version": "0.6.15",
     "news": {
+      "0.6.15": {
+        "en": "The States & Logic tool now uses CodeMirror for its code fields: syntax highlighting with an iHome palette, right-click and long-press actions (insert a state, comment, format the code), and editor settings under Settings → Interface (font, size, colour scheme, tab size, line numbers, wrap). The logic editor is reorganised: a state opens on Timeout, the machine's States are the first tab with a + State button, events carry log and continue on their line, and conditions live in a removable subpanel with a + Condition button. The output block shows the current value and target on one line. Settings also initialises the stores its tabs need, so template editors load and save, and applying a template opens the logic it created.",
+        "de": "Das States & Logic-Tool nutzt für seine Code-Felder jetzt CodeMirror: Syntaxhervorhebung mit einer iHome-Palette, Aktionen per Rechtsklick und Langdruck (State einfügen, kommentieren, Code formatieren) sowie Editor-Einstellungen unter Settings → Interface (Schrift, Größe, Farbschema, Tabulator, Zeilennummern, Umbruch). Der Logic-Editor ist neu geordnet: ein State öffnet auf Timeout, die States sind der erste Tab mit + State, Events tragen Log und Continue in ihrer Zeile, und Bedingungen liegen in einem entfernbaren Unterpanel mit + Condition. Der Ausgabe-Block zeigt aktuellen Wert und Ziel in einer Zeile. Settings initialisiert außerdem die Stores seiner Tabs, sodass Vorlagen-Editoren laden und speichern, und das Anwenden einer Vorlage öffnet die erzeugte Logic."
+      },
       "0.6.14": {
         "en": "The States & Logic Workbench gained a folding state detail: State, override and history lines carry their icon, live value and sparkline, with Save/Cancel on the line and a confirmation before a red trash. History offers a 2-day range, toasts name the item they saved, and overrides round their current value to the set decimals. On touch screens the cog menu opens a tool in a new tab with a dedicated button. The old States, Logic and Variables links redirect into the Workbench and deep links select the state or logic they name; the cog no longer lists the old pages. The Settings tool now initialises the stores its tabs need (templates, icons, pages, formulas, logic), so their editors load and save, and applying a template opens the logic or action it created.",
         "de": "Das States & Logic-Workbench hat eine aufklappbare State-Detailansicht: State-, Override- und History-Zeilen tragen ihr Icon, den Live-Wert und eine Sparkline, Save/Cancel stehen in der Zeile und ein roter Papierkorb fragt nach. History bietet einen 2-Tage-Bereich, Meldungen nennen das gespeicherte Element, und Overrides runden ihren aktuellen Wert auf die eingestellten Dezimalstellen. Auf Touch-Geräten öffnet das Zahnradmenü ein Tool über eine eigene Schaltfläche in einem neuen Tab. Alte States-, Logic- und Variables-Links leiten in die Workbench um, Deep-Links wählen den genannten State bzw. Logic aus; das Zahnrad listet die alten Seiten nicht mehr. Das Settings-Tool initialisiert nun die Stores seiner Tabs (Templates, Icons, Pages, Formulas, Logic), sodass deren Editoren laden und speichern, und das Anwenden einer Vorlage öffnet die erzeugte Logic bzw. Action."
@@ -87,19 +91,6 @@
       "0.3.2": {
         "en": "Plugins page: list built-in and user plugins, enable/disable them, manage per-plugin settings and debug logs, read help/usage, export user plugins and stage JSON imports. Imported plugins start disabled and need an adapter restart from Admin; code changes stay in Admin.",
         "de": "Plugin-Seite: integrierte und Benutzer-Plugins auflisten, aktivieren/deaktivieren, Einstellungen und Debug-Logs pro Plugin verwalten, Hilfe/Nutzung lesen, Benutzer-Plugins exportieren und JSON-Importe vorbereiten. Importierte Plugins starten deaktiviert und brauchen einen Adapter-Neustart aus Admin; Code-Änderungen bleiben in Admin."
-      },
-      "0.3.1": {
-        "en": "Samsung TV remote: compact the Home/Zurück/Info buttons and move the connection status into the title.",
-        "de": "Samsung TV-Fernbedienung: HOME/Zurück/Info komprimieren und den Verbindungsstatus in den Titel setzen.",
-        "ru": "Пульт дистанционного управления телевизором Samsung: зажмите кнопки Home/Zurück/Info и перенесите состояние подключения в заголовок.",
-        "pt": "Remoto da TV Samsung: compacte os botões Home/Voltar/Info e mova o status da conexão para o título.",
-        "nl": "Afstandsbediening van de Samsung TV: druk op de knoppen Home/Zurück/Info en verplaats de verbindingsstatus naar de titel.",
-        "fr": "Télécommande TV Samsung : compactez les boutons Home/Zurück/Info et placez l'état de la connexion dans le titre.",
-        "it": "Telecomando TV Samsung: compatta i tasti Home/Zurück/Info e sposta lo stato della connessione nel titolo.",
-        "es": "Mando de TV Samsung: compacta los botones de inicio/Zurück/Info y mueve el estado de la conexión al título.",
-        "pl": "Pilot Samsung TV: kompaktuj przyciski Home/Zurück/Info i przenieś stan połączenia do tytułu.",
-        "uk": "Пульт дистанційного керування телевізора Samsung: ущільніть кнопки Home/Zurück/Info та перемістіть статус з'єднання в заголовок.",
-        "zh-cn": "三星电视遥控器：压缩 Home/Zurück/Info 按钮，然后将连接状态移至标题中。"
       }
     },
     "titleLang": {
@@ -128,9 +119,7 @@
       "uk": "Адаптер візуального інтерфейсу для автоматизаціїбудинку ioBroker з Svelte SPA",
       "zh-cn": "用于ioBroker家庭自动化的Svelte SPA可视化界面适配器"
     },
-    "authors": [
-      "Frank Joke <frankjoke@hotmail.com>"
-    ],
+    "authors": ["Frank Joke <frankjoke@hotmail.com>"],
     "keywords": [
       "ioBroker",
       "ihome",
@@ -203,12 +192,8 @@
     "networkDevices": [],
     "plugins": []
   },
-  "encryptedNative": [
-    "vapidPrivateKey"
-  ],
-  "protectedNative": [
-    "vapidPrivateKey"
-  ],
+  "encryptedNative": ["vapidPrivateKey"],
+  "protectedNative": ["vapidPrivateKey"],
   "objects": [
     {
       "_id": "ihome.meta",
