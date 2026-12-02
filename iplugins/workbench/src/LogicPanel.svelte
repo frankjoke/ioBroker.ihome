@@ -969,8 +969,6 @@
 
   /* The opened logic keeps the same value selectable and scrollable. */
 
-
-
   /* "Logic" is short, so the buttons share its line and wrap one by one at their
      own width — the title never drops to a line of its own and no button stretches. */
 </style>
