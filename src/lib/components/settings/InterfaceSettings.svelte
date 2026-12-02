@@ -23,7 +23,9 @@
   const codeFontSize = $derived(String(getSettings().codeFontSize ?? "md"));
   const codeLineNumbers = $derived(getSettings().codeLineNumbers === true);
   const codeWrap = $derived(getSettings().codeWrap !== false);
-  const codeColor = $derived(String(getSettings().codeColor ?? "app"));
+  const codeColor = $derived(
+    getSettings().codeColor === "one-dark" ? "one-dark" : "home",
+  );
   const codeFont = $derived(String(getSettings().codeFont ?? "jetbrains"));
   const codeSummary = $derived(
     [
@@ -225,7 +227,7 @@
               value={codeColor}
               onchange={(e) => set("codeColor", e.currentTarget.value)}
             >
-              <option value="app">App theme</option>
+              <option value="home">iHome</option>
               <option value="one-dark">One Dark</option>
             </select>
           </div>

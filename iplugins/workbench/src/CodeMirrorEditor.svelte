@@ -16,8 +16,10 @@
   import {
     bracketMatching,
     defaultHighlightStyle,
+    HighlightStyle,
     syntaxHighlighting,
   } from "@codemirror/language";
+  import { tags as t } from "@lezer/highlight";
   import { EditorState } from "@codemirror/state";
   import {
     EditorView,
@@ -88,6 +90,41 @@
   /** The caret captured before a toolbar button takes focus. */
   let remembered: { from: number; to: number } | null = null;
 
+  /** The iHome palette: token colours follow the app's light/dark theme. */
+  const homeHighlight = HighlightStyle.define([
+    {
+      tag: [t.keyword, t.controlKeyword, t.moduleKeyword],
+      color: "var(--code-keyword)",
+    },
+    {
+      tag: [t.string, t.special(t.string), t.regexp],
+      color: "var(--code-string)",
+    },
+    { tag: [t.number, t.bool, t.null], color: "var(--code-number)" },
+    {
+      tag: [t.comment, t.lineComment, t.blockComment],
+      color: "var(--code-comment)",
+      fontStyle: "italic",
+    },
+    {
+      tag: [t.function(t.variableName), t.function(t.propertyName)],
+      color: "var(--code-function)",
+    },
+    {
+      tag: [t.typeName, t.className, t.namespace],
+      color: "var(--code-string)",
+    },
+    {
+      tag: [t.definition(t.variableName), t.variableName, t.propertyName],
+      color: "var(--text-color)",
+    },
+    {
+      tag: [t.operator, t.punctuation, t.separator, t.bracket],
+      color: "var(--text-muted)",
+    },
+    { tag: [t.meta, t.annotation], color: "var(--text-muted)" },
+  ]);
+
   const theme = EditorView.theme({
     "&": {
       backgroundColor: "var(--surface-container-low)",
@@ -123,7 +160,7 @@
         highlightActiveLine(),
         bracketMatching(),
         closeBrackets(),
-        syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+        syntaxHighlighting(homeHighlight, { fallback: true }),
         javascript(),
         themeComp.of([]),
         tabComp.of([
