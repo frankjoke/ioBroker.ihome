@@ -186,6 +186,10 @@
     const copy = $state.snapshot(logic) as LogicDef;
     copy.id = id;
     copy.name = id;
+    // A backup/copy must not run alongside its original until it is intended,
+    // and it is the user's, even when the original is plugin-managed.
+    copy.enabled = false;
+    delete copy.managed;
     if (copy.output?.scope === "memory" && copy.output.name === logic.id) {
       copy.output.name = id;
     }
