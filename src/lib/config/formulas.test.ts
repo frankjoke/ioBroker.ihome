@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  BUILTIN_FORMULAS,
   SEED_TEMPLATES,
   seedLibrary,
   applyTemplate,
@@ -9,6 +10,22 @@ import {
   formulaTemplateProblem,
 } from "#lib/config/formulas.ts";
 import type { Control } from "#lib/types/device.ts";
+
+describe("BUILTIN_FORMULAS", () => {
+  it("are all valid templates", () => {
+    for (const template of BUILTIN_FORMULAS) {
+      expect(formulaTemplateProblem(template)).toBeNull();
+    }
+  });
+  it("ships the absolute humidity formula", () => {
+    const humidity = BUILTIN_FORMULAS.find(
+      (t) => t.name === "Absolute humidity",
+    );
+    expect(humidity?.unit).toBe("g/m³");
+    expect(humidity?.expr).toContain("Math.exp");
+    expect(humidity?.expr).toContain("relativeHumidity");
+  });
+});
 
 describe("SEED_TEMPLATES", () => {
   it("ships five examples", () => {

@@ -41,6 +41,15 @@ const DEW_POINT =
 
 export const BUILTIN_FORMULAS: FormulaTemplate[] = [
   {
+    id: "builtin-absolute-humidity",
+    name: "Absolute humidity",
+    expr: "216.7 * 6.112 * Math.exp((17.62 * temperature) / (243.12 + temperature)) * (relativeHumidity / 100) / (temperature + 273.15)",
+    precision: 1,
+    unit: "g/m³",
+    notes:
+      'Absolute humidity in g/m³ from relative humidity (%) and temperature (°C), Magnus formula. Needs locals "relativeHumidity" and "temperature"; replace them with your labels or get("state.id") reads.',
+  },
+  {
     id: "builtin-w-to-kw",
     name: "W → kW",
     expr: "power / 1000",
