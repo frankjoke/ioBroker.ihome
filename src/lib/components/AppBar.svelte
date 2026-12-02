@@ -132,7 +132,7 @@
     return pluginPageIcon(ioBroker.objects as Map<string, any>, page);
   }
 
-  /** Relative standalone URL: Ctrl/Cmd/middle-click opens the app itself. */
+  /** Relative standalone URL: the row's open-in-tab button uses it. */
   function toolHref(tool: IPluginManifest): string {
     const builtAt = ipluginIndex?.builtAt ?? 0;
     // The standalone app cannot derive the broker socket from Vite in dev;
@@ -150,10 +150,6 @@
   }
 
   function openTool(event: MouseEvent, tool: IPluginManifest): void {
-    // Modifier clicks keep the native href: the standalone app in a new tab.
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-      return;
-    }
     event.preventDefault();
     if (tool.defaultMode === "tab") {
       globalThis.open(toolHref(tool), "_blank", "noopener");
@@ -995,9 +991,9 @@
     min-width: 0;
   }
 
-  /* A touch screen has no Ctrl-click, so the tool row gets its own button. */
+  /* Every tool row has its own open-in-a-new-tab button (touch and mouse). */
   .menu-open-tab {
-    display: none;
+    display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
@@ -1007,12 +1003,6 @@
     background: none;
     color: var(--text-muted);
     cursor: pointer;
-  }
-
-  @media (hover: none) {
-    .menu-open-tab {
-      display: inline-flex;
-    }
   }
 
   .menu-open-tab:hover {
