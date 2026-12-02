@@ -2,6 +2,8 @@
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import { stateRoles } from "#lib/config/state-settings.ts";
   import RoleSelect from "#lib/components/common/RoleSelect.svelte";
+  import IconPicker from "#lib/components/common/IconPicker.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
 
   const TYPES = [
     "boolean",
@@ -26,6 +28,8 @@
 
   let id = $state("0_userdata.0.");
   let objectType = $state<"channel" | "device" | "folder">("channel");
+  let icon = $state("");
+  let pickingIcon = $state(false);
   let name = $state("");
   let type = $state("number");
   let role = $state("value");
@@ -63,7 +67,10 @@
       try {
         await ioBroker.emitAsync("setObject", stateId, {
           type: objectType,
-          common: { name: name.trim() },
+          common: {
+            name: name.trim(),
+            ...(icon.trim() ? { icon: icon.trim() } : {}),
+          },
           native: {},
         });
         oncreated(stateId);
@@ -156,6 +163,29 @@
             <option value="folder">Folder</option>
           </select>
         </label>
+        <div class="field">
+          <span class="label-mono">Icon</span>
+          <div class="icon-line">
+            {#if icon}
+              <span class="icon-preview">
+                <Icon value={icon} size={18} />
+              </span>
+            {/if}
+            <button
+              type="button"
+              class="btn btn-sm"
+              onclick={() => (pickingIcon = true)}
+              >{icon ? "Change icon…" : "Choose icon…"}</button
+            >
+            {#if icon}
+              <button
+                type="button"
+                class="btn btn-sm"
+                onclick={() => (icon = "")}>Clear</button
+              >
+            {/if}
+          </div>
+        </div>
       {:else}
         <label class="field">
           <span class="label-mono">Type</span>
@@ -209,6 +239,17 @@
   </div>
 </div>
 
+{#if pickingIcon}
+  <IconPicker
+    {icon}
+    onPick={(value) => {
+      icon = value;
+      pickingIcon = false;
+    }}
+    onClose={() => (pickingIcon = false)}
+  />
+{/if}
+
 <style>
   .modal {
     position: fixed;
@@ -217,7 +258,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1100;
+    /* The icon picker (z 1000) opens on top of this dialog. */
+    z-index: 900;
     padding: 1rem;
   }
 
@@ -246,6 +288,23 @@
     flex-direction: column;
     gap: 0.2rem;
     min-width: 0;
+  }
+
+  .icon-line {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2rem;
+  }
+
+  .icon-preview {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.8rem;
+    height: 1.8rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm, 6px);
   }
 
   .checks {
