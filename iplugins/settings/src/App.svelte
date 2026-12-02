@@ -5,6 +5,7 @@
   import ServerSettings from "#lib/components/settings/ServerSettings.svelte";
   import SettingsHead from "#lib/components/settings/SettingsHead.svelte";
   import PluginPagesList from "#lib/components/plugins/PluginPagesList.svelte";
+  import IconPoolManager from "#lib/components/icons/IconPoolManager.svelte";
   import PluginManagerPanel from "#lib/components/plugins/PluginManagerPanel.svelte";
   import { PLUGIN_GUIDE } from "#lib/config/plugin-guide.ts";
   import { SECURITY_GUIDE } from "#lib/config/page-guides.ts";
@@ -308,8 +309,12 @@
         <SettingsHead
           icon="emoji_emotions"
           title="Icons"
-          description="Default icons for roles and templates. Changes apply where an item has no icon of its own."
+          description="Manage the shared icon and image library, then set the default icons for roles and templates. Defaults apply where an item has no icon of its own."
         />
+        <div class="icons-library">
+          <IconPoolManager embedded mode="library" />
+        </div>
+        <p class="label-mono icons-subhead">Default icons</p>
         <TemplateSection
           headless
           group="icons"
@@ -385,6 +390,14 @@
 <ToastHost />
 
 <style>
+  .icons-library {
+    margin-bottom: 1rem;
+  }
+
+  .icons-subhead {
+    margin: 0 0 0.4rem;
+  }
+
   :global(body) {
     margin: 0;
     background: transparent;
