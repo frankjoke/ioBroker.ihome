@@ -182,7 +182,10 @@
   }
 
   function duplicate(logic: LogicDef) {
-    const id = uniqueId(`${logic.id}-copy`);
+    // Duplicating a copy continues the numbering: X-copy → X-copy-2, never
+    // X-copy-copy, and never the same id twice.
+    const base = logic.id.replace(/-copy(?:-\d+)?$/, "");
+    const id = uniqueId(`${base}-copy`);
     const copy = $state.snapshot(logic) as LogicDef;
     copy.id = id;
     copy.name = id;

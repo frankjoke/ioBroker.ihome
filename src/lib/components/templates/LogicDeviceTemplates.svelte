@@ -300,7 +300,8 @@
   function duplicate(): void {
     if (!selected) return;
     const copy: DeviceTemplate = {
-      id: uniqueId(`${selected.id}-copy`),
+      // Duplicating a copy continues the numbering instead of -copy-copy.
+      id: uniqueId(`${selected.id.replace(/-copy(?:-\d+)?$/, "")}-copy`),
       name: `${selected.name} copy`,
       description: selected.description,
       help: selected.help,
