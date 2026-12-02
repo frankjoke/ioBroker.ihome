@@ -23,6 +23,8 @@
   import { initFormulas } from "#lib/formulas.svelte.js";
   import { initFunctions } from "#lib/functions.svelte.js";
   import { initTemplateBundles } from "#lib/template-bundles.svelte.js";
+  import { initHistoryDerived } from "#lib/stores/history-derived.svelte.ts";
+  import { initSparklines } from "#lib/stores/sparklines.svelte.ts";
   import StatesPanel from "./StatesPanel.svelte";
   import LogicPanel from "./LogicPanel.svelte";
   import CodeMirrorEditor from "./CodeMirrorEditor.svelte";
@@ -40,6 +42,9 @@
     initFormulas();
     initFunctions();
     initTemplateBundles();
+    // The tool booted without the SPA layout, so its stores start here.
+    void initHistoryDerived();
+    void initSparklines();
     return () => setCodeEditorBackend(null);
   });
 

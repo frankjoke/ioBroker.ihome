@@ -72,6 +72,7 @@
 
   // The draft spec, so effects track the fields rather than the draft object.
   const draftSpec = $derived<HistorySpec>({
+    source: draft.source,
     duration: draft.duration,
     durationUnit: draft.durationUnit,
     count: draft.count,
@@ -140,6 +141,19 @@
 />
 
 {#snippet body()}
+  <div class="grid">
+    <label class="field"
+      ><span class="label-mono">History state</span>
+      <input
+        type="text"
+        placeholder={control.stateId ?? "this state"}
+        value={draft.source ?? ""}
+        oninput={(e) =>
+          (draft.source = e.currentTarget.value.trim() || undefined)}
+      /></label
+    >
+    <span class="hint text-muted">chart from another state</span>
+  </div>
   <div class="grid">
     <label class="field"
       ><span class="label-mono">Duration</span>

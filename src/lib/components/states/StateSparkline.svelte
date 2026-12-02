@@ -24,19 +24,20 @@
     height?: number;
   } = $props();
 
-  const entry = $derived(readHistory(stateId, spec));
+  const historyId = $derived(spec.source || stateId);
+  const entry = $derived(readHistory(historyId, spec));
   const points = $derived(
     entry ? sparklinePoints(entry.series, width, height, 3) : "",
   );
 
   $effect(() => {
-    ensureHistory(ioBroker, stateId, spec);
+    ensureHistory(ioBroker, historyId, spec);
   });
 
   $effect(() => {
-    const state: any = ioBroker.states?.get(stateId);
+    const state: any = ioBroker.states?.get(historyId);
     if (state && typeof state.ts === "number" && Number.isFinite(state.val)) {
-      noteLive(stateId, spec, { ts: state.ts, val: state.val });
+      noteLive(historyId, spec, { ts: state.ts, val: state.val });
     }
   });
 </script>

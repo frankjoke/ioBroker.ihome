@@ -91,6 +91,8 @@ export type HistoryAggregate =
 export interface HistorySpec {
   duration: number;
   durationUnit: HistoryDurationUnit;
+  /** State whose stored history feeds the chart; absent = the state itself. */
+  source?: string;
   count?: number;
   step?: number;
   stepUnit?: "seconds" | "minutes" | "hours";

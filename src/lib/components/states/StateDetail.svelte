@@ -5,6 +5,7 @@
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import SourceOverrideModal from "#lib/components/overrides/SourceOverrideModal.svelte";
   import HistoryData from "./HistoryData.svelte";
+  import HistoryEditor from "#lib/components/config/HistoryEditor.svelte";
   import StateGeneral from "./StateGeneral.svelte";
   import StateSparkline from "./StateSparkline.svelte";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
@@ -23,6 +24,13 @@
     historyKeys as historyKeysOf,
   } from "#lib/config/state-settings.ts";
   import { addStateHistory } from "#lib/config/state-history.ts";
+  import {
+    initSparklines,
+    removeSparkline,
+    saveSparkline,
+    sparklineFor,
+  } from "#lib/stores/sparklines.svelte.ts";
+  import { debounce } from "#lib/utils/debounce.ts";
   import {
     commitOverrides,
     getOverrideRegistry,
@@ -70,6 +78,7 @@
   let openState = $state(true);
   let openOverrideId = $state<string | null>(null);
   let openHistoryKey = $state<string | null>(null);
+  let sparkOpen = $state(false);
   let deleting = $state(false);
   let deleteBusy = $state(false);
   let pendingOverrideDelete = $state<SourceOverride | null>(null);
@@ -78,6 +87,32 @@
   const overrides = $derived(
     overridesForState(getOverrideRegistry(), id, variables),
   );
+
+  /** A sparkline needs no override: a stored setting, or any history adapter
+   *  on the state (then the 2-day default applies). The settings live in
+   *  `config.sparkList`, never in the state object. */
+  const sparkSpec = $derived<HistorySpec | undefined>(
+    sparklineFor(id) ??
+      (historyKeysOf(object?.common?.custom).length
+        ? { duration: 2, durationUnit: "days" as const }
+        : undefined),
+  );
+  const sparkSource = $derived(sparkSpec?.source || id);
+  const sparkControl = $derived({
+    id,
+    stateId: sparkSource,
+    feature: "state",
+    writable: false,
+    history: sparkSpec,
+  });
+  const saveSpark = debounce(
+    (history: HistorySpec) => void saveSparkline(id, history),
+    400,
+  );
+
+  $effect(() => {
+    void initSparklines();
+  });
   const common = $derived((object?.common ?? {}) as Record<string, any>);
   const objects = $derived(ioBroker.objects as unknown as Map<string, any>);
   const states = $derived(ioBroker.states as unknown as Map<string, any>);
@@ -428,6 +463,48 @@
         </div>
       {/if}
     </div>
+
+    {#if sparkSpec}
+      <div class="item" class:open={sparkOpen}>
+        <div class="item-line">
+          <span
+            class="type-icon material-symbols-outlined"
+            role="img"
+            aria-label="History">show_chart</span
+          >
+          <button
+            type="button"
+            class="name"
+            aria-expanded={sparkOpen}
+            onclick={() => (sparkOpen = !sparkOpen)}>History</button
+          >
+          <StateSparkline
+            stateId={stateIdFor(sparkSource, variables)}
+            spec={sparkSpec}
+          />
+          <span class="item-actions">
+            <IconButton
+              icon="tune"
+              label="Sparkline settings"
+              onclick={() => (sparkOpen = !sparkOpen)}
+            />
+          </span>
+        </div>
+        {#if sparkOpen}
+          <div class="item-editor">
+            <HistoryEditor
+              inline
+              control={sparkControl}
+              onChange={(c) => {
+                if (c.history) saveSpark(c.history);
+                else void removeSparkline(id);
+              }}
+              onClose={() => (sparkOpen = false)}
+            />
+          </div>
+        {/if}
+      </div>
+    {/if}
 
     <!-- Overrides: one line each with the live value and, if it has history,
          its sparkline; the line opens the editor. -->

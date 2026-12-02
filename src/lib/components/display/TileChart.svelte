@@ -36,7 +36,7 @@
     if (!statesAreReady() && !mainReady) return;
     for (const s of series) {
       const spec = s.control.history;
-      const id = s.control.stateId;
+      const id = spec?.source || s.control.stateId;
       if (!spec || !id) continue;
       ensureHistory(ioBroker, id, spec);
     }
@@ -46,7 +46,7 @@
   $effect(() => {
     for (const s of series) {
       const spec = s.control.history;
-      const id = s.control.stateId;
+      const id = spec?.source || s.control.stateId;
       if (!spec || !id) continue;
       const st: any = (ioBroker.states as any)?.get(id);
       if (st && typeof st.ts === "number" && Number.isFinite(st.val)) {
@@ -64,10 +64,9 @@
   const drawn = $derived.by(() => {
     const loaded = series.map((s) => {
       const spec = s.control.history;
+      const historyId = spec?.source || s.control.stateId;
       const entry =
-        spec && s.control.stateId
-          ? readHistory(s.control.stateId, spec)
-          : undefined;
+        spec && historyId ? readHistory(historyId, spec) : undefined;
       return {
         color: s.color,
         spec,

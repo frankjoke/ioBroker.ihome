@@ -35,9 +35,11 @@ export function stepMs(spec: HistorySpec): number | undefined {
 
 /** A stable cache key for a state + spec pair. */
 export function historyKey(stateId: string, spec: HistorySpec): string {
-  return `${stateId}|${spec.duration}${spec.durationUnit}|${spec.count ?? ""}|${
-    spec.step ?? ""
-  }${spec.stepUnit ?? ""}|${spec.aggregate ?? ""}`;
+  return `${stateId}|${spec.source ?? ""}|${spec.duration}${
+    spec.durationUnit
+  }|${spec.count ?? ""}|${spec.step ?? ""}${spec.stepUnit ?? ""}|${
+    spec.aggregate ?? ""
+  }`;
 }
 
 /** Build the ioBroker `getHistory` options. `count` wins over `step`. */
