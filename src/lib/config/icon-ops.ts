@@ -261,21 +261,17 @@ export function deviceFaceIcon(
  * configured. Absolutes, data URIs, symbols and already-prefixed paths are left
  * alone; so is a leading `/` (a root path with nothing to prefix).
  */
-/** An icon value as it should be stored on an ioBroker object. The picker
- *  shows adapter icons as `adapter/<adapter>/<file>`; admin resolves an
- *  object's `common.icon` against the object's own adapter (or its own port),
- *  so a bare or root-relative form breaks there. With the broker's web base
- *  the value becomes an absolute URL, which every consumer can load. */
-export function objectIconStoreValue(value: string, base = ""): string {
+/** An icon value as it should be stored on an ioBroker object. ioBroker admin
+ *  renders `common.icon` as `./adapter/<the object's adapter>/<value>`, so for
+ *  an ihome.0 object the value must be relative to iHome's admin folder: an
+ *  adapter icon `adapter/<a>/<file>` becomes `../<a>/<file>`, which the browser
+ *  resolves to `./adapter/<a>/<file>` (the form admin already shows for that
+ *  adapter's own objects). iHome's iconSrc resolves the same path. */
+export function objectIconStoreValue(value: string): string {
   const icon = String(value ?? "").trim();
   if (!icon) return "";
-  // The picker hands the value back with or without the leading slash.
-  if (!/^\/?adapter\//.test(icon)) return icon;
-  const path = icon.replace(/^\/+/, "");
-  const root = String(base ?? "")
-    .trim()
-    .replace(/\/+$/, "");
-  return root ? `${root}/${path}` : `/${path}`;
+  const adapterIcon = icon.match(/^\/?adapter\/(.+)$/);
+  return adapterIcon ? `../${adapterIcon[1]}` : icon;
 }
 
 export function brokerIconPath(value: string, ownerId: string): string {

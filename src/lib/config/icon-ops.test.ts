@@ -304,16 +304,13 @@ it("derives a plugin page's adapter icon from its URL", () => {
   );
 });
 
-it("stores an adapter icon root-absolute for common.icon", () => {
+it("stores an adapter icon relative to iHome's admin folder", () => {
   expect(objectIconStoreValue("adapter/fronius/fronius.png")).toBe(
-    "/adapter/fronius/fronius.png",
+    "../fronius/fronius.png",
   );
-  expect(
-    objectIconStoreValue("adapter/fronius/fronius.png", "http://host:8082/"),
-  ).toBe("http://host:8082/adapter/fronius/fronius.png");
-  expect(
-    objectIconStoreValue("/adapter/fronius/fronius.png", "http://host:8082"),
-  ).toBe("http://host:8082/adapter/fronius/fronius.png");
+  expect(objectIconStoreValue("/adapter/fronius/fronius.png")).toBe(
+    "../fronius/fronius.png",
+  );
 });
 
 it("keeps symbols, urls, data URIs and root paths", () => {
@@ -322,6 +319,6 @@ it("keeps symbols, urls, data URIs and root paths", () => {
   expect(objectIconStoreValue("data:image/svg+xml;base64,AA")).toBe(
     "data:image/svg+xml;base64,AA",
   );
-  expect(objectIconStoreValue("/adapter/a/b.png")).toBe("/adapter/a/b.png");
+  expect(objectIconStoreValue("/adapter/a/b.png")).toBe("../a/b.png");
   expect(objectIconStoreValue("  ")).toBe("");
 });
