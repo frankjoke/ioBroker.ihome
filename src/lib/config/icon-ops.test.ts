@@ -308,6 +308,12 @@ it("stores an adapter icon root-absolute for common.icon", () => {
   expect(objectIconStoreValue("adapter/fronius/fronius.png")).toBe(
     "/adapter/fronius/fronius.png",
   );
+  expect(
+    objectIconStoreValue("adapter/fronius/fronius.png", "http://host:8082/"),
+  ).toBe("http://host:8082/adapter/fronius/fronius.png");
+  expect(
+    objectIconStoreValue("/adapter/fronius/fronius.png", "http://host:8082"),
+  ).toBe("http://host:8082/adapter/fronius/fronius.png");
 });
 
 it("keeps symbols, urls, data URIs and root paths", () => {

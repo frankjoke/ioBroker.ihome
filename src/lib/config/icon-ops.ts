@@ -263,12 +263,19 @@ export function deviceFaceIcon(
  */
 /** An icon value as it should be stored on an ioBroker object. The picker
  *  shows adapter icons as `adapter/<adapter>/<file>`; admin resolves an
- *  object's `common.icon` against the object's own adapter, so that form
- *  breaks there. A leading slash is broker-root-relative for both. */
-export function objectIconStoreValue(value: string): string {
+ *  object's `common.icon` against the object's own adapter (or its own port),
+ *  so a bare or root-relative form breaks there. With the broker's web base
+ *  the value becomes an absolute URL, which every consumer can load. */
+export function objectIconStoreValue(value: string, base = ""): string {
   const icon = String(value ?? "").trim();
   if (!icon) return "";
-  return icon.startsWith("adapter/") ? `/${icon}` : icon;
+  // The picker hands the value back with or without the leading slash.
+  if (!/^\/?adapter\//.test(icon)) return icon;
+  const path = icon.replace(/^\/+/, "");
+  const root = String(base ?? "")
+    .trim()
+    .replace(/\/+$/, "");
+  return root ? `${root}/${path}` : `/${path}`;
 }
 
 export function brokerIconPath(value: string, ownerId: string): string {
