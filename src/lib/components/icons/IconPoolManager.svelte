@@ -575,6 +575,12 @@
                       </span>
                     {/if}
                   </div>
+                  <!-- The stored form: symbol, path, URL, data URI or a copy
+                       in the shared space. Full value on hover. -->
+                  <p class="icon-value" title={openIcon.value}>
+                    <span class="label-mono">Value</span>
+                    <code>{openIcon.value}</code>
+                  </p>
                   <div class="field keywords">
                     <span class="label-mono">Keywords</span>
                     <div class="keyword-chips">
@@ -784,6 +790,23 @@
 
   .name-field {
     flex: 1 1 12rem;
+  }
+
+  .icon-value {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .icon-value code {
+    /* About a third of the tool page; the full value is the tooltip. */
+    max-width: 33vw;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: var(--body-sm);
   }
 
   .tiles {
