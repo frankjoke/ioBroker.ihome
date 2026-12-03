@@ -23,6 +23,12 @@
   import MultiSelect from "#lib/components/common/MultiSelect.svelte";
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import SourceOverrideModal from "#lib/components/overrides/SourceOverrideModal.svelte";
+  import HistoryEditor from "#lib/components/config/HistoryEditor.svelte";
+  import {
+    removeSparkline,
+    saveSparkline,
+    sparklineFor,
+  } from "#lib/stores/sparklines.svelte.ts";
   import { deleteTitle } from "#lib/utils/delete-title.ts";
   import { enumsOfState, enumLabelFromObject } from "#lib/config/rooms.ts";
   import { variableMatches, stateIdFor } from "#lib/config/variables.ts";
@@ -92,6 +98,9 @@
     object: any;
     override?: SourceOverride;
   } | null>(null);
+  /** The state whose sparkline is being configured (inline editor). */
+  let historyForm = $state<{ id: string } | null>(null);
+
   /** The override whose row trash was clicked; the confirm modal is open. */
   let pendingOverrideDelete = $state<SourceOverride | null>(null);
   let deleteError = $state("");
@@ -208,6 +217,26 @@
     if (expandedOverrides.has(id)) expandedOverrides.delete(id);
     else expandedOverrides.add(id);
   }
+
+  function openHistory(stateId: string): void {
+    historyForm = { id: stateId };
+  }
+
+  /** The synthetic control the history editor writes back. */
+  const historyControl = $derived(
+    historyForm
+      ? {
+          id: historyForm.id,
+          feature: "history",
+          stateId: historyForm.id,
+          writable: false,
+          history: sparklineFor(historyForm.id) ?? {
+            duration: 2,
+            durationUnit: "days" as const,
+          },
+        }
+      : undefined,
+  );
 
   function addOverride(stateId: string, object: any) {
     overrideForm = { stateId, object };
@@ -418,6 +447,7 @@
         {objects}
         onAlias={goToAlias}
         {onOpenState}
+        onHistory={canManageOverrides ? openHistory : undefined}
         overridesOf={canManageOverrides ? overridesFor : undefined}
         expandedOverrides={canManageOverrides ? expandedOverrides : undefined}
         onToggleOverrides={canManageOverrides ? toggleOverrides : undefined}
@@ -450,6 +480,7 @@
         {objects}
         onAlias={goToAlias}
         {onOpenState}
+        onHistory={canManageOverrides ? openHistory : undefined}
         overridesOf={canManageOverrides ? overridesFor : undefined}
         expandedOverrides={canManageOverrides ? expandedOverrides : undefined}
         onToggleOverrides={canManageOverrides ? toggleOverrides : undefined}
@@ -492,6 +523,30 @@
   </div>
 {/if}
 
+{#if historyForm && historyControl}
+  <div class="history-form">
+    <div class="history-form-head">
+      <span class="label-mono">Sparkline — {historyForm.id}</span>
+      <button
+        type="button"
+        class="btn btn-sm"
+        onclick={() => (historyForm = null)}
+      >
+        Close
+      </button>
+    </div>
+    <HistoryEditor
+      inline
+      control={historyControl}
+      onChange={(c) => {
+        if (c.history) void saveSparkline(historyForm!.id, c.history);
+        else void removeSparkline(historyForm!.id);
+      }}
+      onClose={() => (historyForm = null)}
+    />
+  </div>
+{/if}
+
 {#if overrideForm}
   <SourceOverrideModal
     stateId={overrideForm.stateId}
@@ -525,6 +580,22 @@
 {/if}
 
 <style>
+  .history-form {
+    margin-top: 0.75rem;
+    padding: 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm, 4px);
+    background: var(--surface-container-low);
+  }
+
+  .history-form-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+  }
+
   .tabs {
     display: flex;
     gap: 0.25rem;

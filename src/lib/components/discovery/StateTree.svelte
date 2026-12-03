@@ -11,6 +11,7 @@
   import IconButton from "#lib/components/common/IconButton.svelte";
   import type { SourceOverride } from "#lib/types/overrides.ts";
   import { getDerived } from "#lib/stores/overrides.svelte.ts";
+  import { historyKeys } from "#lib/config/state-settings.ts";
 
   let {
     nodes,
@@ -27,6 +28,7 @@
     onEditOverride = undefined,
     onDeleteOverride = undefined,
     onOpenState = undefined,
+    onHistory = undefined,
   }: {
     nodes: StateNode[];
     selection: Set<string>;
@@ -42,6 +44,8 @@
     onAlias?: (id: string) => void;
     /** Open the state in the state editor (another tab). */
     onOpenState?: (id: string) => void;
+    /** Configure the state's sparkline (only with an enabled history adapter). */
+    onHistory?: (id: string, object?: any) => void;
     /** A state's overrides, keyed by its real broker id (variable leaves too). */
     overridesOf?: (id: string) => SourceOverride[];
     /** The states whose override sub-list is open. */
@@ -89,6 +93,12 @@
     ]
       .filter(Boolean)
       .join(" · ");
+  }
+
+  /** Does this state have an enabled history adapter? */
+  function hasHistory(id: string): boolean {
+    const object = objects?.get(id);
+    return historyKeys(object?.common?.custom).length > 0;
   }
 
   /** A derived override's current value, read live from its inputs. */
@@ -162,6 +172,17 @@
                 icon="add"
                 label={`Add override for ${node.label}`}
                 onclick={() => onAddOverride?.(realId, node.obj)}
+              />
+            {/if}
+            {#if onHistory}
+              <IconButton
+                icon="show_chart"
+                label={`Sparkline for ${node.label}`}
+                title={hasHistory(realId)
+                  ? "Configure the sparkline"
+                  : "No enabled history adapter for this state"}
+                disabled={!hasHistory(realId)}
+                onclick={() => onHistory?.(realId, node.obj)}
               />
             {/if}
             {#if onOpenState}
