@@ -15,9 +15,20 @@ import {
 } from "#lib/config/variables.ts";
 import { applyRead } from "#lib/utils/transform.ts";
 import { effectiveCommon, widgetForMeta } from "#lib/config/state-meta.ts";
+import { historyKeys } from "#lib/config/state-settings.ts";
 
 /** What the resolver reads: the broker caches and the source overrides a raw
  *  state can bind to. */
+/** A state with a history adapter but no override still gets a chart spec. */
+function defaultHistory(
+  object: any,
+): { duration: number; durationUnit: "days" } | undefined {
+  const custom = object?.common?.custom;
+  return historyKeys(custom).length
+    ? { duration: 2, durationUnit: "days" }
+    : undefined;
+}
+
 export interface SourceLook {
   states: Map<string, any>;
   objects: Map<string, any>;
@@ -162,7 +173,7 @@ export function resolveSlotSource(
         ),
         writable: override.write ?? base.writable,
         overrideId: override.id,
-        history: override.history,
+        history: override.history ?? defaultHistory(object),
         transform: override.transform,
       };
     }

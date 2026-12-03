@@ -79,6 +79,7 @@
   import { toast } from "#lib/stores/toasts.svelte.ts";
   import { copyText } from "#lib/utils/clipboard.ts";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { historyKeys } from "#lib/config/state-settings.ts";
   import GroupSection from "#lib/components/display/GroupSection.svelte";
   import Icon from "#lib/components/common/Icon.svelte";
   import ColorSelect from "#lib/components/common/ColorSelect.svelte";
@@ -1232,7 +1233,9 @@
     const override = source.override
       ? getOverrideRegistry().overrides.find((o) => o.id === source.override)
       : undefined;
-    return !!override?.history;
+    if (override?.history) return true;
+    const object = ioBroker.objects?.get(source.stateId) as any;
+    return historyKeys(object?.common?.custom).length > 0;
   }
 
   /** The icon's homes cycle both → tile → modal → both (A57); a modal-only
