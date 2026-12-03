@@ -5,6 +5,7 @@
     title = "Confirm",
     confirmLabel = "Confirm",
     cancelLabel = "Cancel",
+    danger = true,
     onConfirm,
     onCancel,
     children,
@@ -12,6 +13,8 @@
     title?: string;
     confirmLabel?: string;
     cancelLabel?: string;
+    /** A destructive action (red confirm); false for a plain choice. */
+    danger?: boolean;
     onConfirm: () => void;
     onCancel: () => void;
     children?: Snippet;
@@ -35,7 +38,12 @@
         <span class="material-symbols-outlined" aria-hidden="true">close</span>
         {cancelLabel}
       </button>
-      <button type="button" class="btn btn-sm btn-danger" onclick={onConfirm}>
+      <button
+        type="button"
+        class="btn btn-sm"
+        class:btn-danger={danger}
+        onclick={onConfirm}
+      >
         <span class="material-symbols-outlined" aria-hidden="true">check</span>
         {confirmLabel}
       </button>

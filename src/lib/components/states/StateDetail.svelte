@@ -3,6 +3,7 @@
   import Icon from "#lib/components/common/Icon.svelte";
   import IconButton from "#lib/components/common/IconButton.svelte";
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
   import SourceOverrideModal from "#lib/components/overrides/SourceOverrideModal.svelte";
   import HistoryData from "./HistoryData.svelte";
   import HistoryEditor from "#lib/components/config/HistoryEditor.svelte";
@@ -88,6 +89,9 @@
   let deleteBusy = $state(false);
   let pendingOverrideDelete = $state<SourceOverride | null>(null);
   let pendingHistoryDelete = $state<string | null>(null);
+  /** The `+ History` choice: log this state or chart another state's log. */
+  let historyChoice = $state(false);
+  let historySource = $state(false);
 
   const overrides = $derived(
     overridesForState(getOverrideRegistry(), id, variables),
@@ -340,6 +344,26 @@
     }
   }
 
+  /** Store a sparkline for this state, fed by another state's history. */
+  async function pickHistorySource(sourceId: string): Promise<void> {
+    historySource = false;
+    if (!historyKeysOf(objects.get(sourceId)?.common?.custom).length) {
+      toast.error(`${sourceId} has no history adapter.`);
+      return;
+    }
+    const saved = await saveSparkline(id, {
+      duration: 2,
+      durationUnit: "days",
+      source: sourceId,
+    });
+    if (!saved) {
+      toast.error("The sparkline setting could not be saved.");
+      return;
+    }
+    sparkOpen = true;
+    toast.success(`Sparkline now reads the history of ${sourceId}.`);
+  }
+
   async function saveOverride(next: SourceOverride): Promise<void> {
     const registry = getOverrideRegistry();
     const result = await commitOverrides(
@@ -413,7 +437,7 @@
         <button
           type="button"
           class="btn btn-primary btn-sm"
-          onclick={() => void addHistory()}>+ History</button
+          onclick={() => (historyChoice = true)}>+ History</button
         >
       {/if}
       <IconButton
@@ -798,6 +822,42 @@
         stored in that adapter stay.
       </p>
     </ConfirmModal>
+  {/if}
+
+  {#if historyChoice}
+    <ConfirmModal
+      title="Add history"
+      confirmLabel="Log this state"
+      danger={false}
+      onConfirm={() => {
+        historyChoice = false;
+        void addHistory();
+      }}
+      onCancel={() => (historyChoice = false)}
+    >
+      <p class="text-muted">
+        Store this state's own history, or draw its sparkline from a state that
+        already has history.
+      </p>
+      <button
+        type="button"
+        class="btn btn-sm"
+        onclick={() => {
+          historyChoice = false;
+          historySource = true;
+        }}>Sparkline from another state</button
+      >
+    </ConfirmModal>
+  {/if}
+
+  {#if historySource}
+    <SourcePicker
+      mode="state"
+      title="Sparkline history source"
+      currentState={id}
+      onState={(sourceId) => void pickHistorySource(sourceId)}
+      onClose={() => (historySource = false)}
+    />
   {/if}
 
   {#if deleting}
