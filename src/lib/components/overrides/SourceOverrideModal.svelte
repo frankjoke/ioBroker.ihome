@@ -26,6 +26,7 @@
     splitReading,
   } from "#lib/config/format.ts";
   import { stateIdFor } from "#lib/config/variables.ts";
+  import { getPickerValue } from "#lib/picker-values.svelte.js";
   import { applyRead } from "#lib/utils/transform.ts";
   import { newId } from "#lib/utils/ids.ts";
   import type { Control } from "#lib/types/device.ts";
@@ -221,12 +222,13 @@
         const sibling = entry.override
           ? getOverrideRegistry().overrides.find((o) => o.id === entry.override)
           : undefined;
+        const raw =
+          states.get(entry.stateId)?.val ?? getPickerValue(entry.stateId)?.val;
         const value =
-          sibling?.kind === "repair"
-            ? applyRead(states.get(entry.stateId)?.val, sibling.transform)
-            : states.get(entry.stateId)?.val;
+          sibling?.kind === "repair" ? applyRead(raw, sibling.transform) : raw;
         return {
           name,
+          stateId: entry.stateId,
           value: formatValue(
             value,
             sibling?.unit ?? objects.get(entry.stateId)?.common?.unit,
@@ -558,7 +560,7 @@
       quickInserts={siblings.map((sibling) => ({
         label: `$.${sibling.name}`,
         insert: `$.${sibling.name}`,
-        title: `$.${sibling.name} = ${sibling.value}`,
+        title: `$.${sibling.name} — ${sibling.stateId} = ${sibling.value}`,
       }))}
     />
 
