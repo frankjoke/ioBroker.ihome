@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildDeviceLogic,
   pickPath,
@@ -327,4 +327,99 @@ it("accepts decimals on number items and rejects invalid values", () => {
       itemList: [{ ...template.itemList[0], decimals: 2 }],
     }).errors,
   ).toContain("power: decimals is only for number items");
+});
+
+it("validates averaged items", () => {
+  const level = { ...template.itemList[1], readOnly: true, average: "15m" };
+  expect(
+    validateDeviceTemplate({ ...template, itemList: [level] }).errors,
+  ).toEqual([]);
+  expect(
+    validateDeviceTemplate({
+      ...template,
+      itemList: [{ ...level, readOnly: false }],
+    }).errors,
+  ).toContain("level: average needs a read-only item");
+  expect(
+    validateDeviceTemplate({
+      ...template,
+      itemList: [{ ...level, type: "boolean" }],
+    }).errors,
+  ).toContain("level: average is only for number items");
+  expect(
+    validateDeviceTemplate({
+      ...template,
+      itemList: [{ ...level, average: "soon" }],
+    }).errors,
+  ).toContain('level: average must be a duration like "15m"');
+});
+
+const AVERAGE_SOURCE = `({
+  readFrom: "state",
+  params: [{ name: "source", label: "Source state", type: "state" }],
+  itemList: [
+    { name: "power", label: "Power", type: "number", role: "value.power",
+      unit: "W", source: ["power"], readOnly: true, decimals: 0,
+      average: "15m" },
+  ],
+})`;
+const averageTemplate = new Function(
+  "return (" + AVERAGE_SOURCE + ")",
+)() as DeviceTemplateShape;
+
+describe("averaged items", () => {
+  it("adds a window timer and emits the time-weighted mean", () => {
+    const logic = buildDeviceLogic(
+      averageTemplate,
+      AVERAGE_SOURCE,
+      { source: "mqtt.0.meter" },
+      "ihome.0.Devices.Meter",
+      "meter-average",
+      "Meter",
+    );
+    expect(logic.inputs?.average0).toEqual({
+      from: { type: "timer", every: "15m" },
+      kind: "event",
+    });
+    const [source, average] = logic.states.Run.on!;
+    expect(average.on).toBe("average0");
+    expect(average.do?.code).toContain('item.average !== "15m"');
+
+    // Run the two generated blocks against a fake clock.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    const self: Record<string, unknown> = {};
+    const writes: { id: string; value: unknown }[] = [];
+    let sample = 100;
+    const run = (code: string) =>
+      new Function("get", "set", "log", code).call(
+        self,
+        () => JSON.stringify({ power: sample }),
+        (id: string, value: unknown) => writes.push({ id, value }),
+        () => {},
+      );
+
+    run(source.do!.code); // 100 W at t=0
+    expect(writes).toEqual([]);
+    vi.advanceTimersByTime(5 * 60_000);
+    sample = 200;
+    run(source.do!.code); // 200 W at t=5m
+    vi.advanceTimersByTime(10 * 60_000);
+    run(average.do!.code); // window closes at t=15m
+    expect(writes).toEqual([
+      { id: "ihome.0.Devices.Meter.power", value: 167 },
+    ]);
+
+    // The next window starts fresh at the boundary.
+    writes.length = 0;
+    vi.advanceTimersByTime(5 * 60_000);
+    sample = 300;
+    run(source.do!.code);
+    vi.advanceTimersByTime(10 * 60_000);
+    run(average.do!.code);
+    expect(writes).toEqual([
+      { id: "ihome.0.Devices.Meter.power", value: 267 },
+    ]);
+    vi.useRealTimers();
+  });
 });

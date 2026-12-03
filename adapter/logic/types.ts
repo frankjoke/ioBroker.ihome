@@ -280,6 +280,9 @@ export interface DeviceItem {
   source?: string | Array<string | number>;
   /** Number only: default read rounding when no conversion is given. */
   decimals?: number;
+  /** Number only: emit the time-weighted mean over this window (e.g. "15m")
+   *  instead of every sample. The item must be read-only. */
+  average?: Duration;
   /** Device feature name; derived from role/type when omitted. */
   feature?: string;
   /** Hide the generated device control; the state still exists. */

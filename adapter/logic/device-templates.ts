@@ -142,6 +142,18 @@ export function validateDeviceTemplate(value: unknown): {
           errors.push(`${name}: decimals is only for number items`);
         }
       }
+      if (raw.average !== undefined) {
+        if (
+          typeof raw.average !== "string" ||
+          parseDuration(raw.average) === null
+        ) {
+          errors.push(`${name}: average must be a duration like "15m"`);
+        } else if (raw.type !== "number") {
+          errors.push(`${name}: average is only for number items`);
+        } else if (raw.readOnly !== true) {
+          errors.push(`${name}: average needs a read-only item`);
+        }
+      }
       for (const key of ["conversion", "setConversion"]) {
         if (raw[key] !== undefined && typeof raw[key] !== "function") {
           errors.push(`${name}: ${key} must be a function`);
@@ -355,12 +367,63 @@ for (const item of T.itemList) {
     const next = item.type === "object" && typeof converted !== "string"
       ? JSON.stringify(converted ?? null)
       : converted;
-    set(P.baseState + "." + item.name, next, {
-      ack: item.ack ?? true,
-      forward: item.updateAlways ? "always" : "changed",
-    });
+    if (item.average) {
+      // Sample-and-hold: the previous value covers the gap to this sample.
+      const key = "avg:" + item.name;
+      const st = this[key] ?? (this[key] = { acc: 0, elapsed: 0 });
+      const now = Date.now();
+      const value = Number(next);
+      if (Number.isFinite(value)) {
+        if (typeof st.lastTs === "number") {
+          const held = typeof st.lastValue === "number" ? st.lastValue : value;
+          st.acc += held * (now - st.lastTs);
+          st.elapsed += now - st.lastTs;
+        }
+        st.lastTs = now;
+        st.lastValue = value;
+      }
+    } else {
+      set(P.baseState + "." + item.name, next, {
+        ack: item.ack ?? true,
+        forward: item.updateAlways ? "always" : "changed",
+      });
+    }
   } catch (e) {
     log("template item " + item.name + ": " + e, "warn");
+  }
+}`;
+}
+
+/** The timer row that closes one averaging window. */
+function emitAveragesCode(
+  source: string,
+  window: string,
+  baseState: string,
+): string {
+  return `const T = (${source});
+for (const item of T.itemList) {
+  if (item.average !== ${JSON.stringify(window)}) continue;
+  const key = "avg:" + item.name;
+  const st = this[key];
+  const now = Date.now();
+  if (st && typeof st.lastTs === "number") {
+    if (typeof st.lastValue === "number" && now > st.lastTs) {
+      st.acc += st.lastValue * (now - st.lastTs);
+      st.elapsed += now - st.lastTs;
+    }
+    if (st.elapsed > 0) {
+      const mean = st.acc / st.elapsed;
+      const value = typeof item.decimals === "number"
+        ? Number(mean.toFixed(item.decimals))
+        : mean;
+      set(${JSON.stringify(baseState)} + "." + item.name, value, {
+        ack: true,
+        forward: "changed",
+      });
+    }
+    st.acc = 0;
+    st.elapsed = 0;
+    st.lastTs = now;
   }
 }`;
 }
@@ -422,6 +485,30 @@ export function buildDeviceLogic(
   id: string,
   name: string,
 ): MachineLogic {
+  const windows = [
+    ...new Set(
+      template.itemList
+        .map((item) => item.average)
+        .filter(
+          (window): window is string =>
+            typeof window === "string" && window.length > 0,
+        ),
+    ),
+  ];
+  const averageInputs: Record<string, Input> = {};
+  const averageRows: OnRow[] = [];
+  windows.forEach((window, index) => {
+    const key = `average${index}`;
+    averageInputs[key] = {
+      from: { type: "timer", every: window },
+      kind: "event",
+    };
+    averageRows.push({
+      on: key,
+      mode: "function",
+      do: { code: emitAveragesCode(source, window, baseState) },
+    });
+  });
   if (template.readFrom === "state") {
     const sourceId = typeof params.source === "string" ? params.source : "";
     if (!sourceId) throw new Error("state template needs a source state");
@@ -434,6 +521,7 @@ export function buildDeviceLogic(
           from: { type: "state", ref: sourceId },
           kind: "event",
         },
+        ...averageInputs,
       },
       output: { scope: "memory", name: id },
       init: { run: false },
@@ -446,6 +534,7 @@ export function buildDeviceLogic(
               mode: "function",
               do: { code: readStateCode(template, source, params, baseState) },
             },
+            ...averageRows,
           ],
         },
       },
@@ -457,6 +546,7 @@ export function buildDeviceLogic(
       : "30s";
   const inputs: Record<string, Input> = {
     poll: { from: { type: "timer", every: poll }, kind: "event" },
+    ...averageInputs,
   };
   const rows: OnRow[] = [
     {
@@ -464,6 +554,7 @@ export function buildDeviceLogic(
       mode: "function",
       do: { code: readCode(template, source, params, baseState) },
     },
+    ...averageRows,
   ];
   for (const item of template.itemList) {
     if (item.readOnly === true) continue;
