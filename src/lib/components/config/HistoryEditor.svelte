@@ -236,7 +236,12 @@
       >{durationLabel(draft)} · {granularityLabel(draft)}</span
     >
     <div class="chart-box">
-      <svg viewBox="0 0 240 48" class="spark" aria-hidden="true">
+      <svg
+        viewBox="0 0 240 48"
+        class="spark"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
         <polyline {points} fill="none" />
       </svg>
     </div>

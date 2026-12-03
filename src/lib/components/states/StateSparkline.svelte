@@ -77,6 +77,7 @@
 <svg
   viewBox={`0 0 ${width} ${height}`}
   class="spark"
+  preserveAspectRatio="none"
   role="img"
   aria-label="History preview"
 >
