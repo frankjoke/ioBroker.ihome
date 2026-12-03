@@ -89,6 +89,11 @@
     width: 5rem;
     height: 1.4rem;
     flex: 0 0 auto;
+    /* Own surface: the row may sit on a dimmed panel, and the box then shows
+       the chart's size and where the data begins. */
+    background: var(--surface-color);
+    border: 1px solid var(--surface-container-highest);
+    border-radius: 4px;
   }
 
   .spark .area {
