@@ -53,6 +53,8 @@
     logicPick = undefined,
     /** Offer the per-state override list and editor (a tile's sources). */
     manageOverrides = false,
+    /** Open a state in the state editor (another tab). */
+    onOpenState = undefined,
   }: {
     objects: Map<string, any>;
     roomsOf: (id: string) => string[];
@@ -70,6 +72,8 @@
     logicPick?: "trigger" | "state";
     /** The state rows manage their overrides (add, edit, pick a sub-entry). */
     manageOverrides?: boolean;
+    /** Open a state in the state editor (another tab). */
+    onOpenState?: (id: string) => void;
   } = $props();
 
   // Every open starts from the whole tree: a search from the previous open (or
@@ -413,6 +417,7 @@
         {enums}
         {objects}
         onAlias={goToAlias}
+        {onOpenState}
         overridesOf={canManageOverrides ? overridesFor : undefined}
         expandedOverrides={canManageOverrides ? expandedOverrides : undefined}
         onToggleOverrides={canManageOverrides ? toggleOverrides : undefined}
@@ -444,6 +449,7 @@
         {enums}
         {objects}
         onAlias={goToAlias}
+        {onOpenState}
         overridesOf={canManageOverrides ? overridesFor : undefined}
         expandedOverrides={canManageOverrides ? expandedOverrides : undefined}
         onToggleOverrides={canManageOverrides ? toggleOverrides : undefined}

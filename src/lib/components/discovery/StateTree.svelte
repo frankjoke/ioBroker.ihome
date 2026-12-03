@@ -10,6 +10,7 @@
   import { aliasBaseIds } from "#lib/config/template-suggest.ts";
   import IconButton from "#lib/components/common/IconButton.svelte";
   import type { SourceOverride } from "#lib/types/overrides.ts";
+  import { getDerived } from "#lib/stores/overrides.svelte.ts";
 
   let {
     nodes,
@@ -25,6 +26,7 @@
     onAddOverride = undefined,
     onEditOverride = undefined,
     onDeleteOverride = undefined,
+    onOpenState = undefined,
   }: {
     nodes: StateNode[];
     selection: Set<string>;
@@ -38,6 +40,8 @@
     objects?: Map<string, any>;
     /** Jump to the state an alias points at. */
     onAlias?: (id: string) => void;
+    /** Open the state in the state editor (another tab). */
+    onOpenState?: (id: string) => void;
     /** A state's overrides, keyed by its real broker id (variable leaves too). */
     overridesOf?: (id: string) => SourceOverride[];
     /** The states whose override sub-list is open. */
@@ -85,6 +89,15 @@
     ]
       .filter(Boolean)
       .join(" · ");
+  }
+
+  /** A derived override's current value, read live from its inputs. */
+  function derivedReading(entry: SourceOverride): string {
+    const read = getDerived(entry.id);
+    if (read.error || read.value === undefined || read.value === null) {
+      return "—";
+    }
+    return formatValue(read.value, entry.unit, entry.role);
   }
 
   function leafValue(node: StateNode): string {
@@ -151,6 +164,14 @@
                 onclick={() => onAddOverride?.(realId, node.obj)}
               />
             {/if}
+            {#if onOpenState}
+              <IconButton
+                icon="tune"
+                label={`Edit ${node.label} in the state editor`}
+                title="State editor"
+                onclick={() => onOpenState?.(realId)}
+              />
+            {/if}
             {#if onAlias}
               {@const base = aliasTarget(node)}
               {#if base}
@@ -177,6 +198,11 @@
                     {#if entry.label && entry.label !== entry.name}
                       <span class="override-label text-muted"
                         >{entry.label}</span
+                      >
+                    {/if}
+                    {#if entry.kind === "derived"}
+                      <span class="override-value mono"
+                        >{derivedReading(entry)}</span
                       >
                     {/if}
                     <span class="override-kind text-muted">{entry.kind}</span>
@@ -323,6 +349,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .override-value {
+    font-size: var(--body-sm);
+    color: var(--text-muted);
   }
 
   .leaf-value {

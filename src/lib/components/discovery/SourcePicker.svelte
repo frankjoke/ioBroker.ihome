@@ -9,6 +9,8 @@
   import { sourceChipKey, widgetForState } from "#lib/config/slot-source.ts";
   import { getVariables } from "#lib/stores/variables.svelte.ts";
   import { getOverrideRegistry } from "#lib/stores/overrides.svelte.ts";
+  import { requestStateConfig } from "#lib/pages.js";
+  import { appBase } from "#lib/config/app-base.ts";
   import { stateIdFor } from "#lib/config/variables.ts";
   import { localizeName } from "#lib/config/format.ts";
   import type { LogicDef } from "#logic/types.ts";
@@ -144,6 +146,12 @@
           }
         : undefined)
     );
+  }
+
+  /** Open the state editor in a new tab, keeping this tile editor open. */
+  function openStateEditor(id: string): void {
+    requestStateConfig(id);
+    window.open(`${appBase()}#/tool/workbench?tab=states`, "_blank");
   }
 
   function stateSource(id: string, overrideId?: string): SlotSource {
@@ -408,6 +416,7 @@
         {logics}
         {logicPick}
         manageOverrides={mode === "slot" || mode === "source"}
+        onOpenState={openStateEditor}
       />
     {:else if tab === "template"}
       <div class="pick">
@@ -549,6 +558,7 @@
           onPick={(id, overrideId) => addBadge(id, overrideId)}
           {currentState}
           manageOverrides={false}
+          onOpenState={openStateEditor}
         />
       </div>
     {/if}
