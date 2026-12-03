@@ -79,6 +79,7 @@
   import { toast } from "#lib/stores/toasts.svelte.ts";
   import { copyText } from "#lib/utils/clipboard.ts";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { sparklineFor } from "#lib/stores/sparklines.svelte.ts";
   import { historyKeys } from "#lib/config/state-settings.ts";
   import GroupSection from "#lib/components/display/GroupSection.svelte";
   import Icon from "#lib/components/common/Icon.svelte";
@@ -272,6 +273,7 @@
     objects: (ioBroker.objects ?? new Map()) as Map<string, any>,
     variables: getVariables(),
     overrides: getOverrideRegistry().overrides,
+    sparkline: sparklineFor,
     derived: getDerived,
   });
   /** The tile's synthetic control bag: what its slots read, nothing more. */

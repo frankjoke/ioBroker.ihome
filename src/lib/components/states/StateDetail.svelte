@@ -600,7 +600,7 @@
             type="button"
             class="name"
             aria-expanded={sparkOpen}
-            onclick={() => (sparkOpen = !sparkOpen)}>History</button
+            onclick={() => (sparkOpen = !sparkOpen)}>History sparkline</button
           >
           <StateSparkline
             stateId={stateIdFor(sparkSource, variables)}

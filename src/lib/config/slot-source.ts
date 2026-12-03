@@ -38,6 +38,8 @@ export interface SourceLook {
   overrides?: SourceOverride[];
   /** A derived override's live value; the store is the authority on these. */
   derived?: (id: string) => { value?: unknown; error?: string };
+  /** Sparkline settings stored in `config.sparkList`, if any. */
+  sparkline?: (stateId: string) => HistorySpec | undefined;
 }
 
 /** A slot's source, resolved for rendering and writing. */
@@ -140,7 +142,7 @@ export function resolveSlotSource(
       object,
       // A state with a history adapter gets a chart feed even without an
       // override; the spark toggle decides whether it is shown.
-      history: defaultHistory(object),
+      history: look.sparkline?.(stateId) ?? defaultHistory(object),
       widget: widgetForMeta(meta),
       unit: meta.unit,
       label: meta.name,
@@ -176,7 +178,8 @@ export function resolveSlotSource(
         ),
         writable: override.write ?? base.writable,
         overrideId: override.id,
-        history: override.history ?? defaultHistory(object),
+        history:
+          override.history ?? look.sparkline?.(stateId) ?? defaultHistory(object),
         transform: override.transform,
       };
     }

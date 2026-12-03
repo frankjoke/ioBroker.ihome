@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { sparklineFor } from "#lib/stores/sparklines.svelte.ts";
   import { writeControl } from "#lib/utils/control-write.ts";
   import { backgroundCss } from "#lib/config/appearance.ts";
   import {
@@ -139,6 +140,7 @@
     objects: ioBroker.objects as Map<string, any>,
     variables: getVariables(),
     overrides: getOverrideRegistry().overrides,
+    sparkline: sparklineFor,
     derived: getDerived,
   });
   const resolution = $derived(
