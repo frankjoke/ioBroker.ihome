@@ -235,9 +235,11 @@
     <span class="label-mono"
       >{durationLabel(draft)} · {granularityLabel(draft)}</span
     >
-    <svg viewBox="0 0 240 48" class="spark" aria-hidden="true">
-      <polyline {points} fill="none" />
-    </svg>
+    <div class="chart-box">
+      <svg viewBox="0 0 240 48" class="spark" aria-hidden="true">
+        <polyline {points} fill="none" />
+      </svg>
+    </div>
     <div class="status text-muted">
       {#if !entry}
         …
@@ -393,6 +395,14 @@
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius-sm, 4px);
     background: var(--surface-container-low);
+  }
+
+  .chart-box {
+    /* The chart's own surface: the preview panel is dimmed, and this shows
+       the chart area and where the data begins. */
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm, 4px);
   }
 
   .spark {
