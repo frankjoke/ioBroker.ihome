@@ -315,6 +315,12 @@
     gap: 0.15rem;
   }
 
+  /* The row is crowded; never shrink a button, truncate the name instead. */
+  .leaf :global(.icon-btn),
+  .override-row :global(.icon-btn) {
+    flex: 0 0 auto;
+  }
+
   .leaf label,
   .leaf-pick {
     display: flex;
