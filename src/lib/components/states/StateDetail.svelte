@@ -89,23 +89,21 @@
     overridesForState(getOverrideRegistry(), id, variables),
   );
 
-  /** A sparkline needs no override: a stored setting, or any history adapter
-   *  on the state (then the 2-day default applies). The settings live in
-   *  `config.sparkList`, never in the state object. */
+  /** The row appears whenever the state has history; the sparkline itself is
+   *  off until a setting exists in `config.sparkList` (never in the object). */
   const sparkStored = $derived(sparklineFor(id));
-  const sparkSpec = $derived<HistorySpec | undefined>(
-    sparkStored ??
-      (historyKeysOf(object?.common?.custom).length
-        ? { duration: 2, durationUnit: "days" as const }
-        : undefined),
+  const sparkAvailable = $derived(
+    sparkStored !== undefined ||
+      historyKeysOf(object?.common?.custom).length > 0,
   );
-  const sparkSource = $derived(sparkSpec?.source || id);
+  const sparkOn = $derived(sparkStored !== undefined);
+  const sparkSource = $derived(sparkStored?.source || id);
   const sparkControl = $derived({
     id,
     stateId: sparkSource,
     feature: "state",
     writable: false,
-    history: sparkSpec,
+    history: sparkStored,
   });
   const saveSpark = debounce(
     (history: HistorySpec) => void saveSparkline(id, history),
@@ -114,15 +112,19 @@
 
   /** Refresh the sparkline data without touching the saved setting. */
   function refreshSpark(): void {
-    if (sparkSpec) refreshHistory(ioBroker, sparkSource, sparkSpec);
+    if (sparkStored) refreshHistory(ioBroker, sparkSource, sparkStored);
   }
 
-  /** Delete the saved sparkline setting only. The history adapter's config
-   *  and its stored data stay; the row falls back to the 2-day default. */
-  async function removeSpark(): Promise<void> {
-    saveSpark.cancel();
-    await removeSparkline(id);
-    sparkOpen = false;
+  /** Enabling stores the 2-day default; disabling deletes only that entry.
+   *  The history adapter's config and its stored data stay untouched. */
+  async function toggleSpark(): Promise<void> {
+    if (sparkStored) {
+      saveSpark.cancel();
+      await removeSparkline(id);
+      sparkOpen = false;
+    } else {
+      await saveSparkline(id, { duration: 2, durationUnit: "days" });
+    }
   }
 
   $effect(() => {
@@ -591,14 +593,16 @@
       </div>
     {/if}
 
-    {#if sparkSpec}
+    {#if sparkAvailable}
       <div class="item" class:open={sparkOpen}>
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
           class="item-line"
           onclick={(event) =>
-            onLineClick(event, () => (sparkOpen = !sparkOpen))}
+            onLineClick(event, () => {
+              if (sparkOn) sparkOpen = !sparkOpen;
+            })}
         >
           <span
             class="type-icon material-symbols-outlined"
@@ -609,30 +613,38 @@
             type="button"
             class="name"
             aria-expanded={sparkOpen}
-            onclick={() => (sparkOpen = !sparkOpen)}>History sparkline</button
+            disabled={!sparkOn}
+            onclick={() => {
+              if (sparkOn) sparkOpen = !sparkOpen;
+            }}>History sparkline</button
           >
-          <StateSparkline
-            stateId={stateIdFor(sparkSource, variables)}
-            spec={sparkSpec}
-          />
-          <span class="item-actions">
-            <IconButton
-              icon="refresh"
-              label="Refresh sparkline"
-              title="Refresh the sparkline data"
-              onclick={refreshSpark}
+          {#if sparkOn && sparkStored}
+            <StateSparkline
+              stateId={stateIdFor(sparkSource, variables)}
+              spec={sparkStored}
             />
-            {#if sparkStored}
+          {/if}
+          <span class="item-actions">
+            {#if sparkOn && sparkStored}
               <IconButton
-                icon="delete"
-                label="Remove sparkline setting"
-                title="Remove the saved sparkline setting; stored history stays"
-                onclick={() => void removeSpark()}
+                icon="refresh"
+                label="Refresh sparkline"
+                title="Refresh the sparkline data"
+                onclick={refreshSpark}
               />
             {/if}
+            <IconButton
+              icon={sparkOn ? "toggle_on" : "toggle_off"}
+              label={sparkOn ? "Disable sparkline" : "Enable sparkline"}
+              title={sparkOn
+                ? "Disable the sparkline; stored history stays"
+                : "Enable a sparkline and store its 2-day default"}
+              active={sparkOn}
+              onclick={() => void toggleSpark()}
+            />
           </span>
         </div>
-        {#if sparkOpen}
+        {#if sparkOpen && sparkOn && sparkStored}
           <div class="item-editor">
             <HistoryEditor
               inline
