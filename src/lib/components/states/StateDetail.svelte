@@ -18,6 +18,7 @@
   import { glyphForRole, stateRowIcon } from "#lib/config/icon-ops.ts";
   import { normalizeStates } from "#lib/config/state-meta.ts";
   import { stateIdFor } from "#lib/config/variables.ts";
+  import { aliasBaseIds } from "#lib/config/template-suggest.ts";
   import { applyRead } from "#lib/utils/transform.ts";
   import {
     defaultHistoryAdapter,
@@ -63,11 +64,14 @@
     object,
     variables,
     ondelete,
+    onalias = undefined,
   }: {
     id: string;
     object: any;
     variables: GlobalVariable[];
     ondelete?: (id: string) => void;
+    /** Select the state an alias points at (the list's selection). */
+    onalias?: (id: string) => void;
   } = $props();
 
   type EditorHandle = {
@@ -150,6 +154,7 @@
     void initSparklines();
   });
   const common = $derived((object?.common ?? {}) as Record<string, any>);
+  const aliasBase = $derived(aliasBaseIds(object)[0] ?? "");
   const objects = $derived(ioBroker.objects as unknown as Map<string, any>);
   const states = $derived(ioBroker.states as unknown as Map<string, any>);
   const historyKeys = $derived(historyKeysOf(common.custom));
@@ -180,6 +185,22 @@
 
   const stateAgo = $derived(
     typeof live?.ts === "number" ? formatValue(live.ts, "ago") : "",
+  );
+
+  /** The alias target, listed as its own clickable line. */
+  const aliasObject = $derived(aliasBase ? objects.get(aliasBase) : undefined);
+  const aliasCommon = $derived(
+    (aliasObject?.common ?? {}) as Record<string, any>,
+  );
+  const aliasLive = $derived(aliasBase ? states.get(aliasBase) : undefined);
+  const aliasReading = $derived(
+    splitReading(
+      aliasLive?.val,
+      aliasCommon.unit,
+      undefined,
+      normalizeStates(aliasCommon.states),
+      aliasCommon.role,
+    ),
   );
 
   /** A configured history entry has no window of its own; preview the last two
@@ -430,6 +451,14 @@
       <p class="mono text-muted">{id}</p>
     </div>
     <div class="title-actions">
+      {#if aliasBase}
+        <IconButton
+          icon="arrow_outward"
+          label={`Go to original state ${aliasBase}`}
+          title={`Original: ${aliasBase}`}
+          onclick={() => onalias?.(aliasBase)}
+        />
+      {/if}
       <button type="button" class="btn btn-primary btn-sm" onclick={addOverride}
         >+ Override</button
       >
@@ -519,6 +548,43 @@
         </div>
       {/if}
     </div>
+
+    {#if aliasBase}
+      <div class="item">
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div
+          class="item-line"
+          title={`Original: ${aliasBase}`}
+          onclick={() => onalias?.(aliasBase)}
+        >
+          <span class="type-icon" aria-hidden="true">
+            <Icon value="link" size={16} />
+          </span>
+          <button
+            type="button"
+            class="name"
+            onclick={() => onalias?.(aliasBase)}>Alias source</button
+          >
+          <span class="hint text-muted"
+            >{localizeName(aliasCommon.name) || aliasBase}</span
+          >
+          <span class="reading mono"
+            >{aliasReading.value}{aliasReading.unit
+              ? ` ${aliasReading.unit}`
+              : ""}</span
+          >
+          <span class="item-actions">
+            <IconButton
+              icon="arrow_outward"
+              label={`Go to original state ${aliasBase}`}
+              title={`Original: ${aliasBase}`}
+              onclick={() => onalias?.(aliasBase)}
+            />
+          </span>
+        </div>
+      </div>
+    {/if}
 
     <!-- Overrides: one line each with the live value and, if it has history,
          its sparkline; the line opens the editor. -->

@@ -381,6 +381,7 @@
             object={selected}
             {variables}
             ondelete={deletedState}
+            onalias={select}
           />
         {:else}
           <p class="hint text-muted">Select a state on the left.</p>
