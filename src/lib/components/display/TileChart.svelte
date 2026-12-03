@@ -137,8 +137,13 @@
       .replace(/[^a-z0-9]/gi, "")
       .toLowerCase()}`;
 
-  /** The line's points and the baseline, closed into a filled path. */
-  function areaPath(points: string): string {
+  /** The line and the zero baseline, closed into a filled path: positive
+   *  values fill upwards, negative ones downwards. */
+  function areaPath(
+    points: string,
+    min?: number,
+    max?: number,
+  ): string {
     const pairs = points
       .trim()
       .split(/\s+/)
@@ -147,7 +152,16 @@
     if (!pairs.length) return "";
     const first = pairs[0][0];
     const last = pairs[pairs.length - 1][0];
-    return `M ${pairs.map(([x, y]) => `${x},${y}`).join(" L ")} L ${last},28 L ${first},28 Z`;
+    let zero = 28;
+    if (
+      typeof min === "number" &&
+      typeof max === "number" &&
+      max !== min
+    ) {
+      zero = 26 - ((0 - min) / (max - min)) * 24;
+      zero = Math.max(0, Math.min(28, zero));
+    }
+    return `M ${pairs.map(([x, y]) => `${x},${y}`).join(" L ")} L ${last},${zero} L ${first},${zero} Z`;
   }
 </script>
 
@@ -176,7 +190,7 @@
         {#if area}
           <path
             class="area"
-            d={areaPath(l.points)}
+            d={areaPath(l.points, l.min, l.max)}
             fill={`url(#${colorId(l.color)})`}
           />
         {/if}

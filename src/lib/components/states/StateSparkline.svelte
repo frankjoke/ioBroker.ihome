@@ -29,6 +29,33 @@
   const points = $derived(
     entry ? sparklinePoints(entry.series, width, height, 3) : "",
   );
+  /** Area between the line and zero: positive fills up, negative down. */
+  const area = $derived.by(() => {
+    if (!entry?.series?.length || !points) return "";
+    const values = entry.series
+      .map((point) => point.val)
+      .filter((value): value is number => Number.isFinite(value));
+    if (!values.length) return "";
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    if (max === min) return "";
+    const pad = 3;
+    const zero = Math.max(
+      0,
+      Math.min(
+        height,
+        height - pad - ((0 - min) / (max - min)) * (height - 2 * pad),
+      ),
+    );
+    const pairs = points
+      .trim()
+      .split(/\s+/)
+      .map((pair) => pair.split(","));
+    const first = pairs[0]?.[0];
+    const last = pairs[pairs.length - 1]?.[0];
+    if (first === undefined || last === undefined) return "";
+    return `M ${points.replace(/ /g, " L ")} L ${last},${zero} L ${first},${zero} Z`;
+  });
 
   $effect(() => {
     ensureHistory(ioBroker, historyId, spec);
@@ -48,6 +75,7 @@
   role="img"
   aria-label="History preview"
 >
+  <path class="area" d={area} />
   <polyline {points} />
 </svg>
 
@@ -56,6 +84,11 @@
     width: 5rem;
     height: 1.4rem;
     flex: 0 0 auto;
+  }
+
+  .spark .area {
+    fill: var(--primary-color);
+    opacity: 0.15;
   }
 
   .spark polyline {
