@@ -1,7 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import TransformEditor from "#lib/components/config/TransformEditor.svelte";
-  import HistoryEditor from "#lib/components/config/HistoryEditor.svelte";
   import CodeField from "#lib/components/logic/CodeField.svelte";
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import StateLabelsEditor from "#lib/components/states/StateLabelsEditor.svelte";
@@ -17,11 +16,7 @@
     seedOverrideName,
   } from "#lib/config/source-overrides.ts";
   import { normalizeStates } from "#lib/config/state-meta.ts";
-  import {
-    defaultHistoryAdapter,
-    historyKeys,
-  } from "#lib/config/state-settings.ts";
-  import { addStateHistory } from "#lib/config/state-history.ts";
+  import { historyKeys } from "#lib/config/state-settings.ts";
   import { statesForOverride } from "#lib/config/override-states.ts";
   import { isInfrastructure } from "#lib/config/template-suggest.ts";
   import {
@@ -107,9 +102,6 @@
   let confirmDelete = $state(false);
   let error = $state("");
   let busy = $state(false);
-  let stateHistoryAdded = $state(false);
-  let addingHistory = $state(false);
-  let historyError = $state("");
 
   const dirty = $derived(
     !override || JSON.stringify(draft) !== JSON.stringify(savedDraft),
@@ -129,10 +121,6 @@
 
   const objects = $derived(ioBroker.objects as Map<string, any>);
   const states = $derived(ioBroker.states as Map<string, any>);
-  const stateHasHistory = $derived(
-    historyKeys(common.custom).length > 0 || stateHistoryAdded,
-  );
-  const defaultHistory = $derived(defaultHistoryAdapter(objects));
   const anchorId = $derived(stateIdFor(stateId, variables));
   const liveValue = $derived(states.get(anchorId)?.val);
   const roleOptions = $derived.by(() => {
@@ -231,42 +219,6 @@
         };
       });
   });
-
-  /** The feed the history editor writes back: an override is a control with no
-   *  device, so the same editor works with a synthetic one. */
-  const historyControl = $derived<Control>({
-    id: draft.id,
-    feature: draft.name || "override",
-    stateId: anchorId,
-    writable: draft.write === true,
-    label: draft.label || draft.name,
-    unit: draft.unit,
-    history: draft.history,
-  });
-
-  const historyText = $derived(
-    draft.history
-      ? `${draft.history.duration ?? "?"} ${draft.history.durationUnit ?? "hours"}${
-          draft.history.count ? ` · ${draft.history.count} samples` : ""
-        }`
-      : "no chart settings — the chart stays off",
-  );
-
-  async function enableStateHistory(): Promise<void> {
-    if (addingHistory) return;
-    addingHistory = true;
-    historyError = "";
-    const result = await addStateHistory(stateId, object, objects);
-    addingHistory = false;
-    if (!result.ok) {
-      historyError = result.message;
-      return;
-    }
-    stateHistoryAdded = true;
-    if (!draft.history) {
-      draft.history = { duration: 24, durationUnit: "hours", count: 200 };
-    }
-  }
 
   function setKind(next: "repair" | "derived"): void {
     draft.kind = next;
@@ -610,60 +562,6 @@
       {/if}
     </div>
   {/if}
-
-  <div class="history-section">
-    {#if !stateHasHistory}
-      <div class="feed">
-        <span class="label-mono">History / sparkline</span>
-        <span class="text-muted hint">
-          No history for this state.
-          {#if defaultHistory}
-            Adds {defaultHistory}.
-          {:else}
-            No default history adapter is configured.
-          {/if}
-        </span>
-        <button
-          type="button"
-          class="btn btn-primary btn-sm"
-          disabled={addingHistory || !defaultHistory}
-          title={defaultHistory
-            ? `Add ${defaultHistory} to this state`
-            : "No default history adapter is configured"}
-          onclick={() => void enableStateHistory()}
-        >
-          <span class="material-symbols-outlined">timeline</span>
-          {addingHistory ? "Adding…" : "History"}
-        </button>
-      </div>
-      {#if historyError}<p class="error">{historyError}</p>{/if}
-    {:else if draft.history}
-      <HistoryEditor
-        inline
-        control={historyControl}
-        onChange={(c) => (draft.history = c.history)}
-        onClose={() => undefined}
-      />
-    {:else}
-      <div class="feed">
-        <span class="label-mono">History / sparkline</span>
-        <span class="text-muted hint">{historyText}</span>
-        <button
-          type="button"
-          class="btn btn-primary btn-sm"
-          onclick={() =>
-            (draft.history = {
-              duration: 24,
-              durationUnit: "hours",
-              count: 200,
-            })}
-        >
-          <span class="material-symbols-outlined">timeline</span>
-          Add history
-        </button>
-      </div>
-    {/if}
-  </div>
 
   {#if error}
     <p class="error">{error}</p>

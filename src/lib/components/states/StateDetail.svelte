@@ -494,12 +494,6 @@
             {override.name}
           </button>
           <span class="reading mono">{overrideReading(override)}</span>
-          {#if override.history}
-            <StateSparkline
-              stateId={stateIdFor(override.stateId, variables)}
-              spec={override.history}
-            />
-          {/if}
           <span class="item-actions">
             {#if openOverrideId === override.id}
               <button
