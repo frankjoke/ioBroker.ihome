@@ -1235,6 +1235,9 @@
     const override = source.override
       ? getOverrideRegistry().overrides.find((o) => o.id === source.override)
       : undefined;
+    // A derived value is computed, not stored: its chart would show the anchor
+    // state's raw history instead of the derived curve, so it stays off.
+    if (override?.kind === "derived") return false;
     if (override?.history) return true;
     const object = ioBroker.objects?.get(source.stateId) as any;
     return historyKeys(object?.common?.custom).length > 0;
