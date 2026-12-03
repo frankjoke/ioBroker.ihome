@@ -30,6 +30,8 @@ let loadKind = $state<"pending" | "absent" | "loaded" | "unreadable">(
 );
 let saveFailed = $state(false);
 let initPromise: Promise<void> | null = null;
+/** The last raw document applied from the broker, so a watcher can dedupe. */
+let appliedText: string | null = null;
 
 export function getOverrideRegistry(): OverrideRegistry {
   return registry;
@@ -112,6 +114,18 @@ function withInputs(doc: OverrideRegistry): OverrideRegistry {
 
 function mergeFromObjects(doc: OverrideRegistry): OverrideRegistry {
   return mergeObjectOverrides(doc, objectsSource().values(), getVariables());
+}
+
+/** Apply a document another page/tool just wrote. The socket keeps the
+ *  config state live, so every open page sees the same overrides. */
+export function applyOverrideValue(value: unknown): void {
+  if (value === undefined || value === null) return;
+  const text = typeof value === "string" ? value : JSON.stringify(value);
+  if (!text || text === appliedText) return;
+  const doc = normalizeOverrideRegistry(value);
+  if (!doc) return;
+  appliedText = text;
+  use(withInputs(mergeFromObjects(doc)), "loaded");
 }
 
 function use(doc: OverrideRegistry, kind: "loaded" | "absent"): void {

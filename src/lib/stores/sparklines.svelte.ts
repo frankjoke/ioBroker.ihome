@@ -21,6 +21,8 @@ export const sparkListId = () => configId("sparkList", ioBroker.namespace);
 let document = $state<SparkDocument>({ version: 1, entries: [] });
 let loaded = $state(false);
 let initPromise: Promise<void> | null = null;
+/** The last raw document applied from the broker, so a watcher can dedupe. */
+let appliedText: string | null = null;
 
 export function getSparklines(): SparkDocument {
   return document;
@@ -108,6 +110,18 @@ export function initSparklines(): Promise<void> {
     });
   }
   return initPromise;
+}
+
+/** Apply a document another page/tool just wrote (live across pages). */
+export function applySparklinesValue(value: unknown): void {
+  if (value === undefined || value === null) return;
+  const text = typeof value === "string" ? value : JSON.stringify(value);
+  if (!text || text === appliedText) return;
+  const parsed = parse(value);
+  if (!parsed) return;
+  appliedText = text;
+  document = parsed;
+  loaded = true;
 }
 
 async function write(next: SparkDocument): Promise<boolean> {

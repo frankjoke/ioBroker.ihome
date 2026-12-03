@@ -24,7 +24,16 @@
   import { initFunctions } from "#lib/functions.svelte.js";
   import { initTemplateBundles } from "#lib/template-bundles.svelte.js";
   import { initHistoryDerived } from "#lib/stores/history-derived.svelte.ts";
-  import { initSparklines } from "#lib/stores/sparklines.svelte.ts";
+  import {
+    applyOverrideValue,
+    initOverrides,
+  } from "#lib/stores/overrides.svelte.ts";
+  import { overrideListId } from "#lib/config/source-overrides.ts";
+  import {
+    applySparklinesValue,
+    initSparklines,
+    sparkListId,
+  } from "#lib/stores/sparklines.svelte.ts";
   import StatesPanel from "./StatesPanel.svelte";
   import LogicPanel from "./LogicPanel.svelte";
   import CodeMirrorEditor from "./CodeMirrorEditor.svelte";
@@ -45,7 +54,21 @@
     // The tool booted without the SPA layout, so its stores start here.
     void initHistoryDerived();
     void initSparklines();
+    initOverrides();
     return () => setCodeEditorBackend(null);
+  });
+
+  $effect(() => {
+    const value = (ioBroker.states as Map<string, any>)?.get?.(
+      overrideListId(ioBroker.namespace),
+    )?.val;
+    if (value !== undefined) applyOverrideValue(value);
+  });
+  $effect(() => {
+    const value = (ioBroker.states as Map<string, any>)?.get?.(
+      sparkListId(),
+    )?.val;
+    if (value !== undefined) applySparklinesValue(value);
   });
 
   function queryParam(name: string): string {

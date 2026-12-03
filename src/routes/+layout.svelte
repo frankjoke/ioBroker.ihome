@@ -38,7 +38,11 @@
   } from "#lib/stores/pages.svelte.js";
   import { initTemplates } from "#lib/stores/templates.svelte.js";
   import { initLogics } from "#lib/stores/logics.svelte.ts";
-  import { initOverrides } from "#lib/stores/overrides.svelte.ts";
+  import {
+    applyOverrideValue,
+    initOverrides,
+  } from "#lib/stores/overrides.svelte.ts";
+  import { overrideListId } from "#lib/config/source-overrides.ts";
   import {
     applyDeviceMigration,
     dryRunDeviceMigration,
@@ -71,7 +75,11 @@
   import { toast } from "#lib/stores/toasts.svelte.ts";
   import { initIconPool } from "#lib/stores/icon-pool.svelte.ts";
   import { initHistoryDerived } from "#lib/stores/history-derived.svelte.ts";
-  import { initSparklines } from "#lib/stores/sparklines.svelte.ts";
+  import {
+    applySparklinesValue,
+    initSparklines,
+    sparkListId,
+  } from "#lib/stores/sparklines.svelte.ts";
   import { flushViews, patchView, readView } from "#lib/stores/page-view.ts";
 
   let { children } = $props();
@@ -467,6 +475,17 @@
   function seedDisplayPages() {
     return seedPages();
   }
+
+  // Live config: a page that saves overrides or sparklines reaches every open
+  // tool through the program state, no reload needed.
+  $effect(() => {
+    const value = ioBroker.states?.get?.(overrideListId(ioBroker.namespace))?.val;
+    if (value !== undefined) applyOverrideValue(value);
+  });
+  $effect(() => {
+    const value = ioBroker.states?.get?.(sparkListId())?.val;
+    if (value !== undefined) applySparklinesValue(value);
+  });
 
   $effect(() => {
     // keep <html> in sync with the persisted theme

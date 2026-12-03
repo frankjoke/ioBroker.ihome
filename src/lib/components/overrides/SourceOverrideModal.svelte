@@ -713,19 +713,6 @@
     flex-wrap: wrap;
   }
 
-  .feed {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-  }
-
-  .history-section {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
   .preview {
     display: flex;
     align-items: baseline;

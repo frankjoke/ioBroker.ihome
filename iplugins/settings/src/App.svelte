@@ -34,7 +34,11 @@
   import { initFormulas } from "#lib/formulas.svelte.js";
   import { initFunctions } from "#lib/functions.svelte.js";
   import { initPages } from "#lib/stores/pages.svelte.ts";
-  import { initOverrides } from "#lib/stores/overrides.svelte.ts";
+  import {
+    applyOverrideValue,
+    initOverrides,
+  } from "#lib/stores/overrides.svelte.ts";
+  import { overrideListId } from "#lib/config/source-overrides.ts";
   import ioPackage from "../../../io-package.json";
 
   let { context }: { context: IPluginContext } = $props();
