@@ -464,48 +464,6 @@
       {/if}
     </div>
 
-    {#if sparkSpec}
-      <div class="item" class:open={sparkOpen}>
-        <div class="item-line">
-          <span
-            class="type-icon material-symbols-outlined"
-            role="img"
-            aria-label="History">show_chart</span
-          >
-          <button
-            type="button"
-            class="name"
-            aria-expanded={sparkOpen}
-            onclick={() => (sparkOpen = !sparkOpen)}>History</button
-          >
-          <StateSparkline
-            stateId={stateIdFor(sparkSource, variables)}
-            spec={sparkSpec}
-          />
-          <span class="item-actions">
-            <IconButton
-              icon="tune"
-              label="Sparkline settings"
-              onclick={() => (sparkOpen = !sparkOpen)}
-            />
-          </span>
-        </div>
-        {#if sparkOpen}
-          <div class="item-editor">
-            <HistoryEditor
-              inline
-              control={sparkControl}
-              onChange={(c) => {
-                if (c.history) saveSpark(c.history);
-                else void removeSparkline(id);
-              }}
-              onClose={() => (sparkOpen = false)}
-            />
-          </div>
-        {/if}
-      </div>
-    {/if}
-
     <!-- Overrides: one line each with the live value and, if it has history,
          its sparkline; the line opens the editor. -->
     {#each overrides as override (override.id)}
@@ -621,6 +579,48 @@
             onClose={() => (openOverrideId = null)}
           />
         </div>
+      </div>
+    {/if}
+
+    {#if sparkSpec}
+      <div class="item" class:open={sparkOpen}>
+        <div class="item-line">
+          <span
+            class="type-icon material-symbols-outlined"
+            role="img"
+            aria-label="History">show_chart</span
+          >
+          <button
+            type="button"
+            class="name"
+            aria-expanded={sparkOpen}
+            onclick={() => (sparkOpen = !sparkOpen)}>History</button
+          >
+          <StateSparkline
+            stateId={stateIdFor(sparkSource, variables)}
+            spec={sparkSpec}
+          />
+          <span class="item-actions">
+            <IconButton
+              icon="tune"
+              label="Sparkline settings"
+              onclick={() => (sparkOpen = !sparkOpen)}
+            />
+          </span>
+        </div>
+        {#if sparkOpen}
+          <div class="item-editor">
+            <HistoryEditor
+              inline
+              control={sparkControl}
+              onChange={(c) => {
+                if (c.history) saveSpark(c.history);
+                else void removeSparkline(id);
+              }}
+              onClose={() => (sparkOpen = false)}
+            />
+          </div>
+        {/if}
       </div>
     {/if}
 
