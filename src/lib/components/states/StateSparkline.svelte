@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
-  import { sparklinePoints } from "#lib/config/history-ops.ts";
+  import { durationMs, seriesPoints } from "#lib/config/history-ops.ts";
   import {
     ensureHistory,
     noteLive,
@@ -26,9 +26,14 @@
 
   const historyId = $derived(spec.source || stateId);
   const entry = $derived(readHistory(historyId, spec));
-  const points = $derived(
-    entry ? sparklinePoints(entry.series, width, height, 3) : "",
-  );
+  /** Time on x, exactly like the tile chart, so both look the same. */
+  const points = $derived.by(() => {
+    const series = entry?.series ?? [];
+    if (!series.length) return "";
+    const to = series[series.length - 1].ts;
+    const from = to - durationMs(spec);
+    return seriesPoints(series, { from, to, width, height, pad: 3 });
+  });
   /** Area between the line and zero: positive fills up, negative down. */
   const area = $derived.by(() => {
     if (!entry?.series?.length || !points) return "";

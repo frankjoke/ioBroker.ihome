@@ -8,9 +8,10 @@
   import { untrack } from "svelte";
   import {
     durationLabel,
+    durationMs,
     granularityLabel,
+    seriesPoints,
     summarize,
-    sparklinePoints,
   } from "#lib/config/history-ops.ts";
   import {
     ensureHistory,
@@ -109,9 +110,13 @@
       draft.count ? ` · ${draft.count} samples` : ""
     }`,
   );
-  const points = $derived(
-    entry ? sparklinePoints(entry.series, 240, 48, 4) : "",
-  );
+  const points = $derived.by(() => {
+    const series = entry?.series ?? [];
+    if (!series.length) return "";
+    const to = series[series.length - 1].ts;
+    const from = to - durationMs(draftSpec);
+    return seriesPoints(series, { from, to, width: 240, height: 48, pad: 4 });
+  });
 
   // Inline mode is part of the caller's form: publish each change live and
   // leave saving to the caller's own Save.
