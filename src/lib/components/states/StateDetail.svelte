@@ -584,7 +584,13 @@
 
     {#if sparkSpec}
       <div class="item" class:open={sparkOpen}>
-        <div class="item-line">
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div
+          class="item-line"
+          onclick={(event) =>
+            onLineClick(event, () => (sparkOpen = !sparkOpen))}
+        >
           <span
             class="type-icon material-symbols-outlined"
             role="img"
