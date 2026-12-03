@@ -25,8 +25,10 @@ let saveFailed = $state(false);
 let initPromise: Promise<void> | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let lastSent: string | null = null;
-/** Validation issues of the document in hand; errors block the write. */
+/** Validation issues of the document in hand; errors block the write unless
+ *  the saved document is already invalid (then editing must stay possible). */
 let issues = $state<Issue[]>([]);
+let savedHasErrors = false;
 
 export function getLogicDocument(): LogicDocument {
   return logicDocument;
@@ -86,7 +88,10 @@ async function writeLogicsNow(): Promise<boolean> {
     return false;
   }
   issues = validateLogicDocument(doc);
-  if (issues.some((issue) => issue.severity === "error")) return false;
+  const hasErrors = issues.some((issue) => issue.severity === "error");
+  // A saved document that is already invalid must stay editable: blocking
+  // every write makes a broken logic impossible to disable or repair.
+  if (hasErrors && !savedHasErrors) return false;
   // A disconnected socket resolves without sending; never report success.
   if (!ioBroker.connected) {
     saveFailed = true;
@@ -96,6 +101,7 @@ async function writeLogicsNow(): Promise<boolean> {
   try {
     await ioBroker.setState(logicListId(), snapshot);
     saveFailed = false;
+    savedHasErrors = hasErrors;
     return true;
   } catch (e) {
     saveFailed = true;
@@ -174,6 +180,9 @@ export function initLogics(): Promise<void> {
         if (lastSent !== null && lastSent === asString) return true;
         logicDocument = doc;
         issues = validateLogicDocument(doc);
+        savedHasErrors = issues.some(
+          (issue) => issue.severity === "error",
+        );
         loadKind = "loaded";
         return true;
       };
@@ -183,6 +192,9 @@ export function initLogics(): Promise<void> {
         const doc = toStatementBodies(parsed);
         logicDocument = doc;
         issues = validateLogicDocument(doc);
+        savedHasErrors = issues.some(
+          (issue) => issue.severity === "error",
+        );
       } else if (st.value != null && st.value !== "") {
         loadKind = "unreadable";
         console.error(
