@@ -456,7 +456,10 @@
           icon="arrow_outward"
           label={`Go to original state ${aliasBase}`}
           title={`Original: ${aliasBase}`}
-          onclick={() => onalias?.(aliasBase)}
+          onclick={(event) => {
+            event.stopPropagation();
+            onalias?.(aliasBase);
+          }}
         />
       {/if}
       <button type="button" class="btn btn-primary btn-sm" onclick={addOverride}
@@ -566,9 +569,7 @@
             class="name"
             onclick={() => onalias?.(aliasBase)}>Alias source</button
           >
-          <span class="hint text-muted"
-            >{localizeName(aliasCommon.name) || aliasBase}</span
-          >
+          <span class="hint text-muted alias-id">{aliasBase}</span>
           <span class="reading mono"
             >{aliasReading.value}{aliasReading.unit
               ? ` ${aliasReading.unit}`
@@ -579,7 +580,10 @@
               icon="arrow_outward"
               label={`Go to original state ${aliasBase}`}
               title={`Original: ${aliasBase}`}
-              onclick={() => onalias?.(aliasBase)}
+              onclick={(event) => {
+                event.stopPropagation();
+                onalias?.(aliasBase);
+              }}
             />
           </span>
         </div>
@@ -981,6 +985,10 @@
 
   .reading {
     font-size: var(--body-sm);
+  }
+
+  .alias-id {
+    overflow-wrap: anywhere;
   }
 
   .type-icon {
