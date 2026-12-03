@@ -511,6 +511,7 @@
             {override.name}
           </button>
           <span class="reading mono">{overrideReading(override)}</span>
+          <span class="badge badge-secondary">{override.kind}</span>
           <span class="item-actions">
             {#if openOverrideId === override.id}
               <button

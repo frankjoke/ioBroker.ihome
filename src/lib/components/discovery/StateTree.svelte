@@ -110,6 +110,22 @@
     return formatValue(read.value, entry.unit, entry.role);
   }
 
+  /** The row tooltip; a derived row names the inputs it is waiting for. */
+  function overrideTitle(entry: SourceOverride): string {
+    if (entry.kind !== "derived") {
+      return `${entry.kind} override · ${entry.name}`;
+    }
+    const read = getDerived(entry.id);
+    if (read.error) return read.error;
+    if (read.missing?.length) {
+      const names = read.missing
+        .map((m) => (m.name ? `$.${m.name}` : m.stateId))
+        .join(", ");
+      return `No live value yet for ${names}`;
+    }
+    return `${entry.kind} override · ${entry.name}`;
+  }
+
   function leafValue(node: StateNode): string {
     const id = node.obj?._id ?? node.id;
     const pv = getPickerValue(id);
@@ -209,7 +225,7 @@
                   <button
                     type="button"
                     class="override-pick"
-                    title={`${entry.kind} override · ${entry.name}`}
+                    title={overrideTitle(entry)}
                     onclick={() => onPick?.(node.id, entry.id)}
                   >
                     <span class="override-name">{entry.name}</span>
@@ -223,7 +239,9 @@
                         >{derivedReading(entry)}</span
                       >
                     {/if}
-                    <span class="override-kind text-muted">{entry.kind}</span>
+                    <span class="badge badge-secondary override-kind"
+                      >{entry.kind}</span
+                    >
                   </button>
                   {#if onEditOverride}
                     <IconButton
@@ -433,8 +451,5 @@
 
   .override-kind {
     margin-left: auto;
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
   }
 </style>

@@ -13,6 +13,7 @@ import {
   overrideGroup,
 } from "#lib/config/source-overrides.ts";
 import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
+import { getPickerValue } from "#lib/picker-values.svelte.js";
 import { getVariables } from "#lib/stores/variables.svelte.ts";
 import { stateIdFor } from "#lib/config/variables.ts";
 import type {
@@ -55,16 +56,35 @@ function objectsSource(): Map<string, any> {
   return ioBroker.objects as unknown as Map<string, any>;
 }
 
+/** Live values, with the picker's on-demand cache as a fallback: the workbench
+ *  loads values only for visible rows, not the whole broker. */
+function derivedStates(): Map<string, any> {
+  const live = statesSource();
+  return {
+    get(id: string) {
+      const state = live.get(id);
+      if (state !== undefined) return state;
+      const picker = getPickerValue(id);
+      return picker ? { val: picker.val } : undefined;
+    },
+  } as unknown as Map<string, any>;
+}
+
 /** Evaluate one derived override against the live caches. */
 function compute(
   override: SourceOverride,
   reg: OverrideRegistry,
-): { value?: unknown; error?: string; inputs: string[] } {
+): {
+  value?: unknown;
+  error?: string;
+  inputs: string[];
+  missing: { name?: string; stateId: string }[];
+} {
   const objects = objectsSource();
   const group = overrideGroup(override.stateId, objects, reg, getVariables());
   return evaluateOverride(override, {
     group,
-    states: statesSource(),
+    states: derivedStates(),
     registry: reg,
     objects,
   });
@@ -80,14 +100,17 @@ function compute(
 export function getDerived(overrideId: string): {
   value?: unknown;
   error?: string;
+  /** Referenced inputs with no live value (shown by the editors). */
+  missing?: { name?: string; stateId: string }[];
 } {
   const override = overrideById(registry, overrideId);
   if (!override || override.kind !== "derived") {
     return { error: `unknown derived override "${overrideId}"` };
   }
   try {
-    const { value, error } = compute(override, registry);
-    return error ? { error } : { value };
+    const { value, error, missing } = compute(override, registry);
+    const problem = missing.length ? { missing } : {};
+    return error ? { error, ...problem } : { value, ...problem };
   } catch (e) {
     return { error: e instanceof Error ? e.message : String(e) };
   }

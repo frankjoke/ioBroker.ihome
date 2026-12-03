@@ -638,12 +638,12 @@
   const chartTitle = $derived(
     `Sparkline: ${CHART_LABEL[chartMode]} — click for ${CHART_LABEL[nextChartMode]}`,
   );
-  /** The tile actually draws a sparkline: a slot has one enabled and its
-   *  reading carries history. */
+  /** The tile actually draws a sparkline: a slot has one enabled and the
+   *  state's sparkline is switched on. */
   const hasSparkline = $derived(
     shownSlots.some(
       (slot, index) =>
-        !!slot.spark && slot.spark.enabled !== false && sparkReady(index),
+        !!slot.spark && slot.spark.enabled !== false && sparkConfigured(index),
     ),
   );
 
@@ -1225,9 +1225,8 @@
     }`;
   }
 
-  /** Does this slot's reading carry history (A63)? Drives the hint and the
-   *  disabled toggle. A raw state is fed by its override's history. */
-  function sparkReady(i: number): boolean {
+  /** The state-level sparkline is on: its entry exists in `config.sparkList`. */
+  function sparkConfigured(i: number): boolean {
     const source = shownSlots[i]?.source;
     if (!source || typeof source === "string" || source.kind !== "state") {
       return false;
@@ -1238,9 +1237,16 @@
     // A derived value is computed, not stored: its chart would show the anchor
     // state's raw history instead of the derived curve, so it stays off.
     if (override?.kind === "derived") return false;
-    if (override?.history) return true;
-    const object = ioBroker.objects?.get(source.stateId) as any;
-    return historyKeys(object?.common?.custom).length > 0;
+    return (
+      sparklineFor(stateIdFor(source.stateId, getVariables())) !== undefined
+    );
+  }
+
+  /** The editor's toggle: configured, or already on so it can be switched off. */
+  function sparkReady(i: number): boolean {
+    if (sparkConfigured(i)) return true;
+    const spark = shownSlots[i]?.spark;
+    return !!spark && spark.enabled !== false;
   }
 
   /** The icon's homes cycle both → tile → modal → both (A57); a modal-only
@@ -2488,10 +2494,10 @@
                       </button>
                     {/if}
                   </div>
-                  {#if !sparkReady(i)}
+                  {#if !sparkConfigured(i)}
                     <p class="note text-muted">
-                      No history for this source — set it on the state's
-                      override, or in the device editor.
+                      Sparkline is off for this state — enable it in the state
+                      editor first.
                     </p>
                   {/if}
                 {/if}

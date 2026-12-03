@@ -176,6 +176,7 @@
         value: undefined,
         error: e instanceof Error ? e.message : String(e),
         inputs: [],
+        missing: [],
       };
     }
   });
@@ -583,6 +584,18 @@
         />
       </span>
     </div>
+    {#if preview?.missing?.length}
+      <p class="hint text-muted">
+        No live value yet:
+        {preview.missing
+          .map((m) => (m.name ? `$.${m.name} (${m.stateId})` : m.stateId))
+          .join(", ")}
+      </p>
+    {:else if typeof preview?.value === "number" && Number.isNaN(preview.value)}
+      <p class="hint text-muted">
+        The expression returned NaN — check the input values and the formula.
+      </p>
+    {/if}
   {/if}
 
   {#if error}

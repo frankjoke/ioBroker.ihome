@@ -367,7 +367,13 @@ export function evaluateOverride(
     registry: OverrideRegistry;
     objects: Map<string, any>;
   },
-): { value?: unknown; error?: string; inputs: string[] } {
+): {
+  value?: unknown;
+  error?: string;
+  inputs: string[];
+  /** Referenced inputs with no live value yet (the usual NaN cause). */
+  missing: { name?: string; stateId: string }[];
+} {
   const expr = override.expr ?? "";
   const valueOf = (id: string) => ctx.states.get(id)?.val;
   const siblings: Record<string, unknown> = {};
@@ -395,7 +401,8 @@ export function evaluateOverride(
 
   const inputs: string[] = [];
   const seen = new Set<string>();
-  for (const name of dollarNames(expr)) {
+  const usedNames = dollarNames(expr);
+  for (const name of usedNames) {
     const stateId = ctx.group.names.get(name)?.stateId;
     if (stateId && !seen.has(stateId)) {
       seen.add(stateId);
@@ -406,6 +413,22 @@ export function evaluateOverride(
     if (!seen.has(stateId)) {
       seen.add(stateId);
       inputs.push(stateId);
+    }
+  }
+
+  const missing: { name?: string; stateId: string }[] = [];
+  for (const name of usedNames) {
+    const entry = ctx.group.names.get(name);
+    if (entry && valueOf(entry.stateId) === undefined) {
+      missing.push({ name, stateId: entry.stateId });
+    }
+  }
+  for (const stateId of inputs) {
+    if (
+      !missing.some((m) => m.stateId === stateId) &&
+      valueOf(stateId) === undefined
+    ) {
+      missing.push({ stateId });
     }
   }
 
@@ -424,8 +447,8 @@ export function evaluateOverride(
   });
   scope.helpers = { ...scope.helpers, truthy, isOnline };
   const { value, error } = evaluateVirtual(expr, scope);
-  if (error) return { value: undefined, error, inputs };
-  return { value: roundValue(value, override.precision), inputs };
+  if (error) return { value: undefined, error, inputs, missing };
+  return { value: roundValue(value, override.precision), inputs, missing };
 }
 
 /** The valid overrides attached to one state object. */
