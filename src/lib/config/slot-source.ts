@@ -138,6 +138,9 @@ export function resolveSlotSource(
       available: !!object || state !== undefined,
       stateId,
       object,
+      // A state with a history adapter gets a chart feed even without an
+      // override; the spark toggle decides whether it is shown.
+      history: defaultHistory(object),
       widget: widgetForMeta(meta),
       unit: meta.unit,
       label: meta.name,
