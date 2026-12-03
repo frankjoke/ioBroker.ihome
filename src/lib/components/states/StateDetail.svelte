@@ -30,6 +30,7 @@
     saveSparkline,
     sparklineFor,
   } from "#lib/stores/sparklines.svelte.ts";
+  import { refreshHistory } from "#lib/stores/history.svelte.ts";
   import { debounce } from "#lib/utils/debounce.ts";
   import {
     commitOverrides,
@@ -91,8 +92,9 @@
   /** A sparkline needs no override: a stored setting, or any history adapter
    *  on the state (then the 2-day default applies). The settings live in
    *  `config.sparkList`, never in the state object. */
+  const sparkStored = $derived(sparklineFor(id));
   const sparkSpec = $derived<HistorySpec | undefined>(
-    sparklineFor(id) ??
+    sparkStored ??
       (historyKeysOf(object?.common?.custom).length
         ? { duration: 2, durationUnit: "days" as const }
         : undefined),
@@ -109,6 +111,19 @@
     (history: HistorySpec) => void saveSparkline(id, history),
     400,
   );
+
+  /** Refresh the sparkline data without touching the saved setting. */
+  function refreshSpark(): void {
+    if (sparkSpec) refreshHistory(ioBroker, sparkSource, sparkSpec);
+  }
+
+  /** Delete the saved sparkline setting only. The history adapter's config
+   *  and its stored data stay; the row falls back to the 2-day default. */
+  async function removeSpark(): Promise<void> {
+    saveSpark.cancel();
+    await removeSparkline(id);
+    sparkOpen = false;
+  }
 
   $effect(() => {
     void initSparklines();
@@ -602,16 +617,26 @@
           />
           <span class="item-actions">
             <IconButton
-              icon="tune"
-              label="Sparkline settings"
-              onclick={() => (sparkOpen = !sparkOpen)}
+              icon="refresh"
+              label="Refresh sparkline"
+              title="Refresh the sparkline data"
+              onclick={refreshSpark}
             />
+            {#if sparkStored}
+              <IconButton
+                icon="delete"
+                label="Remove sparkline setting"
+                title="Remove the saved sparkline setting; stored history stays"
+                onclick={() => void removeSpark()}
+              />
+            {/if}
           </span>
         </div>
         {#if sparkOpen}
           <div class="item-editor">
             <HistoryEditor
               inline
+              showHead={false}
               control={sparkControl}
               onChange={(c) => {
                 if (c.history) saveSpark(c.history);

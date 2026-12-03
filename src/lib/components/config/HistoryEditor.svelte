@@ -27,12 +27,16 @@
     onChange,
     onClose,
     inline = false,
+    showHead = true,
   }: {
     control: Control;
     onChange: (c: Control) => void;
     onClose: () => void;
     /** Render the fields in place instead of a modal on top of another one. */
     inline?: boolean;
+    /** The inline summary with Remove/Refresh; off when the caller's own row
+     *  carries those actions. */
+    showHead?: boolean;
   } = $props();
 
   let draft = $state<HistorySpec>(
@@ -265,26 +269,28 @@
 
 {#if inline}
   <div class="inline">
-    <div class="inline-head">
-      <span class="label-mono">History / sparkline</span>
-      <span class="hint text-muted">{settingSummary}</span>
-      <span class="item-actions">
-        {#if control.history}
-          <button type="button" class="btn btn-sm" onclick={remove}>
+    {#if showHead}
+      <div class="inline-head">
+        <span class="label-mono">History / sparkline</span>
+        <span class="hint text-muted">{settingSummary}</span>
+        <span class="item-actions">
+          {#if control.history}
+            <button type="button" class="btn btn-sm" onclick={remove}>
+              <span class="material-symbols-outlined" aria-hidden="true"
+                >delete</span
+              >
+              Remove
+            </button>
+          {/if}
+          <button type="button" class="btn btn-sm" onclick={refresh}>
             <span class="material-symbols-outlined" aria-hidden="true"
-              >delete</span
+              >refresh</span
             >
-            Remove
+            Refresh
           </button>
-        {/if}
-        <button type="button" class="btn btn-sm" onclick={refresh}>
-          <span class="material-symbols-outlined" aria-hidden="true"
-            >refresh</span
-          >
-          Refresh
-        </button>
-      </span>
-    </div>
+        </span>
+      </div>
+    {/if}
     {@render body()}
   </div>
 {:else}

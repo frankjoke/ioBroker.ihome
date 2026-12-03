@@ -27,4 +27,15 @@ describe("debounce", () => {
     expect(seen).toEqual([2]);
     vi.useRealTimers();
   });
+
+  it("cancel drops a pending call", () => {
+    vi.useFakeTimers();
+    let n = 0;
+    const d = debounce(() => n++, 100);
+    d();
+    d.cancel();
+    vi.advanceTimersByTime(200);
+    expect(n).toBe(0);
+    vi.useRealTimers();
+  });
 });
