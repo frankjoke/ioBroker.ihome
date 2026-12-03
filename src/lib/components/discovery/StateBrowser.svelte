@@ -365,11 +365,15 @@
     void scrollTo(`[data-node="state:${found.leaf}"]`);
   });
 
-  // Fetch values for exactly the visible (expanded) leaves, debounced so typing
-  // in the search box does not fire a burst of requests.
+  // Fetch values for the visible (expanded) leaves plus every derived
+  // override's inputs: the alias target a formula reads is usually not a row
+  // in this tree, and an unloaded input turns the value into NaN.
   $effect(() => {
     if (tab !== "states") return;
     const ids = collectVisibleLeaves(tree, pickerExpanded, 200);
+    for (const override of getOverrideRegistry().overrides) {
+      if (override.kind === "derived") ids.push(...(override.inputs ?? []));
+    }
     if (!ids.length) return;
     const t = setTimeout(() => void fetchPickerValues(ids), 150);
     return () => clearTimeout(t);
