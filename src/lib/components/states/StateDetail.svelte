@@ -31,6 +31,7 @@
     sparklineFor,
   } from "#lib/stores/sparklines.svelte.ts";
   import { refreshHistory } from "#lib/stores/history.svelte.ts";
+  import { withPickerValues } from "#lib/picker-values.svelte.js";
   import { debounce } from "#lib/utils/debounce.ts";
   import {
     commitOverrides,
@@ -198,7 +199,7 @@
             getOverrideRegistry(),
             variables,
           ),
-          states,
+          states: withPickerValues(states) as unknown as Map<string, any>,
           registry: getOverrideRegistry(),
           objects,
         }).value;

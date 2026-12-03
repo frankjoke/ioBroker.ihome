@@ -13,7 +13,7 @@ import {
   overrideGroup,
 } from "#lib/config/source-overrides.ts";
 import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
-import { getPickerValue } from "#lib/picker-values.svelte.js";
+import { withPickerValues } from "#lib/picker-values.svelte.js";
 import { getVariables } from "#lib/stores/variables.svelte.ts";
 import { stateIdFor } from "#lib/config/variables.ts";
 import type {
@@ -59,15 +59,7 @@ function objectsSource(): Map<string, any> {
 /** Live values, with the picker's on-demand cache as a fallback: the workbench
  *  loads values only for visible rows, not the whole broker. */
 function derivedStates(): Map<string, any> {
-  const live = statesSource();
-  return {
-    get(id: string) {
-      const state = live.get(id);
-      if (state !== undefined) return state;
-      const picker = getPickerValue(id);
-      return picker ? { val: picker.val } : undefined;
-    },
-  } as unknown as Map<string, any>;
+  return withPickerValues(statesSource()) as unknown as Map<string, any>;
 }
 
 /** Evaluate one derived override against the live caches. */

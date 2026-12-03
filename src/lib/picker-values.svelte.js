@@ -14,6 +14,19 @@ export function getPickerValue(id) {
   return values.get(id);
 }
 
+/** A read-through view: the live cache first, the picker's fetched values
+ *  second. Shaped like a Map so `evaluateOverride` can take it directly. */
+export function withPickerValues(live) {
+  return {
+    get(id) {
+      const state = live.get(id);
+      if (state !== undefined) return state;
+      const picker = values.get(id);
+      return picker ? { val: picker.val } : undefined;
+    },
+  };
+}
+
 /** Whether a fetch for this id has completed (found or not). */
 export function isPickerFetched(id) {
   return fetched.has(id);

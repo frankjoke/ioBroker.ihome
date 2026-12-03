@@ -26,7 +26,11 @@
     splitReading,
   } from "#lib/config/format.ts";
   import { stateIdFor } from "#lib/config/variables.ts";
-  import { getPickerValue } from "#lib/picker-values.svelte.js";
+  import {
+    fetchPickerValues,
+    getPickerValue,
+    withPickerValues,
+  } from "#lib/picker-values.svelte.js";
   import { applyRead } from "#lib/utils/transform.ts";
   import { newId } from "#lib/utils/ids.ts";
   import type { Control } from "#lib/types/device.ts";
@@ -168,7 +172,7 @@
     try {
       return evaluateOverride(draftDerived, {
         group,
-        states,
+        states: withPickerValues(states) as unknown as Map<string, any>,
         registry: getOverrideRegistry(),
         objects,
       });
@@ -191,6 +195,16 @@
     );
     recalcTick += 1;
   }
+
+  // An expression just typed may read states the browser never fetched; the
+  // preview would stay NaN until something loaded them.
+  const inputKey = $derived((preview?.inputs ?? []).join("\n"));
+  $effect(() => {
+    if (draft.kind !== "derived" || !inputKey) return;
+    const ids = inputKey.split("\n");
+    const t = setTimeout(() => void fetchPickerValues(ids), 150);
+    return () => clearTimeout(t);
+  });
 
   /** The reading as iHome shows it: the repair's decimals (or the derived
    *  precision) applied to the live value, not the raw broker number. */
