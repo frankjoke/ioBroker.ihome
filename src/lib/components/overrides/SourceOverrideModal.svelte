@@ -3,6 +3,7 @@
   import TransformEditor from "#lib/components/config/TransformEditor.svelte";
   import CodeField from "#lib/components/logic/CodeField.svelte";
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import IconButton from "#lib/components/common/IconButton.svelte";
   import StateLabelsEditor from "#lib/components/states/StateLabelsEditor.svelte";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import { getVariables } from "#lib/stores/variables.svelte.ts";
@@ -158,7 +159,10 @@
     ioBroker.syncSubscriptions();
   });
 
+  let recalcTick = $state(0);
+
   const preview = $derived.by(() => {
+    void recalcTick;
     if (draft.kind !== "derived") return undefined;
     try {
       return evaluateOverride(draftDerived, {
@@ -175,6 +179,16 @@
       };
     }
   });
+
+  /** Read the inputs' current values again, then force a fresh evaluation:
+   *  a cache that still lacks a sibling turns the expression into NaN. */
+  async function recalculate(): Promise<void> {
+    const ids = preview?.inputs ?? [];
+    await Promise.all(
+      ids.map((id) => ioBroker.getState(id, true).catch(() => null)),
+    );
+    recalcTick += 1;
+  }
 
   /** The reading as iHome shows it: the repair's decimals (or the derived
    *  precision) applied to the live value, not the raw broker number. */
@@ -560,6 +574,14 @@
       {:else}
         <span class="text-muted">—</span>
       {/if}
+      <span class="recalc">
+        <IconButton
+          icon="refresh"
+          label="Recalculate"
+          title="Read the inputs' current values and recalculate"
+          onclick={() => void recalculate()}
+        />
+      </span>
     </div>
   {/if}
 
@@ -721,6 +743,11 @@
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius-sm, 4px);
     background: var(--surface-container-low);
+  }
+
+  .recalc {
+    margin-left: auto;
+    display: inline-flex;
   }
 
   .hint {
