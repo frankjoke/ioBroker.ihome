@@ -174,14 +174,11 @@
                 onclick={() => onAddOverride?.(realId, node.obj)}
               />
             {/if}
-            {#if onHistory}
+            {#if onHistory && hasHistory(realId)}
               <IconButton
                 icon="show_chart"
                 label={`Sparkline for ${node.label}`}
-                title={hasHistory(realId)
-                  ? "Configure the sparkline"
-                  : "No enabled history adapter for this state"}
-                disabled={!hasHistory(realId)}
+                title="Configure the sparkline"
                 onclick={() => onHistory?.(realId, node.obj)}
               />
             {/if}
