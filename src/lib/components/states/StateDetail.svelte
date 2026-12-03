@@ -31,7 +31,10 @@
     sparklineFor,
   } from "#lib/stores/sparklines.svelte.ts";
   import { refreshHistory } from "#lib/stores/history.svelte.ts";
-  import { withPickerValues } from "#lib/picker-values.svelte.js";
+  import {
+    withPickerValues,
+    fetchPickerValues,
+  } from "#lib/picker-values.svelte.js";
   import { debounce } from "#lib/utils/debounce.ts";
   import {
     commitOverrides,
@@ -89,6 +92,17 @@
   const overrides = $derived(
     overridesForState(getOverrideRegistry(), id, variables),
   );
+
+  // A derived row's inputs are often alias targets that are not visible rows;
+  // the workbench loads values on demand, so fetch them for this panel.
+  $effect(() => {
+    const ids = overrides.flatMap((entry) =>
+      entry.kind === "derived" ? (entry.inputs ?? []) : [],
+    );
+    if (!ids.length) return;
+    const t = setTimeout(() => void fetchPickerValues(ids), 150);
+    return () => clearTimeout(t);
+  });
 
   /** The row appears whenever the state has history; the sparkline itself is
    *  off until a setting exists in `config.sparkList` (never in the object). */
