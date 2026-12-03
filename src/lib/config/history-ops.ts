@@ -51,6 +51,9 @@ export function buildHistoryOptions(
     start: now - durationMs(spec),
     end: now,
     ignoreNull: true,
+    // A dense series hits the adapter's row cap; the newest rows are the ones
+    // a chart wants.
+    returnNewestEntries: true,
   };
   if (spec.count) {
     options.count = spec.count;

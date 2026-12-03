@@ -92,6 +92,7 @@ describe("buildHistoryOptions", () => {
       start: now - 24 * HOUR,
       end: now,
       ignoreNull: true,
+      returnNewestEntries: true,
       count: 200,
     });
   });
@@ -111,6 +112,7 @@ describe("buildHistoryOptions", () => {
       start: now - 2 * DAY,
       end: now,
       ignoreNull: true,
+      returnNewestEntries: true,
       step: 1_800_000,
       aggregate: "max",
     });
@@ -128,12 +130,23 @@ describe("buildHistoryOptions", () => {
         },
         now,
       ),
-    ).toEqual({ start: now - HOUR, end: now, ignoreNull: true, count: 10 });
+    ).toEqual({
+      start: now - HOUR,
+      end: now,
+      ignoreNull: true,
+      returnNewestEntries: true,
+      count: 10,
+    });
   });
   it("raw when neither is set", () => {
     expect(
       buildHistoryOptions({ duration: 1, durationUnit: "hours" }, now),
-    ).toEqual({ start: now - HOUR, end: now, ignoreNull: true });
+    ).toEqual({
+      start: now - HOUR,
+      end: now,
+      ignoreNull: true,
+      returnNewestEntries: true,
+    });
   });
 });
 
