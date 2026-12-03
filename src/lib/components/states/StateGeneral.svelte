@@ -18,6 +18,8 @@
   import MultiSelect from "#lib/components/common/MultiSelect.svelte";
   import RoleSelect from "#lib/components/common/RoleSelect.svelte";
   import StateLabelsEditor from "./StateLabelsEditor.svelte";
+  import { getOverrideRegistry } from "#lib/stores/overrides.svelte.ts";
+  import { overridesForState } from "#lib/config/source-overrides.ts";
 
   const TYPES = [
     "boolean",
@@ -57,6 +59,13 @@
   } = $props();
 
   const objects = $derived(ioBroker.objects as unknown as Map<string, any>);
+  /** A repair/derived override can supply the effective unit. */
+  const overrideUnit = $derived.by(() => {
+    const entry = overridesForState(getOverrideRegistry(), id).find(
+      (override) => override.unit,
+    );
+    return entry?.unit ?? "";
+  });
   const roomOptions = $derived(
     roomList(ioBroker.enums).map((room) => ({
       value: room.id,
@@ -362,7 +371,16 @@
       </label>
       <label class="field">
         <span class="label-mono">Unit</span>
-        <input bind:value={draft.unit} />
+        <input
+          bind:value={draft.unit}
+          placeholder={overrideUnit || "— none —"}
+          title={overrideUnit
+            ? `The state has no own unit; its override sets ${overrideUnit}.`
+            : "No unit on the state or its overrides."}
+        />
+        {#if overrideUnit && overrideUnit !== draft.unit}
+          <span class="label-mono text-muted">override: {overrideUnit}</span>
+        {/if}
       </label>
       <label class="field wide">
         <span class="label-mono">Description</span>

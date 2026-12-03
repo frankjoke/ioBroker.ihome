@@ -1242,6 +1242,13 @@
     );
   }
 
+  /** The unit a slot inherits when its own `unit` is empty. */
+  function inheritedUnit(i: number): string {
+    const source = shownSlots[i]?.source;
+    if (!source || typeof source === "string") return "";
+    return resolveSlotSource(source, sourceLook)?.unit ?? "";
+  }
+
   /** The editor's toggle: configured, or already on so it can be switched off. */
   function sparkReady(i: number): boolean {
     if (sparkConfigured(i)) return true;
@@ -2421,7 +2428,12 @@
                         class="unit-input"
                         aria-label="Unit"
                         value={slot.unit ?? ""}
-                        title="Display unit. A date/time state also accepts ago, time, date, datetime or a pattern like HH:mm:ss."
+                        placeholder={inheritedUnit(i) || "— none —"}
+                        title={`Display unit. ${
+                          inheritedUnit(i)
+                            ? `Empty inherits ${inheritedUnit(i)}. `
+                            : "No unit on the source. "
+                        }A date/time state also accepts ago, time, date, datetime or a pattern like HH:mm:ss.`}
                         oninput={(e) =>
                           edit((t) =>
                             patchSlot(t, i, {

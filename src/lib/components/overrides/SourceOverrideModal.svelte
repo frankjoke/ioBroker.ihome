@@ -213,7 +213,7 @@
       draft.kind === "derived"
         ? preview?.value
         : applyRead(liveValue, draft.transform),
-      (draft.unit ?? text(common.unit)) || undefined,
+      text(draft.unit) || text(common.unit) || undefined,
       draft.kind === "derived" ? draft.precision : draft.decimals,
       normalizeStates(draft.states),
       (draft.role ?? text(common.role)) || undefined,
@@ -451,6 +451,9 @@
           type="text"
           bind:value={draft.unit}
           placeholder={text(common.unit) || "— none —"}
+          title={text(common.unit)
+            ? `Empty inherits the state's unit (${text(common.unit)}).`
+            : "The state has no unit; type one to add it."}
         />
       </label>
       <label class="check">
@@ -540,7 +543,14 @@
       </label>
       <label class="field">
         <span class="label-mono">Unit</span>
-        <input type="text" bind:value={draft.unit} placeholder="°C" />
+        <input
+          type="text"
+          bind:value={draft.unit}
+          placeholder={text(common.unit) || "— none —"}
+          title={text(common.unit)
+            ? `Empty inherits the state's unit (${text(common.unit)}).`
+            : "The state has no unit; type one to add it."}
+        />
       </label>
       <label class="field">
         <span class="label-mono">Role</span>
