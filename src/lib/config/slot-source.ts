@@ -179,7 +179,7 @@ export function resolveSlotSource(
         writable: override.write ?? base.writable,
         overrideId: override.id,
         history:
-          override.history ?? look.sparkline?.(stateId) ?? defaultHistory(object),
+          look.sparkline?.(stateId) ?? override.history ?? defaultHistory(object),
         transform: override.transform,
       };
     }
