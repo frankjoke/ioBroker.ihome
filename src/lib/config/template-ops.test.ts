@@ -215,27 +215,31 @@ it("carries the preset sizes", () => {
   expect(PRESETS.AC.size).toEqual({ w: 4, h: 4 });
 });
 
-it("marks an idle motion sensor with its icon and colour, not a dim", () => {
-  const motion = PRESETS.Motion.slots.find((s) => s.source === "motion");
-  expect(motion?.icon?.glyph).toBe("sensors");
-  expect(motion?.rules?.map((r) => r.when)).toEqual([
-    "truthy(motion)",
-    "!truthy(motion)",
-  ]);
-  expect(motion?.rules?.[1]).toMatchObject({
-    icon: "directions_walk",
+it("marks an idle motion sensor with its look, not a dim", () => {
+  expect(PRESETS.Motion.active).toEqual({ source: "motion", op: "truthy" });
+  expect(PRESETS.Motion.look?.inactive).toMatchObject({
+    glyph: "directions_walk",
     color: "var(--text-muted)",
   });
-  expect(motion?.rules?.[1].disabled).toBeUndefined();
+  expect(PRESETS.Motion.look?.inactive?.disabled).toBeUndefined();
+  const motion = PRESETS.Motion.slots.find((s) => s.source === "motion");
+  expect(motion?.icon?.glyph).toBe("sensors");
+  expect(motion?.rules).toBeUndefined();
 });
 
-it("gives the light its on/off icon rules and the thermometer its battery badge", () => {
+it("gives the light its on/off look and the thermometer its battery badge", () => {
+  expect(PRESETS.Light.active).toEqual({ source: "power", op: "truthy" });
+  expect(PRESETS.Light.look?.active).toMatchObject({
+    glyph: "lightbulb",
+    color: "var(--warning-color)",
+  });
+  expect(PRESETS.Light.look?.inactive).toMatchObject({
+    glyph: "lightbulb_outline",
+    color: "var(--text-muted)",
+  });
   const light = PRESETS.Light.slots.find((s) => s.source === "power");
   expect(light?.icon?.glyph).toBe("lightbulb");
-  expect(light?.rules?.map((r) => r.when)).toEqual([
-    "truthy(power)",
-    "!truthy(power)",
-  ]);
+  expect(light?.rules).toBeUndefined();
   expect(
     PRESETS.Thermometer.slots
       .filter((s) => s.kind === "badge")

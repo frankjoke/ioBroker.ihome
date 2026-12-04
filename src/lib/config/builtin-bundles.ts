@@ -63,20 +63,17 @@ Presence can lag a few minutes on Wi-Fi; a device that sleeps may look offline.`
   device: {
     type: "Custom",
     size: { w: 2, h: 2 },
+    active: { source: "online", op: "truthy" },
+    look: {
+      active: { color: "var(--success-color)", glow: "var(--success-color)" },
+      inactive: { color: "var(--text-muted)" },
+    },
     features: [],
     slots: [
       {
         kind: "value",
         source: "online",
         icon: { glyph: "devices" },
-        rules: [
-          {
-            when: "truthy(online)",
-            color: "var(--success-color)",
-            glow: true,
-          },
-          { when: "!truthy(online)", color: "var(--text-muted)" },
-        ],
       },
       { kind: "badge", source: "ago", options: { of: "lastConnected" } },
       { kind: "badge", source: "ago", options: { of: "lastDisconnected" } },
@@ -119,20 +116,17 @@ The button calls \`network.info\` with \`wake: true\`; a device without a MAC ca
   device: {
     type: "Custom",
     size: { w: 2, h: 2 },
+    active: { source: "online", op: "truthy" },
+    look: {
+      active: { color: "var(--success-color)", glow: "var(--success-color)" },
+      inactive: { color: "var(--text-muted)" },
+    },
     features: [],
     slots: [
       {
         kind: "value",
         source: "online",
         icon: { glyph: "devices" },
-        rules: [
-          {
-            when: "truthy(online)",
-            color: "var(--success-color)",
-            glow: true,
-          },
-          { when: "!truthy(online)", color: "var(--text-muted)" },
-        ],
       },
       { kind: "badge", source: "ago", options: { of: "lastConnected" } },
       { kind: "badge", source: "ago", options: { of: "lastDisconnected" } },

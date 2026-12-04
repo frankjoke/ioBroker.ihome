@@ -53,19 +53,19 @@ The tile glows green while the device is on and the badge tells you when it was 
     type: "Switch",
     size: { w: 2, h: 2 },
     features: [...DEVICE_FEATURES.Switch, ...COMMON_FEATURES],
+    active: { source: "power", op: "truthy" },
+    look: {
+      active: { color: "var(--success-color)", glow: "var(--success-color)" },
+      inactive: { color: "var(--text-muted)" },
+    },
     slots: [
-      // A switch glows green when it is on (a light glows amber): the accent is
-      // the headline slot's resolved colour, so this rule colours both — the
-      // icon included, it lives on this slot now (A51/A52).
+      // A switch glows green when it is on; the look dresses the tile face and
+      // the icon keeps its default glyph.
       {
         kind: "value",
         source: "power",
         options: { valueWhere: "modal" },
         icon: { glyph: "power_settings_new" },
-        rules: [
-          { when: "truthy(power)", color: "var(--success-color)", glow: true },
-          { when: "!truthy(power)", color: "var(--text-muted)" },
-        ],
       },
       // The watts, in the top-left reading corner — a switch's second question
       // after "is it on".
@@ -115,26 +115,13 @@ The tile glows amber while the light is on; the slider and colour picker write b
       },
     },
     slots: [
-      // `truthy(...)`: power arrives as true, 1, "1" or "true" depending on the
-      // adapter. Colours are theme tokens — "amber" is not a CSS colour.
+      // `active`/`look` normalise power arrivals (`true`, `1`, `"1"`, `"true"`).
+      // Colours are theme tokens — "amber" is not a CSS colour.
       {
         kind: "value",
         source: "power",
         options: { valueWhere: "modal" },
         icon: { glyph: "lightbulb" },
-        rules: [
-          {
-            when: "truthy(power)",
-            icon: "lightbulb",
-            color: "var(--warning-color)",
-            glow: true,
-          },
-          {
-            when: "!truthy(power)",
-            icon: "lightbulb_outline",
-            color: "var(--text-muted)",
-          },
-        ],
       },
       { kind: "level", source: "brightness" },
       { kind: "color", source: "color" },
@@ -229,23 +216,16 @@ The badge tells you when the state last changed.`,
     type: "Window",
     size: { w: 2, h: 2 },
     features: [...DEVICE_FEATURES.Window, ...COMMON_FEATURES],
+    active: { source: "open", op: "truthy" },
+    look: {
+      active: { color: "var(--warning-color)", glyph: "window_open" },
+      inactive: { color: "var(--text-muted)", glyph: "window_closed" },
+    },
     slots: [
       {
         kind: "value",
         source: "open",
         icon: { glyph: "window" },
-        rules: [
-          {
-            when: "truthy(open)",
-            icon: "window_open",
-            color: "var(--warning-color)",
-          },
-          {
-            when: "!truthy(open)",
-            icon: "window_closed",
-            color: "var(--text-muted)",
-          },
-        ],
       },
       ago,
       offlineAgo,
@@ -261,25 +241,18 @@ The badge tells you when the state last changed.`,
     type: "Motion",
     size: { w: 2, h: 2 },
     features: [...DEVICE_FEATURES.Motion, ...COMMON_FEATURES],
+    active: { source: "motion", op: "truthy" },
+    look: {
+      active: { color: "var(--primary-color)", glyph: "directions_run" },
+      inactive: { color: "var(--text-muted)", glyph: "directions_walk" },
+    },
     slots: [
-      // Idle is dimmed ("disabled") rather than invisible, and the value slot
-      // reads On/Off so the tile says what it is doing.
+      // Idle shows the walking glyph in the muted colour; the value slot reads
+      // On/Off so the tile says what it is doing.
       {
         kind: "value",
         source: "motion",
         icon: { glyph: "sensors" },
-        rules: [
-          {
-            when: "truthy(motion)",
-            icon: "directions_run",
-            color: "var(--primary-color)",
-          },
-          {
-            when: "!truthy(motion)",
-            icon: "directions_walk",
-            color: "var(--text-muted)",
-          },
-        ],
       },
       agoSince("motion"),
       offlineAgo,

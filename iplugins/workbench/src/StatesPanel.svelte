@@ -498,11 +498,18 @@
     overflow-y: auto;
   }
 
+  /* App.svelte flattens tool pages to auto height. On a phone that makes the
+     page grow with the list and pushes the detail pane thousands of rows down,
+     so bound it to the tool viewport. The repeated class outranks that rule. */
   @media (max-width: 820px), (max-height: 560px) {
-    .states-page {
+    :global(.workbench) .states-page.states-page {
+      height: 100dvh;
       gap: 0.5rem;
     }
+  }
 
+  /* Portrait: filters and list on top, the selected state's panel below. */
+  @media (max-width: 820px) and (orientation: portrait) {
     .tab-panel.states {
       overflow: hidden;
     }
@@ -515,7 +522,6 @@
       gap: 0.5rem;
     }
 
-    /* Top half: filters and the scrollable state list. */
     .states-grid > :global(.state-list) {
       flex: 0 0 42%;
       height: auto;
@@ -527,7 +533,6 @@
       overflow: visible;
     }
 
-    /* Bottom half: the selected state's panel. */
     .detail {
       flex: 1 1 auto;
       min-height: 0;

@@ -28,6 +28,19 @@ it("gives every preset the connected availability badge", () => {
   }
 });
 
+it("keeps on/off styling in the active look, not in slot rules", () => {
+  for (const template of Object.values(PRESETS)) {
+    for (const slot of template.slots) {
+      expect(
+        slot.rules?.some((rule) => /truthy|falsy/.test(rule.when)) ?? false,
+      ).toBe(false);
+    }
+  }
+  expect(PRESETS.Switch.active).toEqual({ source: "power", op: "truthy" });
+  expect(PRESETS.Window.active).toEqual({ source: "open", op: "truthy" });
+  expect(PRESETS.Motion.active).toEqual({ source: "motion", op: "truthy" });
+});
+
 it("leaves dimming to the look, not the presets", () => {
   for (const template of Object.values(PRESETS)) {
     for (const slot of template.slots) {
