@@ -1,12 +1,20 @@
 /** Short relative age, e.g. "now", "5s", "3m", "2h", "4d". */
+/** Minutes, hours and days keep the whole unit and add ½ once the rest has
+ *  reached half of it: 11m29s → 11m, 11m30s → 11½m, 1h45m → 1½h. */
+function ageWholeAndHalf(age: number, unit: number, suffix: string): string {
+  const whole = Math.floor(age / unit);
+  const half = age % unit >= unit / 2 ? "½" : "";
+  return `${whole}${half}${suffix}`;
+}
+
 export function formatAge(ts: number, now: number = Date.now()): string {
   if (!ts) return "";
   const age = now - ts;
   if (age < 4000) return "now";
   if (age < 60_000) return `${Math.round(age / 1000)}s`;
-  if (age < 3_600_000) return `${Math.round(age / 60_000)}m`;
-  if (age < 86_400_000) return `${Math.round(age / 3_600_000)}h`;
-  return `${Math.round(age / 86_400_000)}d`;
+  if (age < 3_600_000) return ageWholeAndHalf(age, 60_000, "m");
+  if (age < 86_400_000) return ageWholeAndHalf(age, 3_600_000, "h");
+  return ageWholeAndHalf(age, 86_400_000, "d");
 }
 
 /** Resolve a possibly-localized name (string or {lang: name}). */

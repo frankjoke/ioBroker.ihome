@@ -33,6 +33,14 @@ it("formats hours", () =>
   expect(formatAge(now - 2 * 3_600_000, now)).toBe("2h"));
 it("formats days", () =>
   expect(formatAge(now - 2 * 86_400_000, now)).toBe("2d"));
+it("adds a half step to minutes, hours and days", () => {
+  expect(formatAge(now - (3 * 60_000 + 29_999), now)).toBe("3m");
+  expect(formatAge(now - (3 * 60_000 + 30_000), now)).toBe("3½m");
+  expect(formatAge(now - (2 * 3_600_000 + 29 * 60_000), now)).toBe("2h");
+  expect(formatAge(now - (2 * 3_600_000 + 30 * 60_000), now)).toBe("2½h");
+  expect(formatAge(now - (2 * 86_400_000 + 11 * 3_600_000), now)).toBe("2d");
+  expect(formatAge(now - (2 * 86_400_000 + 12 * 3_600_000), now)).toBe("2½d");
+});
 it("returns empty for a missing timestamp", () =>
   expect(formatAge(0, now)).toBe(""));
 it("formats a value with a unit", () =>
