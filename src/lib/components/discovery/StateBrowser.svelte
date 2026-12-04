@@ -191,7 +191,14 @@
         }
         return ref ? { id: logic.id, name: logic.name || logic.id, ref } : null;
       })
-      .filter((row): row is { id: string; name: string; ref: string } => !!row);
+      .filter((row): row is { id: string; name: string; ref: string } => !!row)
+      .sort(
+        (a, b) =>
+          a.name.localeCompare(b.name, undefined, {
+            numeric: true,
+            sensitivity: "base",
+          }) || a.id.localeCompare(b.id),
+      );
   });
 
   function pick(id: string, overrideId?: string) {
