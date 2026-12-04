@@ -498,20 +498,41 @@
     overflow-y: auto;
   }
 
-  @media (max-width: 820px) {
-    .states-grid {
-      display: flex;
-      flex-direction: column;
-      height: auto;
+  @media (max-width: 820px), (max-height: 560px) {
+    .states-page {
+      gap: 0.5rem;
     }
 
     .tab-panel.states {
+      overflow: hidden;
+    }
+
+    .states-grid {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      gap: 0.5rem;
+    }
+
+    /* Top half: filters and the scrollable state list. */
+    .states-grid > :global(.state-list) {
+      flex: 0 0 42%;
+      height: auto;
+      min-height: 0;
       overflow-y: auto;
     }
 
-    .detail {
-      max-height: none;
+    .states-grid > :global(.state-list) :global(.rows) {
       overflow: visible;
+    }
+
+    /* Bottom half: the selected state's panel. */
+    .detail {
+      flex: 1 1 auto;
+      min-height: 0;
+      max-height: none;
+      overflow-y: auto;
     }
   }
 </style>
