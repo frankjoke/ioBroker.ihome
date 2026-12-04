@@ -464,7 +464,9 @@
 
   // The adapter publishes each logic's live readout as `info.logic`; the list
   // polls it (a subscribed state would need a per-logic subscription plan).
+  // 5s is enough for the ago text and avoids redrawing the list every 2s.
   const LOGIC_STATE = `${ioBroker.namespace}.info.logic`;
+  const READINGS_MS = 5000;
   let readings = $state<Record<string, LogicReading>>({});
   let readingBusy = false;
 
@@ -489,7 +491,7 @@
       void fetchPickerValues(outputStateIds());
     };
     tick();
-    const timer = setInterval(tick, 2000);
+    const timer = setInterval(tick, READINGS_MS);
     return () => clearInterval(timer);
   });
 
