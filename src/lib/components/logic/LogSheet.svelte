@@ -2,7 +2,10 @@
   import { onMount } from "svelte";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 
-  let { onClose }: { onClose: () => void } = $props();
+  let {
+    onClose,
+    embedded = false,
+  }: { onClose: () => void; embedded?: boolean } = $props();
 
   interface Line {
     seq: number;
@@ -105,7 +108,7 @@
   });
 </script>
 
-<aside class="sheet" aria-label="iHome log">
+<aside class="sheet" class:embedded aria-label="iHome log">
   <header class="sheet-head">
     <span class="title">iHome log</span>
     <span class="actions">
@@ -175,6 +178,13 @@
     background-color: var(--surface-container-lowest);
     border-left: 1px solid var(--border-color);
     color: var(--text-color);
+  }
+
+  /* The embedded workbench sits below the app bar, so its sheet starts at 0. */
+  @media (min-width: 821px) {
+    .sheet.embedded {
+      top: 0;
+    }
   }
 
   @media (max-width: 820px) {

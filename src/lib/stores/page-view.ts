@@ -13,6 +13,8 @@ export interface PageView {
   kind?: string;
   /** The active page tab. */
   tab?: string;
+  /** The logic/actions adapter log is open. */
+  logOpen?: boolean;
   /** A list's search text. */
   query?: string;
   /** A list's selected instance filter. */

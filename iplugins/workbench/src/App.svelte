@@ -216,9 +216,17 @@
         onopenstate={openState}
       />
     {:else if tab === "logic"}
-      <LogicPanel kind="machine" target={logicTarget} />
+      <LogicPanel
+        kind="machine"
+        target={logicTarget}
+        embedded={context.embedded}
+      />
     {:else if tab === "actions"}
-      <LogicPanel kind="function" target={logicTarget} />
+      <LogicPanel
+        kind="function"
+        target={logicTarget}
+        embedded={context.embedded}
+      />
     {/if}
   </div>
 {/snippet}
@@ -379,5 +387,15 @@
        flows and only its list scrolls. */
     height: auto;
     min-height: 0;
+  }
+
+  /* The logic/actions log is a split view on wide screens, like the old app:
+     the page keeps the space left of the drawer instead of running under it. */
+  @media (min-width: 1180px) {
+    :global(body.log-open) .workbench {
+      max-width: none;
+      margin: 0;
+      padding-right: 560px;
+    }
   }
 </style>

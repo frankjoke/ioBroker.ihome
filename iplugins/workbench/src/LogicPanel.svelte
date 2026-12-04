@@ -44,18 +44,26 @@
   import { patchView, readView } from "#lib/stores/page-view.ts";
   import { LOGIC_GUIDE } from "#lib/config/page-guides.ts";
 
-  let { kind, target = "" }: { kind: "machine" | "function"; target?: string } =
-    $props();
+  let {
+    kind,
+    target = "",
+    embedded = false,
+  }: {
+    kind: "machine" | "function";
+    target?: string;
+    embedded?: boolean;
+  } = $props();
 
   const doc = $derived(getLogicDocument());
   let selectedId = $state<string | null>(null);
   let pendingDelete = $state<LogicDef | null>(null);
   let inserting = $state(false);
-  /** The adapter log drawer, opened from the title line. */
-  let showLog = $state(false);
+  /** The adapter log drawer, opened from the title line; remember it for both
+   *  the Logic and Actions tabs. */
+  let showLog = $state(readView("/logic")?.logOpen ?? false);
 
-  // The layout gives the page the space the drawer leaves (see +layout.svelte).
   $effect(() => {
+    patchView("/logic", { logOpen: showLog });
     document.body.classList.toggle("log-open", showLog);
     return () => document.body.classList.remove("log-open");
   });
@@ -859,7 +867,7 @@
 {/if}
 
 {#if showLog}
-  <LogSheet onClose={() => (showLog = false)} />
+  <LogSheet {embedded} onClose={() => (showLog = false)} />
 {/if}
 
 <style>
