@@ -743,6 +743,7 @@ export function createEngine(
     rt: Runtime,
     expr: Expr | undefined,
     depth: number,
+    reason = "action goto",
   ): "none" | "jumped" | "transitioned" {
     if (!expr) return "none";
     try {
@@ -750,7 +751,7 @@ export function createEngine(
       return "none";
     } catch (error) {
       if (isGotoSignal(error)) {
-        return transition(rt, error.state, depth, "action goto", true)
+        return transition(rt, error.state, depth, reason, true)
           ? "transitioned"
           : "jumped";
       }
@@ -929,7 +930,7 @@ export function createEngine(
         deps.log(row.log.level, logId(rt), fillLog(rt, row.log.text));
       }
       if ((row.mode ?? "goto") === "function") {
-        if (runCode(rt, row.do, job.depth) !== "none")
+        if (runCode(rt, row.do, job.depth, eventCause(job)) !== "none")
           return { matched, stopped: true };
       } else if (row.goto) {
         transition(rt, row.goto, job.depth, eventCause(job), true);
@@ -1078,9 +1079,7 @@ export function createEngine(
       if (previous) {
         stateLog(
           rt,
-          same
-            ? `Logic “${def.name}” restarts in “${name}”${because}`
-            : `Logic “${def.name}” moves from “${oldName}” to “${name}”${because}`,
+          `Logic “${def.name}” moves from “${oldName}” to “${name}”${because}`,
         );
         // A goto in the block already finalized its own transition.
         if (runCode(rt, previous.exit, depth) === "transitioned") return true;

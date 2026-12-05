@@ -3007,6 +3007,7 @@ it("goto(same) re-enters and restarts; goto() stays", () => {
         id: "m",
         name: "M",
         kind: "machine",
+        log: true,
         init: { state: "A" },
         inputs: {
           e: { from: { type: "state", ref: "0_userdata.0.E" }, kind: "event" },
@@ -3041,6 +3042,11 @@ it("goto(same) re-enters and restarts; goto() stays", () => {
   same.change("0_userdata.0.E", 2);
   expect(written(same, "0_userdata.0.ENTER")).toEqual([1, 2]);
   expect(written(same, "0_userdata.0.EXIT")).toEqual([1, 2]);
+  expect(
+    same.logs.some((line) =>
+      line.message.includes("moves from “A” to “A” because of event “e”"),
+    ),
+  ).toBe(true);
   same.clock.advance(30_000);
   expect(sameEngine.memoryValue("m")).toBe("A");
   same.clock.advance(30_000);
