@@ -256,12 +256,13 @@ document.onreadystatechange = () => {
 /** Last time the page was actually on screen (see `reloadOnReturn`). */
 let lastVisible = Date.now();
 
-// The socket clients retry a few times and then give up; a server restart or
-// a long outage would leave the page disconnected until a manual reload.
+// The socket clients retry themselves within seconds. Only a sustained outage
+// needs a fresh socket, and rebuilding one costs a full object load — so give
+// the client 30 s first. Rebuilding sooner raced its own reconnect on slow
+// links and threw away every in-flight load.
 let reconnectTimer = null;
-let reconnectAttempt = 0;
 let reconnectBusy = false;
-const RECONNECT_MAX_MS = 30000;
+const RECONNECT_AFTER_MS = 30000;
 
 function clearReconnectTimer() {
   if (!reconnectTimer) return;
@@ -272,11 +273,6 @@ function clearReconnectTimer() {
 function scheduleReconnect() {
   if (reconnectTimer || ioBroker.connected) return;
   if (globalThis.document?.visibilityState === "hidden") return;
-  const delay = Math.min(
-    RECONNECT_MAX_MS,
-    1000 * 2 ** Math.min(reconnectAttempt, 4),
-  );
-  reconnectAttempt += 1;
   reconnectTimer = setTimeout(async () => {
     reconnectTimer = null;
     if (ioBroker.connected || reconnectBusy) return;
@@ -292,7 +288,7 @@ function scheduleReconnect() {
       reconnectBusy = false;
     }
     if (!ioBroker.connected) scheduleReconnect();
-  }, delay);
+  }, RECONNECT_AFTER_MS);
 }
 
 document.onvisibilitychange = () => {
@@ -372,7 +368,9 @@ async function connectIOBroker(options = {}) {
         // otherwise it keeps retrying the old url in the background
         typeof prev.destroy === "function" ? prev.destroy() : prev.disconnect();
       }
-      states.clear();
+      // Keep the values. The used states are re-read on the next connect, and
+      // blanking every tile during a slow reconnect is exactly what makes a
+      // dropped link look like a page restart.
       // The io2 client comes from the server that served this page; without
       // it (a dev server, a bare PWA) there is nothing to connect with.
       const client =
@@ -387,7 +385,7 @@ async function connectIOBroker(options = {}) {
       // The client starts connecting right here, so the handlers registered in
       // this same tick still precede any server event. A synchronous
       // construction error is swallowed inside the client, which is why the
-      // 10 s waitconn timeout plus ioBroker.connected = 0 stays the signal.
+      // 30 s waitconn timeout plus ioBroker.connected = 0 stays the signal.
       ioBroker.socket = socket = client.connect(plan.url, plan.options);
       connectedClient = plan.client;
       ioBroker.connected = 0;
@@ -424,16 +422,15 @@ async function connectIOBroker(options = {}) {
     );
     socket.on("error", (error) => {
       console.error("Socket.IO error:", error);
-      waitconn.reject(error);
       // Keep the client so its own reconnect can still win; the supervisor
-      // replaces it if it does not.
+      // replaces it if it does not. An error does not end this attempt: the
+      // 30 s wait below is the verdict.
       ioBroker.connected = 0;
       scheduleReconnect();
     });
     socket.on("reconnect", function () {
       console.debug("[Socket] reconnect");
       ioBroker.connected = 1;
-      reconnectAttempt = 0;
       clearReconnectTimer();
       socket.emit("name", namespace);
       // The subscription died with the old connection: without re-arming it,
@@ -459,21 +456,21 @@ async function connectIOBroker(options = {}) {
     });
     socket.on("connect_error", function (e) {
       console.error("[Socket] connect error: " + e);
+      // The client retries a failed handshake itself; let it, instead of
+      // restarting the whole connect on a slow link.
       ioBroker.connected = 0;
-      waitconn.reject(e);
       scheduleReconnect();
     });
     socket.on("connect", (r) => {
       console.warn("[Socket] connected", r);
       ioBroker.connected = 1;
-      reconnectAttempt = 0;
       clearReconnectTimer();
       waitconn.resolve(socket);
       // resolve(socket);
     });
 
     //   console.log("Connected to Socket.IO server");
-    setTimeout(() => waitconn.reject(), 10000);
+    setTimeout(() => waitconn.reject(), 30000);
 
     await waitconn;
     await ioBroker.wait(10);
@@ -672,7 +669,6 @@ export async function setState(id, val) {
 export function startUp(options) {
   // console.log('startUp with options:', options);
   if (!options) options = ioBroker.connectOptions;
-  reconnectAttempt = 0;
   clearReconnectTimer();
   typeof options === "object" && connectIOBroker(options);
   ioBroker.waitConnected();
