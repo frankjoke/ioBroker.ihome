@@ -579,12 +579,20 @@
     return reading.includes("\n") || reading.length > 80;
   }
 
-  /** How long ago the output state last changed, like the device list. */
+  /** How long ago the machine state or function output last changed. */
   function agoText(logic: LogicDef): string {
     if (logic.enabled === false) return "";
     const id = outputStateId(logic);
-    // A memory output has no state, so the engine's report time is the only age.
-    const ts = id ? getPickerValue(id)?.ts : readings[logic.id]?.ts;
+    const readingTs = readings[logic.id]?.ts;
+    // A machine's row shows its state name. Its output can stay true across
+    // states (e.g. OnLightOff → OnBewegung), so use the engine's transition
+    // time rather than the output state's unchanged timestamp.
+    const ts =
+      logic.kind === "machine"
+        ? (readingTs ?? (id ? getPickerValue(id)?.ts : undefined))
+        : id
+          ? getPickerValue(id)?.ts
+          : readingTs;
     if (typeof ts !== "number") return "";
     const age = formatAge(ts);
     return age === "now" ? "just now" : `${age} ago`;
