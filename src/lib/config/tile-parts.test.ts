@@ -119,10 +119,13 @@ it("a rule-hidden modal slot still gets its detail row", () => {
     ]),
     none,
   );
-  // Detail mode is the tile settings' business: rules do not hide, colour or
-  // icon a row there.
+  // Detail mode is the tile settings' business for visibility: a rule does
+  // not hide the row. Its colour still reaches the row's icon.
   expect(parts.modal.map((r) => r.slot.source)).toEqual(["humidity"]);
-  expect(parts.modal[0].style).toEqual({});
+  expect(parts.modal[0].style).toEqual({
+    hidden: true,
+    color: "var(--danger-color)",
+  });
   expect(parts.hasModal).toBe(true);
 });
 
@@ -368,7 +371,9 @@ it("an only gate hides the badge but keeps its detail row", () => {
   expect(parts.badgeSlots).toHaveLength(1);
   expect(parts.modal.map((r) => r.slot.source)).toEqual(["humidity"]);
   const row = parts.modal[0];
-  expect(row.style).toEqual({});
+  // The gate only hides it on the tile; the detail row stays, and the
+  // unmatched rule adds no colour or icon.
+  expect(row.style).toEqual({ hidden: true });
   expect(rowIcon(row, "modal")).toEqual({ glyph: "battery", color: undefined });
 });
 
@@ -419,6 +424,45 @@ it("exposes the slot's own live value as self", () => {
     );
   expect(rowIcon(ruled(true).body[0], "tile")?.glyph).toBe("on");
   expect(rowIcon(ruled(false).body[0], "tile")).toBeUndefined();
+});
+
+it("applies a matching slot rule to the detail row and its button", () => {
+  const button = (liveValue: boolean): EnrichedControl =>
+    ({
+      ...control("c1", "button"),
+      liveValue,
+      writable: true,
+      type: "boolean",
+    }) as EnrichedControl;
+  const parts = tileParts(
+    device({ controls: [button(true)] }),
+    tile([
+      {
+        kind: "button",
+        source: "button",
+        detail: "full",
+        rules: [
+          {
+            when: "self",
+            icon: "motion",
+            color: "var(--danger-color)",
+            background: "var(--danger-color)",
+          },
+        ],
+      },
+    ]),
+    none,
+  );
+  const row = parts.modal[0];
+  expect(row.style).toEqual({
+    icon: "motion",
+    color: "var(--danger-color)",
+    background: "var(--danger-color)",
+  });
+  expect(rowIcon(row, "modal")).toMatchObject({
+    glyph: "motion",
+    color: "var(--danger-color)",
+  });
 });
 
 it("honours enabled and the icon's own homes", () => {

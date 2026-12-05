@@ -307,10 +307,11 @@ export function tileParts(
   // The body is every row that draws as a tile body element; a badge-mode
   // slot leaves it for a corner chip (A34).
   const body = rows.filter((r) => slotTileMode(r.slot) === "normal");
-  // The detail page is governed by the tile settings alone: the Detail span and
-  // the icon/label/value homes. Rules (visibility, colour, icon) and the
-  // active/inactive gate never reach it. The pick runs on showWhen-free clones
-  // so a face-only slot still gets its row and control.
+  // The detail page is governed by the tile settings for its span and its
+  // icon/label/value homes; visibility rules and the active gate never remove
+  // a row. Its icon and colours still follow the slot's rules, so a button can
+  // react to its value. The pick runs on showWhen-free clones so a face-only
+  // slot still gets its row and control.
   const detailSlots = slots.map((s) =>
     s.showWhen ? { ...s, showWhen: undefined } : s,
   );
@@ -332,7 +333,7 @@ export function tileParts(
         r.slot.readonly === true && r.control
           ? { ...r.control, writable: false }
           : r.control,
-      style: {},
+      style: styleOf(r.slot, r.control),
     }))
     .filter((r) => inDetail(r.slot));
 

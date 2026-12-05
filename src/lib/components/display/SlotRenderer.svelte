@@ -30,7 +30,12 @@
     slot: Slot;
     device: EnrichedDevice;
     control?: SlotControl;
-    style: { icon?: string; color?: string; disabled?: boolean };
+    style: {
+      icon?: string;
+      color?: string;
+      disabled?: boolean;
+      background?: string;
+    };
     onPrimary?: () => void;
     emphasis?: "primary" | "secondary";
     /** The slot's own icon (A51/A53), resolved by the tile: glyph, dressed
@@ -85,6 +90,7 @@
       options={slot.options}
       {home}
       label={name}
+      style={style}
       widget={slot.kind === "switch" ||
       slot.kind === "level" ||
       slot.kind === "color" ||

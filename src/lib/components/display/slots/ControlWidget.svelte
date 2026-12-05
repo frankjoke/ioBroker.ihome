@@ -18,6 +18,7 @@
     home = "tile",
     widget: widgetOverride,
     label,
+    style,
   }: {
     control: EnrichedControl;
     /** The slot's own knobs (min/max/step): what the user set in the tile editor. */
@@ -28,6 +29,8 @@
     widget?: Widget;
     /** The slot's caption, used as the button text when it is a button. */
     label?: string;
+    /** The slot's resolved rule style: tints and backgrounds the button. */
+    style?: { color?: string; background?: string };
   } = $props();
 
   function truthy(v: unknown): boolean {
@@ -121,6 +124,9 @@
     type="button"
     class="btn"
     disabled={!control.writable}
+    style:color={style?.color}
+    style:background-color={style?.background}
+    style:border-color={style?.color ?? style?.background}
     onclick={(e) => {
       e.stopPropagation();
       write(!truthy(control.liveValue), true);
@@ -182,6 +188,9 @@
     class="btn"
     aria-label={label || control.label || control.feature}
     disabled={!control.writable}
+    style:color={style?.color}
+    style:background-color={style?.background}
+    style:border-color={style?.color ?? style?.background}
     onclick={(e) => {
       e.stopPropagation();
       write(true, true);
