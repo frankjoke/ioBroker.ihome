@@ -128,6 +128,8 @@ interface InputRuntime {
   input: Input;
   /** A state input may name several states: any of them is the same event. */
   stateIds: string[];
+  /** A `$logic.<id>` input's producer output state, read until its first event. */
+  fallbackStateId?: string;
   last?: unknown;
   hasLast: boolean;
   /** Value-based `changed` of the last update of this input. */
@@ -246,6 +248,18 @@ export function createEngine(
     return resolveStateId(output.ref) ?? output.ref;
   }
 
+  /** The output state behind a `$logic.<id>` input, for its startup value. */
+  function producerOutputState(
+    ref: string,
+    document: LogicDocument,
+  ): string | undefined {
+    if (!ref.startsWith("$logic.")) return undefined;
+    const producer = document.logics.find(
+      (entry) => entry.id === ref.slice("$logic.".length),
+    );
+    return producer ? defOutputTarget(producer) : undefined;
+  }
+
   function fingerprintOf(
     def: LogicDef,
     stateIds: string[],
@@ -266,10 +280,13 @@ export function createEngine(
   }
 
   /** The input states a definition resolves to right now (variables included). */
-  function resolvedStateIds(def: LogicDef): string[] {
+  function resolvedStateIds(
+    def: LogicDef,
+    document: LogicDocument = currentDoc,
+  ): string[] {
     const ids: string[] = [];
     const add = (ref: string): void => {
-      const id = resolveStateId(ref);
+      const id = resolveStateId(ref) ?? producerOutputState(ref, document);
       if (id) ids.push(id);
     };
     for (const input of Object.values(def.inputs ?? {})) {
@@ -315,6 +332,7 @@ export function createEngine(
     seq: number,
     issues: ReturnType<typeof validateLogicDocument>,
     declared: Set<string>,
+    document: LogicDocument = currentDoc,
   ): Runtime | undefined {
     if (def.enabled === false) return undefined;
     if (logicHasErrors(issues, def.id)) {
@@ -323,16 +341,21 @@ export function createEngine(
     }
     const inputs = new Map<string, InputRuntime>();
     for (const [name, input] of Object.entries(def.inputs ?? {})) {
-      const stateIds =
+      const refs =
         input.from.type === "state"
           ? [input.from.ref, ...(input.from.refs ?? [])]
-              .map((ref) => resolveStateId(ref))
-              .filter((id): id is string => !!id)
           : [];
+      const stateIds = refs
+        .map((ref) => resolveStateId(ref))
+        .filter((id): id is string => !!id);
+      const fallbackStateId = refs
+        .map((ref) => producerOutputState(ref, document))
+        .find((id): id is string => !!id);
       inputs.set(name, {
         name,
         input,
         stateIds,
+        fallbackStateId,
         hasLast: false,
       });
     }
@@ -367,7 +390,11 @@ export function createEngine(
       def,
       fingerprint: fingerprintOf(
         def,
-        [...inputs.values()].flatMap((input) => input.stateIds),
+        [...inputs.values()].flatMap((input) =>
+          input.fallbackStateId
+            ? [...input.stateIds, input.fallbackStateId]
+            : input.stateIds,
+        ),
         declared,
       ),
       inputs,
@@ -460,7 +487,7 @@ export function createEngine(
 
   let runtimes: Runtime[] = [];
   for (const [seq, def] of doc.logics.entries()) {
-    const rt = buildRuntime(def, seq, issues, declaredMemory);
+    const rt = buildRuntime(def, seq, issues, declaredMemory, doc);
     if (rt) runtimes.push(rt);
   }
 
@@ -609,9 +636,20 @@ export function createEngine(
       input.lastStateId && input.stateIds.includes(input.lastStateId)
         ? input.lastStateId
         : input.stateIds[0];
-    const cached = id ? deps.readState?.(id) : undefined;
+    const fallbackId = id ? undefined : input.fallbackStateId;
+    const cached = id
+      ? deps.readState?.(id)
+      : fallbackId
+        ? deps.readState?.(fallbackId)
+        : undefined;
     return {
-      value: input.hasLast ? input.last : id ? deps.read(id) : undefined,
+      value: input.hasLast
+        ? input.last
+        : id
+          ? deps.read(id)
+          : fallbackId
+            ? deps.read(fallbackId)
+            : undefined,
       ack: input.lastAck ?? cached?.ack ?? true,
       from: input.lastFrom ?? cached?.from,
       ts: input.lastTs ?? cached?.ts ?? deps.now(),
@@ -1687,13 +1725,13 @@ export function createEngine(
         const old = oldById.get(def.id);
         if (!old) {
           added.push(def.id);
-          const rt = buildRuntime(def, seq, nextIssues, nextDeclared);
+          const rt = buildRuntime(def, seq, nextIssues, nextDeclared, nextDoc);
           if (rt) prepared.set(def.id, rt);
           continue;
         }
         const fingerprint = fingerprintOf(
           def,
-          resolvedStateIds(def),
+          resolvedStateIds(def, nextDoc),
           nextDeclared,
         );
         if (fingerprint === old.fingerprint) {

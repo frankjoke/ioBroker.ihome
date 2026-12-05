@@ -851,6 +851,40 @@ it("a variable input reads another logic's memory output", () => {
   expect(engine.memoryValue("reader")).toBe(41);
 });
 
+it("reads a $logic input's output state before its first event", () => {
+  const document: LogicDocument = {
+    version: 3,
+    logics: [
+      {
+        id: "producer",
+        name: "Producer",
+        kind: "function",
+        init: { run: false },
+        output: { scope: "logic", type: "number" },
+        expr: code("0"),
+      },
+      {
+        id: "reader",
+        name: "Reader",
+        kind: "function",
+        inputs: {
+          m: {
+            from: { type: "state", ref: "$logic.producer" },
+            kind: "variable",
+          },
+        },
+        output: { scope: "memory" },
+        expr: code('get("m") + 1'),
+      },
+    ],
+  };
+  const h = createHarness({ "ihome.0.Logic.producer": 0 });
+  const engine = createEngine(document, h.deps, { ownFrom: "ihome.0" });
+  h.attach(engine);
+  engine.start();
+  expect(engine.memoryValue("reader")).toBe(1);
+});
+
 it("runs a function body with this, early returns and noop", () => {
   const { h, engine } = engineWith(
     doc({
