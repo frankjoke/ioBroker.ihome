@@ -479,7 +479,9 @@
   // Live config: a page that saves overrides or sparklines reaches every open
   // tool through the program state, no reload needed.
   $effect(() => {
-    const value = ioBroker.states?.get?.(overrideListId(ioBroker.namespace))?.val;
+    const value = ioBroker.states?.get?.(
+      overrideListId(ioBroker.namespace),
+    )?.val;
     if (value !== undefined) applyOverrideValue(value);
   });
   $effect(() => {

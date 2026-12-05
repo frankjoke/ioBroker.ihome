@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.16",
+    "version": "0.6.17",
     "news": {
+      "0.6.17": {
+        "en": "The States & Logic Workbench keeps the adapter log as a right-side split on wide screens and remembers Show log across Logic and Actions. Ago labels show half units and refresh every 5 s; machine rows use their state-transition time, and logic names in the state picker are sorted. The mobile state editor keeps list and detail visible, switch tiles use the active look, and logic variable inputs bound to another logic read the producer's output state before their first event.",
+        "de": "Die States-&-Logic-Workbench zeigt das Adapter-Log auf breiten Bildschirmen als rechte Splitspalte und merkt sich „Show log“ für Logic und Actions. Ago-Anzeigen zeigen halbe Einheiten und aktualisieren alle 5 s; Maschinen-Zeilen nutzen die State-Übergangszeit, und Logic-Namen im State-Picker sind sortiert. Der mobile State-Editor hält Liste und Detail sichtbar, Switch-Tiles nutzen den Active-Look, und Logic-Variablen, die an eine andere Logic gebunden sind, lesen deren Ausgangs-State vor dem ersten Event."
+      },
       "0.6.16": {
         "en": "Importing a web icon with “Save a local copy” now works for any host: the adapter fetches the image server-side into ihome.meta/icons instead of letting the browser try (which fails on cross-origin rules). Duplicated logics start disabled and unmanaged.",
         "de": "Beim Import eines Web-Icons mit „Lokale Kopie speichern“ funktioniert jetzt jeder Host: Der Adapter lädt das Bild serverseitig nach ihome.meta/icons, statt es den Browser versuchen zu lassen (was an Cross-Origin-Regeln scheitert). Duplizierte Logiken starten deaktiviert und unverwaltet."
@@ -87,10 +91,6 @@
       "0.3.4": {
         "en": "New cog menu instead of the configuration tabs: plugin pages (built-in Admin, iqontrol and custom links) open embedded or in a new tab, embedded pages are frame-only, and User Interface/Server & Security use fold-out lists with the page name in the bar.",
         "de": "Neues Zahnrad-Menü statt der Konfigurations-Tabs: Plugin-Seiten (eingebautes Admin, iqontrol und eigene Links) öffnen eingebettet oder in einem neuen Tab, eingebettete Seiten sind nur noch Frame, und Benutzeroberfläche/Server & Sicherheit nutzen aufklappbare Listen mit dem Seitennamen in der Leiste."
-      },
-      "0.3.3": {
-        "en": "HTTP input plugin: receive GET, POST or PUT data from devices and webhooks and write it to one JSON state or directly to a list of target states, with per-target transforms; endpoints can set their own bind, port, token and enabled flag. Built-in plugins export their settings, and plugins may bundle a device template that the UI creates when they are enabled; the import dialog includes a read-only NUT UPS example with such a device. Wake-on-LAN accepts a direct MAC/IP payload.",
-        "de": "HTTP-Input-Plugin: GET-, POST- oder PUT-Daten von Geräten und Webhooks empfangen und in einen JSON-State oder direkt in eine Liste von Ziel-States mit Transformationen schreiben; Endpunkte können eigenes Bind, Port, Token und Enabled setzen. Integrierte Plugins exportieren ihre Einstellungen, und Plugins können eine Gerätevorlage mitbringen, die die UI beim Aktivieren erzeugt; der Import-Dialog enthält ein Read-only-Beispiel für eine NUT-USV mit solch einem Gerät. Wake-on-LAN akzeptiert direkte MAC/IP-Optionen."
       }
     },
     "titleLang": {

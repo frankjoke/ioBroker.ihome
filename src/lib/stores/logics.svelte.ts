@@ -180,9 +180,7 @@ export function initLogics(): Promise<void> {
         if (lastSent !== null && lastSent === asString) return true;
         logicDocument = doc;
         issues = validateLogicDocument(doc);
-        savedHasErrors = issues.some(
-          (issue) => issue.severity === "error",
-        );
+        savedHasErrors = issues.some((issue) => issue.severity === "error");
         loadKind = "loaded";
         return true;
       };
@@ -192,9 +190,7 @@ export function initLogics(): Promise<void> {
         const doc = toStatementBodies(parsed);
         logicDocument = doc;
         issues = validateLogicDocument(doc);
-        savedHasErrors = issues.some(
-          (issue) => issue.severity === "error",
-        );
+        savedHasErrors = issues.some((issue) => issue.severity === "error");
       } else if (st.value != null && st.value !== "") {
         loadKind = "unreadable";
         console.error(

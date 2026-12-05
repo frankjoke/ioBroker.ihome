@@ -139,11 +139,7 @@
 
   /** The line and the zero baseline, closed into a filled path: positive
    *  values fill upwards, negative ones downwards. */
-  function areaPath(
-    points: string,
-    min?: number,
-    max?: number,
-  ): string {
+  function areaPath(points: string, min?: number, max?: number): string {
     const pairs = points
       .trim()
       .split(/\s+/)
@@ -153,11 +149,7 @@
     const first = pairs[0][0];
     const last = pairs[pairs.length - 1][0];
     let zero = 28;
-    if (
-      typeof min === "number" &&
-      typeof max === "number" &&
-      max !== min
-    ) {
+    if (typeof min === "number" && typeof max === "number" && max !== min) {
       zero = 26 - ((0 - min) / (max - min)) * 24;
       zero = Math.max(0, Math.min(28, zero));
     }

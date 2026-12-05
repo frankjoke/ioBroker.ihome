@@ -406,9 +406,7 @@ describe("averaged items", () => {
     run(source.do!.code); // 200 W at t=5m
     vi.advanceTimersByTime(10 * 60_000);
     run(average.do!.code); // window closes at t=15m
-    expect(writes).toEqual([
-      { id: "ihome.0.Devices.Meter.power", value: 167 },
-    ]);
+    expect(writes).toEqual([{ id: "ihome.0.Devices.Meter.power", value: 167 }]);
 
     // The next window starts fresh at the boundary.
     writes.length = 0;
@@ -417,9 +415,7 @@ describe("averaged items", () => {
     run(source.do!.code);
     vi.advanceTimersByTime(10 * 60_000);
     run(average.do!.code);
-    expect(writes).toEqual([
-      { id: "ihome.0.Devices.Meter.power", value: 267 },
-    ]);
+    expect(writes).toEqual([{ id: "ihome.0.Devices.Meter.power", value: 267 }]);
     vi.useRealTimers();
   });
 });
