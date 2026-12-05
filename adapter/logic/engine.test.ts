@@ -1084,7 +1084,7 @@ it("enters the start state and runs enter actions", () => {
   expect(h.writes).toEqual([]); // memory output: the start write stays internal
 });
 
-it("extends the delay on re-entry without running enter again", () => {
+it("extends the delay on re-entry and runs enter/exit again", () => {
   const h = createHarness({ "0_userdata.0.M": false, "0_userdata.0.L": false });
   const d = machine();
   (d.logics[0] as MachineLogic).inputs!.motion.mode = "any";
@@ -1096,7 +1096,11 @@ it("extends the delay on re-entry without running enter again", () => {
   expect(h.writes).toEqual([{ id: "0_userdata.0.L", value: true, ack: false }]);
   h.clock.advance(90_000);
   h.change("0_userdata.0.M", true);
-  expect(h.writes).toHaveLength(1); // enter did not run again
+  expect(h.writes).toEqual([
+    { id: "0_userdata.0.L", value: true, ack: false },
+    { id: "0_userdata.0.L", value: false, ack: false },
+    { id: "0_userdata.0.L", value: true, ack: false },
+  ]);
   h.clock.advance(90_000);
   expect(engine.memoryValue("light")).toBe("On");
   h.clock.advance(30_000);
@@ -2995,7 +2999,7 @@ it("shares this between rows of one state and not across states", () => {
   );
 });
 
-it("goto() does not restart after; goto(same) does", () => {
+it("goto(same) re-enters and restarts; goto() stays", () => {
   const machine = (action: string): LogicDocument => ({
     version: 3,
     logics: [
@@ -3010,6 +3014,12 @@ it("goto() does not restart after; goto(same) does", () => {
         output: { scope: "memory" },
         states: {
           A: {
+            enter: {
+              code: 'this.enters = (this.enters ?? 0) + 1; set("0_userdata.0.ENTER", this.enters);',
+            },
+            exit: {
+              code: 'this.exits = (this.exits ?? 0) + 1; set("0_userdata.0.EXIT", this.exits);',
+            },
             after: { time: "1m", goto: "B" },
             on: [{ on: "e", mode: "function", do: { code: action } }],
           },
@@ -3018,6 +3028,8 @@ it("goto() does not restart after; goto(same) does", () => {
       },
     ],
   });
+  const written = (h: ReturnType<typeof createHarness>, id: string) =>
+    h.writes.filter((write) => write.id === id).map((write) => write.value);
 
   // goto("A") arms/restarts the after timer.
   const same = createHarness({ "0_userdata.0.E": 0 });
@@ -3027,6 +3039,8 @@ it("goto() does not restart after; goto(same) does", () => {
   same.change("0_userdata.0.E", 1);
   same.clock.advance(30_000);
   same.change("0_userdata.0.E", 2);
+  expect(written(same, "0_userdata.0.ENTER")).toEqual([1, 2]);
+  expect(written(same, "0_userdata.0.EXIT")).toEqual([1, 2]);
   same.clock.advance(30_000);
   expect(sameEngine.memoryValue("m")).toBe("A");
   same.clock.advance(30_000);
@@ -3043,6 +3057,8 @@ it("goto() does not restart after; goto(same) does", () => {
   stay.change("0_userdata.0.E", 1); // arms 1m
   stay.clock.advance(30_000);
   stay.change("0_userdata.0.E", 2); // goto() — must not restart
+  expect(written(stay, "0_userdata.0.ENTER")).toEqual([1]);
+  expect(written(stay, "0_userdata.0.EXIT")).toEqual([1]);
   stay.clock.advance(30_000);
   expect(stayEngine.memoryValue("m")).toBe("B");
 });

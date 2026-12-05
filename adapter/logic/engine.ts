@@ -750,7 +750,7 @@ export function createEngine(
       return "none";
     } catch (error) {
       if (isGotoSignal(error)) {
-        return transition(rt, error.state, depth, "action goto")
+        return transition(rt, error.state, depth, "action goto", true)
           ? "transitioned"
           : "jumped";
       }
@@ -932,7 +932,7 @@ export function createEngine(
         if (runCode(rt, row.do, job.depth) !== "none")
           return { matched, stopped: true };
       } else if (row.goto) {
-        transition(rt, row.goto, job.depth, eventCause(job));
+        transition(rt, row.goto, job.depth, eventCause(job), true);
         return { matched, stopped: true };
       }
       // A `continue` row leaves the state untouched and lets the rows below
@@ -1041,7 +1041,13 @@ export function createEngine(
     rt.timer = deps.setTimeout(() => {
       rt.timer = undefined;
       if (rt.state === name) {
-        transition(rt, state.after!.goto, 0, `timeout “${state.after!.time}”`);
+        transition(
+          rt,
+          state.after!.goto,
+          0,
+          `timeout “${state.after!.time}”`,
+          true,
+        );
       }
     }, ms);
   }
@@ -1051,6 +1057,7 @@ export function createEngine(
     name: string,
     depth: number,
     reason = "",
+    reenter = false,
   ): boolean {
     const def = rt.def as MachineLogic;
     const next = def.states[name];
@@ -1062,16 +1069,18 @@ export function createEngine(
     const previous = rt.state ? def.states[rt.state] : undefined;
     const oldName = rt.state;
     const because = reason ? ` because of ${reason}` : "";
-    if (same) {
+    if (same && !reenter) {
+      // A row without a goto (the explicit "stay" action) keeps the state and
+      // its timer; only a real goto re-enters and resets the timer.
       stateLog(rt, `Logic “${def.name}” stays in “${name}”${because}`);
       clearTimer(rt);
     } else {
       if (previous) {
         stateLog(
           rt,
-          oldName
-            ? `Logic “${def.name}” moves from “${oldName}” to “${name}”${because}`
-            : `Logic “${def.name}” starts in “${name}”${because}`,
+          same
+            ? `Logic “${def.name}” restarts in “${name}”${because}`
+            : `Logic “${def.name}” moves from “${oldName}” to “${name}”${because}`,
         );
         // A goto in the block already finalized its own transition.
         if (runCode(rt, previous.exit, depth) === "transitioned") return true;
