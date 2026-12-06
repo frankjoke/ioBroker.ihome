@@ -50,36 +50,8 @@
   /** One state and one event row open at a time, like the slot lists. */
   let openState = $state<string | null>(null);
   let openRow = $state<number | null>(null);
-  /** The state's options tab: the timeout first (the common case), then
-   *  the enter/exit blocks. */
-  let stateTab = $state<"enter" | "exit" | "timeout" | null>("timeout");
-  /** The state's own blocks, always one open; the timeout names its duration. */
-  function stateTabs(state: StateDef): readonly {
-    id: "enter" | "exit" | "timeout";
-    label: string;
-    hint: string;
-  }[] {
-    const after = String(state.after?.time ?? "").trim();
-    return [
-      {
-        id: "timeout",
-        label: after ? `Timeout (${after})` : "Timeout",
-        hint: after
-          ? `Goes to ${state.after?.goto || "another state"} after ${after}.`
-          : "What happens if the state stays active too long.",
-      },
-      {
-        id: "enter",
-        label: "Enter",
-        hint: "What runs when the machine enters this state.",
-      },
-      {
-        id: "exit",
-        label: "Exit",
-        hint: "What runs when the machine leaves this state.",
-      },
-    ];
-  }
+  /** The state's enter/exit block that is open; Timeout is always inline. */
+  let openBlock = $state<"enter" | "exit" | null>(null);
 
   /** The Options strip: what the machine does on start, and the shared rows. */
   const optionTabs = $derived([
@@ -147,7 +119,34 @@
   function toggleState(name: string) {
     openState = openState === name ? null : name;
     openRow = null;
-    stateTab = "timeout";
+    openBlock = null;
+  }
+
+  /** Enter/exit rows toggle like any list item; Timeout has no fold-out. */
+  function toggleBlock(block: "enter" | "exit") {
+    openBlock = openBlock === block ? null : block;
+  }
+
+  function onBlockLineClick(event: MouseEvent, block: "enter" | "exit"): void {
+    const target = event.target as HTMLElement;
+    if (
+      target.closest(".item-actions, button, input, select, textarea, a, label")
+    ) {
+      return;
+    }
+    toggleBlock(block);
+  }
+
+  /** One line of content info for an enter/exit row. */
+  function blockSummary(code: string | undefined): string {
+    const text = String(code ?? "").trim();
+    if (!text) return "not set";
+    const lines = text.split("\n");
+    const first = lines.find((line) => line.trim())?.trim() ?? "";
+    const preview = first.length > 64 ? `${first.slice(0, 64)}…` : first;
+    return `${lines.length} line${lines.length === 1 ? "" : "s"}${
+      preview ? ` · ${preview}` : ""
+    }`;
   }
 
   /** The whole state line opens it, except its actions and controls. */
@@ -776,99 +775,141 @@
 
                 {#if stateOpen}
                   <div class="item-editor">
-                    <div class="state-options">
-                      <OptionTabs
-                        bind:value={stateTab}
-                        label="State options"
-                        tabs={stateTabs(state)}
-                        collapsible={false}
-                      >
-                        {#snippet children(id)}
-                          <div class="option-body">
-                            {#if id === "enter"}
-                              <CodeField
-                                code={state.enter?.code ?? ""}
-                                mode="statements"
-                                label="On enter"
-                                minRows={3}
-                                {logics}
-                                inputs={logic.inputs}
-                                onchange={(code) =>
+                    <div class="state-blocks section-panel">
+                      <div class="item">
+                        <div class="item-line timeout-line">
+                          <span class="block-name">Timeout</span>
+                          <span class="timeout-field">
+                            <span class="label-mono">after</span>
+                            <input
+                              class="duration"
+                              aria-label={`After time for ${name}`}
+                              placeholder="100ms"
+                              value={state.after?.time ?? ""}
+                              onchange={(e) =>
+                                updateState(name, {
+                                  ...state,
+                                  after: e.currentTarget.value.trim()
+                                    ? {
+                                        time: e.currentTarget.value.trim(),
+                                        goto:
+                                          state.after?.goto ??
+                                          stateNames.find((s) => s !== name) ??
+                                          name,
+                                      }
+                                    : undefined,
+                                })}
+                            />
+                          </span>
+                          <span class="timeout-field">
+                            <span class="label-mono">goto</span>
+                            <select
+                              aria-label={`After target for ${name}`}
+                              value={state.after?.goto ?? ""}
+                              onchange={(e) =>
+                                updateState(name, {
+                                  ...state,
+                                  after: state.after
+                                    ? {
+                                        ...state.after,
+                                        goto: e.currentTarget.value,
+                                      }
+                                    : {
+                                        time: "1m",
+                                        goto: e.currentTarget.value,
+                                      },
+                                })}
+                            >
+                              <option value="">— none —</option>
+                              {#each stateNames as target (target)}
+                                <option value={target}>{target}</option>
+                              {/each}
+                            </select>
+                          </span>
+                          <span class="item-actions">
+                            {#if state.after}
+                              <IconButton
+                                icon="close"
+                                label={`Clear timeout of ${name}`}
+                                title="Clear timeout"
+                                onclick={() =>
                                   updateState(name, {
                                     ...state,
-                                    enter: code.trim() ? { code } : undefined,
+                                    after: undefined,
                                   })}
                               />
-                            {:else if id === "exit"}
-                              <CodeField
-                                code={state.exit?.code ?? ""}
-                                mode="statements"
-                                label="On exit"
-                                minRows={3}
-                                {logics}
-                                inputs={logic.inputs}
-                                onchange={(code) =>
-                                  updateState(name, {
-                                    ...state,
-                                    exit: code.trim() ? { code } : undefined,
-                                  })}
-                              />
-                            {:else}
-                              <div class="row">
-                                <label class="inline"
-                                  >after
-                                  <input
-                                    class="duration"
-                                    aria-label={`After time for ${name}`}
-                                    placeholder="100ms"
-                                    value={state.after?.time ?? ""}
-                                    onchange={(e) =>
-                                      updateState(name, {
-                                        ...state,
-                                        after: e.currentTarget.value.trim()
-                                          ? {
-                                              time: e.currentTarget.value.trim(),
-                                              goto:
-                                                state.after?.goto ??
-                                                stateNames.find(
-                                                  (s) => s !== name,
-                                                ) ??
-                                                name,
-                                            }
-                                          : undefined,
-                                      })}
-                                  />
-                                </label>
-                                <label class="inline"
-                                  >goto
-                                  <select
-                                    aria-label={`After target for ${name}`}
-                                    value={state.after?.goto ?? ""}
-                                    onchange={(e) =>
-                                      updateState(name, {
-                                        ...state,
-                                        after: state.after
-                                          ? {
-                                              ...state.after,
-                                              goto: e.currentTarget.value,
-                                            }
-                                          : {
-                                              time: "1m",
-                                              goto: e.currentTarget.value,
-                                            },
-                                      })}
-                                  >
-                                    <option value="">— none —</option>
-                                    {#each stateNames as target (target)}
-                                      <option value={target}>{target}</option>
-                                    {/each}
-                                  </select>
-                                </label>
-                              </div>
                             {/if}
+                          </span>
+                        </div>
+                      </div>
+
+                      {#snippet blockRow(block: "enter" | "exit")}
+                        {@const code =
+                          block === "enter"
+                            ? state.enter?.code
+                            : state.exit?.code}
+                        <div class="item" class:open={openBlock === block}>
+                          <!-- svelte-ignore a11y_click_events_have_key_events -->
+                          <!-- svelte-ignore a11y_no_static_element_interactions -->
+                          <div
+                            class="item-line"
+                            onclick={(event) => onBlockLineClick(event, block)}
+                          >
+                            <button
+                              type="button"
+                              class="name"
+                              aria-expanded={openBlock === block}
+                              onclick={() => toggleBlock(block)}
+                            >
+                              {block === "enter" ? "Enter" : "Exit"}
+                            </button>
+                            <span
+                              class="hint text-muted block-summary"
+                              title={code ?? ""}>{blockSummary(code)}</span
+                            >
+                            <span class="item-actions">
+                              {#if code?.trim()}
+                                <IconButton
+                                  icon="close"
+                                  label={`Clear ${block} code of ${name}`}
+                                  title={`Clear ${block} code`}
+                                  onclick={() => {
+                                    updateState(name, {
+                                      ...state,
+                                      [block]: undefined,
+                                    });
+                                    if (openBlock === block) openBlock = null;
+                                  }}
+                                />
+                              {/if}
+                            </span>
                           </div>
-                        {/snippet}
-                      </OptionTabs>
+                          {#if openBlock === block}
+                            <div class="item-editor">
+                              <CodeField
+                                code={code ?? ""}
+                                mode="statements"
+                                label={block === "enter"
+                                  ? "On enter"
+                                  : "On exit"}
+                                minRows={3}
+                                {logics}
+                                inputs={logic.inputs}
+                                onchange={(next) =>
+                                  updateState(name, {
+                                    ...state,
+                                    [block]: next.trim()
+                                      ? { code: next }
+                                      : undefined,
+                                  })}
+                              />
+                            </div>
+                          {/if}
+                        </div>
+                      {/snippet}
+
+                      {@render blockRow("enter")}
+                      {@render blockRow("exit")}
                     </div>
 
                     {@render eventList(name, state)}
@@ -992,6 +1033,35 @@
     gap: 0.25rem;
   }
 
+  .state-blocks {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .timeout-line {
+    cursor: default;
+  }
+
+  .timeout-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .block-name {
+    font-weight: 600;
+  }
+
+  .block-summary {
+    flex: 1 1 10rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .options {
     --option-tab-bg: var(--surface-color);
     display: flex;
@@ -1095,7 +1165,6 @@
   }
 
   .row,
-  .inline,
   .field {
     display: flex;
     flex-direction: column;
