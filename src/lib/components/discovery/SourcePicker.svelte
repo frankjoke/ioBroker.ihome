@@ -46,6 +46,7 @@
     logicPick = undefined,
     warning = "",
     hint = "",
+    allowConstants = false,
   }: {
     mode: PickerMode;
     title: string;
@@ -74,6 +75,8 @@
     warning?: string;
     /** What to pick, from the template that opened this picker. */
     hint?: string;
+    /** Include constants in the Variables tab (a formula can use them). */
+    allowConstants?: boolean;
     onClose: () => void;
   } = $props();
 
@@ -416,6 +419,7 @@
         {logics}
         {logicPick}
         manageOverrides={mode === "slot" || mode === "source"}
+        {allowConstants}
         onOpenState={openStateEditor}
       />
     {:else if tab === "template"}
@@ -558,6 +562,7 @@
           onPick={(id, overrideId) => addBadge(id, overrideId)}
           {currentState}
           manageOverrides={false}
+          {allowConstants}
           onOpenState={openStateEditor}
         />
       </div>

@@ -78,6 +78,7 @@
 
   /** The row's hover text: the id plus the metadata the filters use. */
   function leafTitle(node: StateNode): string {
+    if (node.constant) return `${node.label} = ${node.value ?? ""} · constant`;
     const id = node.obj?._id ?? node.id;
     const common = node.obj?.common ?? {};
     const rooms = enumsOfState(enums, id, "rooms").map((r: string) =>
@@ -139,10 +140,24 @@
 
 {#snippet leafBody(node: StateNode)}
   <span class="leaf-main">
-    <span class="leaf-name">{node.label}</span>
-    <span class="leaf-id">{node.obj?._id ?? node.id}</span>
+    <span class="leaf-name">
+      {#if node.variable}
+        <span
+          class="leaf-kind material-symbols-outlined"
+          aria-hidden="true"
+          title={node.constant ? "Constant" : "State variable"}
+          >{node.constant ? "push_pin" : "sensors"}</span
+        >
+      {/if}
+      {node.label}
+    </span>
+    <span class="leaf-id"
+      >{node.constant
+        ? `= ${node.value ?? ""}`
+        : (node.obj?._id ?? node.id)}</span
+    >
   </span>
-  <span class="leaf-value">{leafValue(node)}</span>
+  <span class="leaf-value">{node.constant ? "" : leafValue(node)}</span>
 {/snippet}
 
 {#snippet nodeList(list: StateNode[])}
@@ -157,7 +172,7 @@
             class="leaf"
             class:selected={selection.has(node.id)}
             title={leafTitle(node)}
-            use:stateIdRef={realId || node.id}
+            use:stateIdRef={node.constant ? "" : realId || node.id}
           >
             {#if onPick}
               <button
@@ -177,7 +192,7 @@
                 {@render leafBody(node)}
               </label>
             {/if}
-            {#if onAddOverride}
+            {#if onAddOverride && !node.constant}
               {#if stateOverrides.length}
                 <IconButton
                   icon={open ? "expand_more" : "chevron_right"}
@@ -192,7 +207,7 @@
                 onclick={() => onAddOverride?.(realId, node.obj)}
               />
             {/if}
-            {#if onHistory && hasHistory(realId)}
+            {#if onHistory && !node.constant && hasHistory(realId)}
               <IconButton
                 icon="show_chart"
                 label={`Sparkline for ${node.label}`}
@@ -200,7 +215,7 @@
                 onclick={() => onHistory?.(realId, node.obj)}
               />
             {/if}
-            {#if onOpenState}
+            {#if onOpenState && !node.constant}
               <IconButton
                 icon="tune"
                 label={`Edit ${node.label} in the state editor`}
@@ -208,7 +223,7 @@
                 onclick={() => onOpenState?.(realId)}
               />
             {/if}
-            {#if onAlias}
+            {#if onAlias && !node.constant}
               {@const base = aliasTarget(node)}
               {#if base}
                 <IconButton
@@ -380,10 +395,20 @@
   }
 
   .leaf-name {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
     font-size: var(--body-sm);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .leaf-kind {
+    flex: 0 0 auto;
+    color: var(--text-muted);
+    font-size: 15px;
+    line-height: 1;
   }
 
   .leaf-id {

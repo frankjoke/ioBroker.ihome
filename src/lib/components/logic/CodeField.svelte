@@ -37,6 +37,7 @@
     quickInserts = [],
     examples = [],
     onfocus,
+    allowConstants = false,
   }: {
     code: string;
     onchange: (code: string) => void;
@@ -60,6 +61,8 @@
     quickInserts?: { label: string; insert: string; title?: string }[];
     /** Whole-body examples; replaces the generic snippet picker. */
     examples?: { id: string; name: string; code: string }[];
+    /** Include constants in the state picker's Variables tab (formulas). */
+    allowConstants?: boolean;
     /** The field took focus (the caller may close another editor). */
     onfocus?: () => void;
   } = $props();
@@ -427,6 +430,7 @@
     title="Insert state reference"
     {logics}
     logicPick="state"
+    {allowConstants}
     onState={insertReference}
     onClose={() => (picking = false)}
   />

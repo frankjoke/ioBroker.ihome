@@ -59,6 +59,8 @@
     logicPick = undefined,
     /** Offer the per-state override list and editor (a tile's sources). */
     manageOverrides = false,
+    /** Include constants in the Variables tab (a formula can use them). */
+    allowConstants = false,
     /** Open a state in the state editor (another tab). */
     onOpenState = undefined,
   }: {
@@ -78,6 +80,8 @@
     logicPick?: "trigger" | "state";
     /** The state rows manage their overrides (add, edit, pick a sub-entry). */
     manageOverrides?: boolean;
+    /** Include constants in the Variables tab (a formula can use them). */
+    allowConstants?: boolean;
     /** Open a state in the state editor (another tab). */
     onOpenState?: (id: string) => void;
   } = $props();
@@ -159,15 +163,21 @@
   const variableNode = $derived(
     buildVariableNode(
       getVariables()
-        .filter((v) => v.kind === "state" && v.stateId)
+        .filter(
+          (v) =>
+            v.kind === "state" || (allowConstants && v.kind === "constant"),
+        )
         .filter((v) =>
           variableMatches(
             v,
-            objects.get(String(v.stateId)),
+            v.kind === "state" && v.stateId
+              ? objects.get(v.stateId)
+              : undefined,
             pickerFilters.search ?? "",
           ),
         ),
       objects,
+      allowConstants,
     ),
   );
   const tree = $derived(buildStateTree(filtered));
@@ -480,7 +490,9 @@
   </div>
   <div class="results">
     {#if !variableNode}
-      <p class="empty text-muted">No state variables.</p>
+      <p class="empty text-muted">
+        {allowConstants ? "No variables or constants." : "No state variables."}
+      </p>
     {:else}
       <StateTree
         nodes={variableNode.children ?? []}

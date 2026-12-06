@@ -276,6 +276,24 @@ it("builds the _Variables group from state variables, named as states", () => {
   ).toBeNull();
 });
 
+it("lists constants with the variables when a formula picker asks", () => {
+  const constants = [
+    { id: "2", name: "Price", kind: "constant", type: "number", value: "14" },
+  ] as any;
+  const node = buildVariableNode(constants, new Map(), true)!;
+  expect(node.children).toEqual([
+    expect.objectContaining({
+      id: "Price",
+      label: "Price",
+      variable: true,
+      constant: true,
+      value: "14",
+    }),
+  ]);
+  expect(node.children![0].obj.common.type).toBe("number");
+  expect(buildVariableNode(constants, new Map())).toBeNull();
+});
+
 it("fetches a variable leaf's value from the real state behind it", () => {
   const tree = [
     {
