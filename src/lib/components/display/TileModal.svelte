@@ -1,6 +1,8 @@
 <script lang="ts">
   import { tileTitle } from "#lib/config/template-ops.ts";
   import ModalPanel from "./ModalPanel.svelte";
+  import { onDestroy } from "svelte";
+  import { clampPanelOffset } from "#lib/utils/panel-drag.ts";
   import type { EnrichedDevice, SlotControl } from "#lib/types/device.ts";
   import type { Background, Slot } from "#lib/types/display.ts";
   import type { ResolvedBadge, ResolvedStyle } from "#lib/config/rule-ops.ts";
@@ -48,12 +50,78 @@
   } = $props();
 
   let el = $state<HTMLDialogElement | null>(null);
+  /** Where the user has dragged the modal from its centred position. */
+  let offset = $state({ x: 0, y: 0 });
+  let dragging = $state(false);
+  let dragHeader: HTMLElement | null = null;
+  let dragStart = { x: 0, y: 0, ox: 0, oy: 0 };
+
+  function startDrag(event: PointerEvent) {
+    if (inline || event.button !== 0 || !el) return;
+    const target = event.target as HTMLElement;
+    const header = target.closest(".panel-head") as HTMLElement | null;
+    // Buttons and fields in the header keep their own pointer behaviour.
+    if (!header || target.closest("button, input, select, textarea, a, label"))
+      return;
+    event.preventDefault();
+    dragging = true;
+    dragHeader = header;
+    dragStart = {
+      x: event.clientX,
+      y: event.clientY,
+      ox: offset.x,
+      oy: offset.y,
+    };
+    try {
+      header.setPointerCapture(event.pointerId);
+    } catch {
+      // Synthetic events have no active pointer to capture.
+    }
+    header.addEventListener("pointermove", moveDrag);
+    header.addEventListener("pointerup", endDrag);
+    header.addEventListener("pointercancel", endDrag);
+  }
+
+  function moveDrag(event: PointerEvent) {
+    if (!dragging || !el) return;
+    offset = clampPanelOffset(
+      dragStart.ox + event.clientX - dragStart.x,
+      dragStart.oy + event.clientY - dragStart.y,
+      {
+        panelWidth: el.offsetWidth,
+        panelHeight: el.offsetHeight,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+      },
+    );
+  }
+
+  function endDrag(event?: PointerEvent) {
+    if (!dragging) return;
+    dragging = false;
+    if (dragHeader) {
+      dragHeader.removeEventListener("pointermove", moveDrag);
+      dragHeader.removeEventListener("pointerup", endDrag);
+      dragHeader.removeEventListener("pointercancel", endDrag);
+      if (event) {
+        try {
+          dragHeader.releasePointerCapture(event.pointerId);
+        } catch {
+          // Capture was already released with the pointer.
+        }
+      }
+      dragHeader = null;
+    }
+  }
+
+  onDestroy(() => endDrag());
 
   // Native <dialog>: showModal() gives focus trapping, Esc handling and focus
   // restoration for free — less code and fewer bugs than a hand-rolled trap.
   // `inline` (the layout sheet's modal view) uses show() instead: the same
   // dialog, non-modal, so the page behind it stays usable.
   $effect(() => {
+    offset = { x: 0, y: 0 };
     if (inline) el?.show();
     else el?.showModal();
   });
@@ -67,9 +135,14 @@
   bind:this={el}
   class="modal"
   class:inline
+  class:dragging
+  style:transform={offset.x || offset.y
+    ? `translate(${offset.x}px, ${offset.y}px)`
+    : undefined}
   aria-label={title || tileTitle(device)}
   onclick={onBackdrop}
   onclose={onClose}
+  onpointerdown={startDrag}
 >
   <ModalPanel
     {device}
@@ -94,6 +167,17 @@
     /* The layout sheet renders the display inert so a stray tap cannot switch a
        lamp — but the modal it opens must stay usable (spike C). */
     pointer-events: auto;
+  }
+
+  /* The header is the drag handle; the rows below keep their own gestures. */
+  .modal:not(.inline) :global(.panel-head) {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .modal.dragging :global(.panel-head) {
+    cursor: grabbing;
   }
 
   /* Non-modal: no top layer, so it must place itself. Centred in the viewport by
