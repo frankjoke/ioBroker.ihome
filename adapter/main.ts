@@ -7,6 +7,7 @@ import webpush from "web-push";
 import {
   createEngine,
   type Engine,
+  type EngineUpdate,
   type LogicReading,
   type StateChange,
 } from "./logic/engine";
@@ -854,6 +855,8 @@ class IHome extends utils.Adapter {
     };
 
     try {
+      let update: EngineUpdate | undefined;
+      let started = false;
       if (!this.engine) {
         const next = createEngine(expanded.doc, deps, {
           ownFrom: this.namespace,
@@ -866,26 +869,46 @@ class IHome extends utils.Adapter {
           throw error;
         }
         this.engine = next;
+        started = true;
       } else {
-        const result = this.engine.update(expanded.doc);
+        update = this.engine.update(expanded.doc);
         // Changed logics report their fresh reading during update; only the
         // removed entries are stale.
-        for (const id of result.removed) {
+        for (const id of update.removed) {
           this.logicInfo.delete(id);
         }
       }
       this.scheduleLogicState();
+
+      const active = expanded.doc.logics.filter(
+        (logic) => logic.enabled !== false,
+      ).length;
+      const summary = `${expanded.doc.logics.length} logic(s) (${active} active), ${ids.length} subscribed state(s)`;
+      if (started) {
+        this.log.info(`Logic engine started: ${summary}`);
+      } else {
+        const changed = update?.changed ?? [];
+        for (const id of changed) {
+          const name =
+            expanded.doc.logics.find((logic) => logic.id === id)?.name || id;
+          this.log.info(`Logic “${name}” restarted`);
+        }
+        // The summary is kept for everything that is not a specific restart:
+        // additions/removals and the log-only/no-op document updates.
+        if (
+          changed.length === 0 ||
+          (update?.added.length ?? 0) > 0 ||
+          (update?.removed.length ?? 0) > 0
+        ) {
+          this.log.info(`Logic engine: ${summary}`);
+        }
+      }
     } catch (error) {
       this.log.warn(
         `logic engine update failed — keeping the running one: ${error}`,
       );
       return;
     }
-
-    const active = doc.logics.filter((logic) => logic.enabled !== false).length;
-    this.log.info(
-      `Logic engine: ${doc.logics.length} logic(s) (${active} active), ${ids.length} subscribed state(s)`,
-    );
   }
 
   /**
