@@ -171,6 +171,8 @@
       id: name,
       name,
       kind: "machine",
+      // A new logic starts disabled; enable it when its inputs/actions are ready.
+      enabled: false,
       output: { scope: "memory", name },
       states: { Idle: {} },
     };
@@ -182,6 +184,8 @@
       id: name,
       name,
       kind: "function",
+      // A new action starts disabled; enable it when it is ready.
+      enabled: false,
       // Most actions react to several inputs and decide per $input; start
       // there, with Expression one tab away for a single formula.
       mode: "statements",
