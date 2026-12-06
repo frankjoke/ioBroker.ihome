@@ -151,6 +151,8 @@ interface Runtime {
   def: LogicDef;
   inputs: Map<string, InputRuntime>;
   output: Output;
+  /** The last value this logic commanded, for write dedup — not the observed
+   *  state; an external writer updates it through `onStateChange`. */
   lastOutput?: unknown;
   hasOutput: boolean;
   /** Machine only: the current state and its `after` timer. */
