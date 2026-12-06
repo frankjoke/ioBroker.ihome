@@ -151,10 +151,6 @@ interface Runtime {
   def: LogicDef;
   inputs: Map<string, InputRuntime>;
   output: Output;
-  /** The last value this logic commanded, for write dedup — not the observed
-   *  state; an external writer updates it through `onStateChange`. */
-  lastOutput?: unknown;
-  hasOutput: boolean;
   /** Machine only: the current state and its `after` timer. */
   state?: string;
   timer?: number;
@@ -405,7 +401,6 @@ export function createEngine(
       ),
       inputs,
       output: def.output ?? { scope: "memory", name: def.id },
-      hasOutput: false,
       init: false,
     };
     rt.tasks = createTaskQueue(
@@ -668,14 +663,7 @@ export function createEngine(
     if (ref === "$target") {
       // The configured output's current value: the target state (or the
       // adapter-created logic state), or the memory entry for a memory output.
-      const output = rt.output;
-      const info =
-        output.scope === "memory"
-          ? memoryInfo(output.name ?? rt.def.id)
-          : (() => {
-              const id = outputTargetId(rt);
-              return id ? externalInfo(id) : undefined;
-            })();
+      const info = outputInfo(rt);
       return {
         value: info?.value,
         ack: info?.ack ?? true,
@@ -1299,12 +1287,12 @@ export function createEngine(
   }
 
   function forwardAllows(
-    rt: Runtime,
     value: unknown,
     forward: Forward | undefined,
+    current: unknown,
   ): boolean {
     if (forward === "always") return true;
-    return !rt.hasOutput || !Object.is(rt.lastOutput, value);
+    return !Object.is(current, value);
   }
 
   /** The state an external output writes to; a ref may be a variable name. A
@@ -1316,6 +1304,34 @@ export function createEngine(
     }
     if (output.scope !== "state") return undefined;
     return resolveStateId(output.ref) ?? output.ref;
+  }
+
+  /** The output's value from the one broker cache: the state reading or the
+   *  memory entry. `$target` and the unchanged check both use this. */
+  function outputInfo(rt: Runtime): NameInfo | undefined {
+    const output = rt.output;
+    if (output.scope === "memory") return memoryInfo(output.name ?? rt.def.id);
+    const id = outputTargetId(rt);
+    return id ? externalInfo(id) : undefined;
+  }
+
+  /** `outputInfo`'s value plus whether the cache ever held a value, which the
+   *  logic output event needs as `$previous`/hasPrevious. */
+  function outputReading(rt: Runtime): { value: unknown; has: boolean } {
+    const output = rt.output;
+    if (output.scope === "memory") {
+      return {
+        value: outputInfo(rt)?.value,
+        has: memories.get(output.name ?? rt.def.id) !== undefined,
+      };
+    }
+    const id = outputTargetId(rt);
+    return {
+      value: outputInfo(rt)?.value,
+      has:
+        id !== undefined &&
+        (deps.readState?.(id) !== undefined || deps.read(id) !== undefined),
+    };
   }
 
   function outputValue(rt: Runtime, value: unknown): unknown {
@@ -1372,11 +1388,7 @@ export function createEngine(
     }
     if (output.scope === "memory") {
       const name = output.name ?? rt.def.id;
-      const entry = memories.get(name);
-      const previous = entry?.value;
-      const hasPrevious = entry !== undefined;
-      rt.lastOutput = value;
-      rt.hasOutput = true;
+      const reading = outputReading(rt);
       if (rt.def.kind === "function") {
         deps.report?.(rt.def.id, { value, ts: deps.now() });
       }
@@ -1384,7 +1396,7 @@ export function createEngine(
       // write of this logic: a seeded value must not emit an event.
       const wrote = writeMemory(name, value, output.forward, depth, rt.def.id);
       if (wrote) {
-        emitLogicOutput(rt, value, depth + 1, previous, hasPrevious);
+        emitLogicOutput(rt, value, depth + 1, reading.value, reading.has);
       }
       return;
     }
@@ -1394,17 +1406,16 @@ export function createEngine(
     }
     const target = outputTargetId(rt);
     if (!target) return;
-    if (!forwardAllows(rt, mapped, output.forward)) {
+    const reading = outputReading(rt);
+    if (!forwardAllows(mapped, output.forward, reading.value)) {
       stateLog(
         rt,
         `skips writing “${target}” — value “${String(mapped)}” is unchanged${because}`,
       );
       return;
     }
-    const previous = rt.lastOutput;
-    const hasPrevious = rt.hasOutput;
-    rt.lastOutput = mapped;
-    rt.hasOutput = true;
+    const previous = reading.value;
+    const hasPrevious = reading.has;
     noteWrite(target, mapped, rt.def.id);
     stateLog(rt, `writes “${String(mapped)}” to “${target}”${because}`);
     // A command, not a confirmation: devices act on ack=false only. Object and
@@ -1422,25 +1433,20 @@ export function createEngine(
     const output = rt.output;
     if (output.scope === "memory") {
       const name = output.name ?? rt.def.id;
-      const entry = memories.get(name);
-      const previous = entry?.value;
-      const hasPrevious = entry !== undefined;
-      rt.lastOutput = value;
-      rt.hasOutput = true;
+      const reading = outputReading(rt);
       const wrote = writeMemory(name, value, output.forward, depth, rt.def.id);
       if (wrote) {
-        emitLogicOutput(rt, value, depth + 1, previous, hasPrevious);
+        emitLogicOutput(rt, value, depth + 1, reading.value, reading.has);
       }
       return;
     }
     const target = outputTargetId(rt);
     if (!target) return;
     const mapped = roundOutput(output, coerce(value, output.type));
-    if (!forwardAllows(rt, mapped, output.forward)) return;
-    const previous = rt.lastOutput;
-    const hasPrevious = rt.hasOutput;
-    rt.lastOutput = mapped;
-    rt.hasOutput = true;
+    const reading = outputReading(rt);
+    if (!forwardAllows(mapped, output.forward, reading.value)) return;
+    const previous = reading.value;
+    const hasPrevious = reading.has;
     noteWrite(target, mapped, rt.def.id);
     // Object/mixed outputs are data: confirm them instead of commanding.
     deps.write(target, mapped, isDataOutput(output));
@@ -1466,14 +1472,6 @@ export function createEngine(
       // The machine's own state readout, stored without emitting an event.
       const name = output.name ?? def.id;
       memories.seed(name, chosen, { ts: deps.now(), from: "init" });
-    } else {
-      const target = outputTargetId(rt);
-      // Remember what the output holds, so the first transition writes only a
-      // real change (`forward: "changed"`), not the value it already sees.
-      if (target) {
-        rt.lastOutput = deps.read(target);
-        rt.hasOutput = true;
-      }
     }
     stateLog(rt, `Logic “${def.name}” starts in “${chosen}” because of start`);
     if (def.init?.run === true) {
@@ -1960,18 +1958,6 @@ export function createEngine(
     onStateChange(change) {
       if (!started) return;
       const writer = claimWrite(change.id, change.from ?? "", change.val);
-      // A function output may be switched from outside (tile, script, other
-      // logic): keep its last value current or the next command is skipped.
-      for (const rt of runtimes) {
-        if (
-          rt.def.kind !== "machine" &&
-          writer !== rt.def.id &&
-          outputTargetId(rt) === change.id
-        ) {
-          rt.lastOutput = change.val;
-          rt.hasOutput = true;
-        }
-      }
       const hit = states.change(change.id, change);
       if (!hit) return;
       const items = [

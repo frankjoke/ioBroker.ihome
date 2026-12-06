@@ -344,6 +344,7 @@ it("keeps the $self sync after an unrelated update", () => {
         kind: "machine",
         init: { run: false },
         start: "Off",
+        log: true,
         output: { scope: "state", ref: "0_userdata.0.M", type: "number" },
         states: { Off: {}, On: {} },
       },
@@ -353,12 +354,13 @@ it("keeps the $self sync after an unrelated update", () => {
   const { h, engine } = started(document("B"), { "0_userdata.0.M": 0 });
   engine.update(document("B renamed"));
   h.writes.length = 0;
+  h.logs.length = 0;
   h.change("0_userdata.0.M", 1);
-  expect(h.writes).toContainEqual({
-    id: "0_userdata.0.M",
-    value: 1,
-    ack: false,
-  });
+  // The output already holds 1, so the sync moves the machine without echoing.
+  expect(
+    h.logs.some((line) => line.message.includes("moves from “Off” to “On”")),
+  ).toBe(true);
+  expect(h.writes).toHaveLength(0);
 });
 
 it("does not restart a reader when its producer changes", () => {

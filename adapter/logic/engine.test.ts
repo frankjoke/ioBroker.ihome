@@ -448,13 +448,15 @@ it("follows an external write to its own output", () => {
       ),
     ),
   ).toBe(true);
+  // The output already holds true: follow the change, do not echo it.
   expect(
     h.logs.some((line) =>
       line.message.includes(
-        "writes “true” to “0_userdata.0.OUT” because of output changed by hue.0",
+        "skips writing “0_userdata.0.OUT” — value “true” is unchanged because of output changed by hue.0",
       ),
     ),
   ).toBe(true);
+  expect(h.writes).toHaveLength(0);
 });
 
 it("names the event writer on a row transition and its write", () => {
@@ -2449,7 +2451,6 @@ it("an $always row does not swallow the $self output sync", () => {
   ).toBe(true);
   expect(h.writes).toEqual([
     { id: "0_userdata.0.FLAG", value: true, ack: false },
-    { id: "0_userdata.0.OUT", value: true, ack: false },
   ]);
 });
 
