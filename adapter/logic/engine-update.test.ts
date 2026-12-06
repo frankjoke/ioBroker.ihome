@@ -63,6 +63,49 @@ it("keeps an unchanged logic's this across another update", () => {
   expect(h.writes.at(-1)?.value).toBe(2);
 });
 
+it("applies a log toggle without restarting the logic", () => {
+  const machine = (log: boolean): LogicDocument => ({
+    version: 3,
+    logics: [
+      {
+        id: "m",
+        name: "M",
+        kind: "machine",
+        log,
+        inputs: { e: input("0_userdata.0.E") },
+        output: { scope: "memory" },
+        start: "Idle",
+        states: {
+          Idle: {
+            on: [{ on: "e", is: { op: "eq", value: true }, goto: "On" }],
+          },
+          On: {
+            on: [{ on: "e", is: { op: "eq", value: false }, goto: "Idle" }],
+          },
+        },
+      },
+    ],
+  });
+  const { h, engine } = started(machine(false), {
+    "0_userdata.0.E": false,
+  });
+  h.change("0_userdata.0.E", true);
+  expect(h.reports.at(-1)?.reading.state).toBe("On");
+  h.logs.length = 0;
+
+  const result = engine.update(machine(true));
+  expect(result.changed).toEqual([]);
+  // Not restarted: still in On, and no start/enter log was produced.
+  expect(h.reports.at(-1)?.reading.state).toBe("On");
+  expect(h.logs).toEqual([]);
+
+  h.change("0_userdata.0.E", false);
+  expect(h.reports.at(-1)?.reading.state).toBe("Idle");
+  expect(
+    h.logs.some((line) => line.message.includes("moves from “On” to “Idle”")),
+  ).toBe(true);
+});
+
 it("restarts a changed logic cold and clears its memory output", () => {
   const document = (expr: Expr): LogicDocument => ({
     version: 3,

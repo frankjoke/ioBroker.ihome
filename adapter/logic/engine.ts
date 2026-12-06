@@ -271,8 +271,12 @@ export function createEngine(
     const memoryNames = [...new Set(refs)]
       .filter((ref) => declared.has(ref))
       .sort();
+    // `log` is a reporting switch, not runtime state: a log-only change must
+    // not rebuild the logic and reset its memory, state or timers.
+    const comparable: LogicDef = { ...def };
+    delete comparable.log;
     return JSON.stringify({
-      def,
+      def: comparable,
       stateIds,
       outputTarget: defOutputTarget(def),
       memoryNames,
@@ -1752,6 +1756,10 @@ export function createEngine(
         );
         if (fingerprint === old.fingerprint) {
           old.seq = seq;
+          // The fingerprint ignores `log`; apply only that flag. Replacing the
+          // whole definition would change the expression object identity and
+          // cost the VM its per-block `this` state.
+          old.def = { ...old.def, log: def.log };
           unchanged.push(old);
           continue;
         }
