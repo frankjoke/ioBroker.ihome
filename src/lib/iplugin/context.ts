@@ -55,6 +55,12 @@ export async function startIPlugin(options: {
   }
   const connected = !!ioBroker.connected;
   if (connected) {
+    // A workbench picker builds its tree from the object cache; mount only
+    // after the initial object/enum load, or it can open against a partial
+    // list. The connect promise resolves when that load is done.
+    await (
+      ioBroker as { connectedPromise?: Promise<unknown> }
+    ).connectedPromise?.catch(() => undefined);
     await initSettings().catch(() => undefined);
   }
 
