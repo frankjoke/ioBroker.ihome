@@ -235,7 +235,11 @@ export function buildVariableNode(
     });
   }
   if (!children.length) return null;
-  children.sort((a, b) => a.id.localeCompare(b.id));
+  children.sort(
+    (a, b) =>
+      Number(b.constant === true) - Number(a.constant === true) ||
+      a.id.localeCompare(b.id),
+  );
   return { id: "_Variables", label: "_Variables", kind: "adapter", children };
 }
 

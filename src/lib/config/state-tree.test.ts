@@ -277,11 +277,20 @@ it("builds the _Variables group from state variables, named as states", () => {
 });
 
 it("lists constants with the variables when a formula picker asks", () => {
-  const constants = [
+  const vars = [
+    {
+      id: "1",
+      name: "ZVar",
+      kind: "state",
+      stateId: "0_userdata.0.Z",
+      type: "number",
+    },
     { id: "2", name: "Price", kind: "constant", type: "number", value: "14" },
   ] as any;
-  const node = buildVariableNode(constants, new Map(), true)!;
-  expect(node.children).toEqual([
+  const node = buildVariableNode(vars, new Map(), true)!;
+  // Constants come first, then the alphabetical state variables.
+  expect(node.children!.map((child) => child.id)).toEqual(["Price", "ZVar"]);
+  expect(node.children![0]).toEqual(
     expect.objectContaining({
       id: "Price",
       label: "Price",
@@ -289,9 +298,13 @@ it("lists constants with the variables when a formula picker asks", () => {
       constant: true,
       value: "14",
     }),
-  ]);
+  );
   expect(node.children![0].obj.common.type).toBe("number");
-  expect(buildVariableNode(constants, new Map())).toBeNull();
+  expect(buildVariableNode(vars, new Map())).toEqual(
+    expect.objectContaining({
+      children: [expect.objectContaining({ id: "ZVar" })],
+    }),
+  );
 });
 
 it("fetches a variable leaf's value from the real state behind it", () => {

@@ -37,7 +37,7 @@
     quickInserts = [],
     examples = [],
     onfocus,
-    allowConstants = false,
+    allowConstants = true,
   }: {
     code: string;
     onchange: (code: string) => void;
