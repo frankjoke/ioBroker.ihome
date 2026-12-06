@@ -292,6 +292,15 @@
     return "any";
   }
 
+  /** A timer input ticks without a value, edge or ack to filter. */
+  function isTimerInput(name: string): boolean {
+    return logic.inputs?.[name]?.from.type === "timer";
+  }
+
+  function isTimerRow(row: OnRow): boolean {
+    return isTimerInput(row.on);
+  }
+
   /** The comparisons; on a string they read both sides as numbers. */
   const COMPARE_OPS = [
     { op: "eq", label: "=" },
@@ -323,7 +332,8 @@
   function addRow(stateName: string) {
     const state = stateOf(stateName);
     const on = [...(state.on ?? [])];
-    on.push({ on: eventInputs[0] ?? "$init", edge: "any" });
+    const first = eventInputs[0] ?? "$init";
+    on.push(isTimerInput(first) ? { on: first } : { on: first, edge: "any" });
     updateState(stateName, { ...state, on });
     openRow = on.length - 1;
   }
@@ -347,13 +357,14 @@
   /** Everything after the event name: condition, edge, type, flags. */
   function rowSummary(row: OnRow): string {
     const parts: string[] = [];
-    if (row.is) {
+    const timer = isTimerRow(row);
+    if (row.is && !timer) {
       const value =
         row.is.value === undefined ? "" : ` ${String(row.is.value)}`;
       parts.push(`${row.is.op}${value}`);
     }
-    if (row.edge && row.edge !== "change") parts.push(row.edge);
-    if (row.source && row.source !== "external")
+    if (row.edge && row.edge !== "change" && !timer) parts.push(row.edge);
+    if (row.source && row.source !== "external" && !timer)
       parts.push(`source ${row.source}`);
     if (row.if) parts.push("if …");
     if (row.log?.level) parts.push(`log ${row.log.level}`);
@@ -465,11 +476,21 @@
                 <select
                   aria-label="Event input"
                   value={row.on}
-                  onchange={(e) =>
+                  onchange={(e) => {
+                    const on = e.currentTarget.value;
                     updateRow(name, index, {
                       ...row,
-                      on: e.currentTarget.value,
-                    })}
+                      on,
+                      ...(isTimerInput(on)
+                        ? {
+                            is: undefined,
+                            edge: undefined,
+                            ack: undefined,
+                            source: undefined,
+                          }
+                        : {}),
+                    });
+                  }}
                 >
                   <option value="$init">$init (start)</option>
                   <option value="$self">$self (target state)</option>
@@ -502,68 +523,70 @@
                   {/if}
                 </select>
               </label>
-              <label class="field"
-                ><span class="label-mono">Condition</span>
-                {#if kind === "boolean"}
-                  <select
-                    aria-label="Condition"
-                    value={row.is ? String(row.is.value === true) : ""}
-                    onchange={(e) =>
-                      updateRow(name, index, {
-                        ...row,
-                        is: setBoolCondition(row, e.currentTarget.value),
-                      })}
-                  >
-                    <option value="">*</option>
-                    <option value="true">true</option>
-                    <option value="false">false</option>
-                  </select>
-                {:else}
-                  <select
-                    aria-label="Condition"
-                    value={row.is?.op ?? ""}
-                    onchange={(e) => {
-                      const op = e.currentTarget.value;
-                      updateRow(name, index, {
-                        ...row,
-                        is: op
-                          ? {
-                              op: op as Operator,
-                              value: row.is?.value ?? "",
-                            }
-                          : undefined,
-                      });
-                    }}
-                  >
-                    <option value="">*</option>
-                    {#each opsFor(kind) as o (o.op)}
-                      <option value={o.op}>{o.label}</option>
-                    {/each}
-                  </select>
-                {/if}
-              </label>
-              {#if row.is && kind !== "boolean"}
+              {#if !isTimerRow(row)}
                 <label class="field"
-                  ><span class="label-mono">Value</span>
-                  <input
-                    class="is-value"
-                    aria-label="Compare value"
-                    value={String(row.is.value ?? "")}
-                    onchange={(e) =>
-                      updateRow(name, index, {
-                        ...row,
-                        is: {
-                          op: row.is!.op,
-                          value:
-                            kind === "string"
-                              ? e.currentTarget.value
-                              : parseValue(e.currentTarget.value),
-                        },
-                      })}
-                  />
+                  ><span class="label-mono">Condition</span>
+                  {#if kind === "boolean"}
+                    <select
+                      aria-label="Condition"
+                      value={row.is ? String(row.is.value === true) : ""}
+                      onchange={(e) =>
+                        updateRow(name, index, {
+                          ...row,
+                          is: setBoolCondition(row, e.currentTarget.value),
+                        })}
+                    >
+                      <option value="">*</option>
+                      <option value="true">true</option>
+                      <option value="false">false</option>
+                    </select>
+                  {:else}
+                    <select
+                      aria-label="Condition"
+                      value={row.is?.op ?? ""}
+                      onchange={(e) => {
+                        const op = e.currentTarget.value;
+                        updateRow(name, index, {
+                          ...row,
+                          is: op
+                            ? {
+                                op: op as Operator,
+                                value: row.is?.value ?? "",
+                              }
+                            : undefined,
+                        });
+                      }}
+                    >
+                      <option value="">*</option>
+                      {#each opsFor(kind) as o (o.op)}
+                        <option value={o.op}>{o.label}</option>
+                      {/each}
+                    </select>
+                  {/if}
                 </label>
+                {#if row.is && kind !== "boolean"}
+                  <label class="field"
+                    ><span class="label-mono">Value</span>
+                    <input
+                      class="is-value"
+                      aria-label="Compare value"
+                      value={String(row.is.value ?? "")}
+                      onchange={(e) =>
+                        updateRow(name, index, {
+                          ...row,
+                          is: {
+                            op: row.is!.op,
+                            value:
+                              kind === "string"
+                                ? e.currentTarget.value
+                                : parseValue(e.currentTarget.value),
+                          },
+                        })}
+                    />
+                  </label>
+                {/if}
               {/if}
-              {#if row.on !== "$always"}
+              {#if row.on !== "$always" && !isTimerRow(row)}
                 {#if kind === "boolean"}
                   <label class="field"
                     ><span class="label-mono">Edge</span>

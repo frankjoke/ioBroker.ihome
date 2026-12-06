@@ -915,7 +915,12 @@ export function createEngine(
       if (!always && row.on !== job.input) continue;
       // `$always` rides every job; edge/ack/source describe one concrete source.
       if (!always && !rowApplies(row, job, input)) continue;
-      if (row.is && !matchesIs(row.is, job.value)) continue;
+      if (
+        row.is &&
+        !(job.fromTimer === true && !always) &&
+        !matchesIs(row.is, job.value)
+      )
+        continue;
       if (row.if) {
         try {
           if (!runExpr(rt, row.if, job.depth)) continue;
@@ -1668,6 +1673,9 @@ export function createEngine(
     job: Job,
     input: InputRuntime | undefined,
   ): boolean {
+    // A timer tick is its own trigger: it has no data value, edge or ack.
+    // Only the row's `if` expression may further gate it.
+    if (job.fromTimer) return true;
     const legacy = input?.input;
     const edge = row.edge ?? (legacy?.mode === "any" ? "any" : "change");
     if (

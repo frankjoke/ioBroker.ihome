@@ -90,7 +90,7 @@
       options={slot.options}
       {home}
       label={name}
-      style={style}
+      {style}
       widget={slot.kind === "switch" ||
       slot.kind === "level" ||
       slot.kind === "color" ||

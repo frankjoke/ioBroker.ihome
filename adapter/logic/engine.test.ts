@@ -1227,6 +1227,97 @@ it("fires timer inputs every interval and stops with the engine", () => {
   expect(h.writes).toHaveLength(base + 2);
 });
 
+it("a timer row ignores a stale condition, edge and ack filter", () => {
+  const d: LogicDocument = {
+    version: 3,
+    logics: [
+      {
+        id: "tick",
+        name: "Tick",
+        kind: "machine",
+        inputs: {
+          t: { from: { type: "timer", every: "2m" }, kind: "event" },
+        },
+        output: { scope: "memory" },
+        start: "Run",
+        states: {
+          Run: {
+            on: [
+              {
+                on: "t",
+                is: { op: "eq", value: false },
+                edge: "rising",
+                ack: "false",
+                mode: "function",
+                do: {
+                  code: 'this.hits = (this.hits ?? 0) + 1; set("0_userdata.0.HIT", this.hits)',
+                },
+              },
+            ],
+          },
+        },
+      },
+    ],
+  };
+  const h = createHarness({ "0_userdata.0.HIT": 0 });
+  const engine = createEngine(d, h.deps);
+  h.attach(engine);
+  engine.start();
+  expect(h.writes).toHaveLength(0);
+  h.clock.advance(120_000);
+  expect(h.writes.at(-1)?.value).toBe(1);
+  h.clock.advance(120_000);
+  expect(h.writes.at(-1)?.value).toBe(2);
+});
+
+it("a timer row still honours its if condition", () => {
+  const d: LogicDocument = {
+    version: 3,
+    logics: [
+      {
+        id: "tick",
+        name: "Tick",
+        kind: "machine",
+        inputs: {
+          t: { from: { type: "timer", every: "2m" }, kind: "event" },
+          gate: {
+            from: { type: "state", ref: "0_userdata.0.GATE" },
+            kind: "event",
+          },
+        },
+        output: { scope: "memory" },
+        start: "Run",
+        states: {
+          Run: {
+            on: [
+              {
+                on: "t",
+                if: { code: 'get("gate") === true' },
+                mode: "function",
+                do: {
+                  code: 'this.hits = (this.hits ?? 0) + 1; set("0_userdata.0.HIT", this.hits)',
+                },
+              },
+            ],
+          },
+        },
+      },
+    ],
+  };
+  const h = createHarness({
+    "0_userdata.0.GATE": false,
+    "0_userdata.0.HIT": 0,
+  });
+  const engine = createEngine(d, h.deps);
+  h.attach(engine);
+  engine.start();
+  h.clock.advance(120_000);
+  expect(h.writes).toHaveLength(0);
+  h.change("0_userdata.0.GATE", true);
+  h.clock.advance(120_000);
+  expect(h.writes.at(-1)?.value).toBe(1);
+});
+
 it("does not emit a memory event when the value matches the seeded one", () => {
   const seeded: LogicDocument = {
     version: 3,
