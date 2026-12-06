@@ -50,8 +50,8 @@
   /** One state and one event row open at a time, like the slot lists. */
   let openState = $state<string | null>(null);
   let openRow = $state<number | null>(null);
-  /** The state's enter/exit block that is open; Timeout is always inline. */
-  let openBlock = $state<"enter" | "exit" | null>(null);
+  /** Enter/exit share one row; this opens their common code fold-out. */
+  let hooksOpen = $state(false);
 
   /** The Options strip: what the machine does on start, and the shared rows. */
   const optionTabs = $derived([
@@ -119,34 +119,37 @@
   function toggleState(name: string) {
     openState = openState === name ? null : name;
     openRow = null;
-    openBlock = null;
+    hooksOpen = false;
   }
 
-  /** Enter/exit rows toggle like any list item; Timeout has no fold-out. */
-  function toggleBlock(block: "enter" | "exit") {
-    openBlock = openBlock === block ? null : block;
+  /** The enter/exit row toggles like any list item; Timeout has no fold-out. */
+  function toggleHooks() {
+    hooksOpen = !hooksOpen;
   }
 
-  function onBlockLineClick(event: MouseEvent, block: "enter" | "exit"): void {
+  function onHooksLineClick(event: MouseEvent): void {
     const target = event.target as HTMLElement;
     if (
       target.closest(".item-actions, button, input, select, textarea, a, label")
     ) {
       return;
     }
-    toggleBlock(block);
+    toggleHooks();
   }
 
-  /** One line of content info for an enter/exit row. */
-  function blockSummary(code: string | undefined): string {
+  /** One line of content info for the shared enter/exit row. */
+  function hookLines(code: string | undefined): string {
     const text = String(code ?? "").trim();
     if (!text) return "not set";
-    const lines = text.split("\n");
-    const first = lines.find((line) => line.trim())?.trim() ?? "";
-    const preview = first.length > 64 ? `${first.slice(0, 64)}…` : first;
-    return `${lines.length} line${lines.length === 1 ? "" : "s"}${
-      preview ? ` · ${preview}` : ""
-    }`;
+    const lines = text.split("\n").length;
+    return `${lines} line${lines === 1 ? "" : "s"}`;
+  }
+
+  function hookSummary(
+    enter: string | undefined,
+    exit: string | undefined,
+  ): string {
+    return `Enter ${hookLines(enter)} · Exit ${hookLines(exit)}`;
   }
 
   /** The whole state line opens it, except its actions and controls. */
@@ -843,73 +846,90 @@
                         </div>
                       </div>
 
-                      {#snippet blockRow(block: "enter" | "exit")}
-                        {@const code =
-                          block === "enter"
-                            ? state.enter?.code
-                            : state.exit?.code}
-                        <div class="item" class:open={openBlock === block}>
-                          <!-- svelte-ignore a11y_click_events_have_key_events -->
-                          <!-- svelte-ignore a11y_no_static_element_interactions -->
-                          <div
-                            class="item-line"
-                            onclick={(event) => onBlockLineClick(event, block)}
+                      <div class="item" class:open={hooksOpen}>
+                        <!-- svelte-ignore a11y_click_events_have_key_events -->
+                        <!-- svelte-ignore a11y_no_static_element_interactions -->
+                        <div class="item-line" onclick={onHooksLineClick}>
+                          <button
+                            type="button"
+                            class="name"
+                            aria-expanded={hooksOpen}
+                            onclick={toggleHooks}
                           >
-                            <button
-                              type="button"
-                              class="name"
-                              aria-expanded={openBlock === block}
-                              onclick={() => toggleBlock(block)}
-                            >
-                              {block === "enter" ? "Enter" : "Exit"}
-                            </button>
-                            <span
-                              class="hint text-muted block-summary"
-                              title={code ?? ""}>{blockSummary(code)}</span
-                            >
-                            <span class="item-actions">
-                              {#if code?.trim()}
-                                <IconButton
-                                  icon="close"
-                                  label={`Clear ${block} code of ${name}`}
-                                  title={`Clear ${block} code`}
-                                  onclick={() => {
-                                    updateState(name, {
-                                      ...state,
-                                      [block]: undefined,
-                                    });
-                                    if (openBlock === block) openBlock = null;
-                                  }}
-                                />
-                              {/if}
-                            </span>
-                          </div>
-                          {#if openBlock === block}
-                            <div class="item-editor">
+                            Enter / Exit
+                          </button>
+                          <span class="hint text-muted block-summary"
+                            >{hookSummary(
+                              state.enter?.code,
+                              state.exit?.code,
+                            )}</span
+                          >
+                        </div>
+                        {#if hooksOpen}
+                          <div class="item-editor hook-editor">
+                            <div class="hook-block">
+                              <div class="hook-head">
+                                <span class="block-name">Enter</span>
+                                {#if state.enter}
+                                  <IconButton
+                                    icon="close"
+                                    label={`Clear enter code of ${name}`}
+                                    title="Clear enter code"
+                                    onclick={() =>
+                                      updateState(name, {
+                                        ...state,
+                                        enter: undefined,
+                                      })}
+                                  />
+                                {/if}
+                              </div>
                               <CodeField
-                                code={code ?? ""}
+                                code={state.enter?.code ?? ""}
                                 mode="statements"
-                                label={block === "enter"
-                                  ? "On enter"
-                                  : "On exit"}
+                                label="On enter"
                                 minRows={3}
                                 {logics}
                                 inputs={logic.inputs}
-                                onchange={(next) =>
+                                onchange={(code) =>
                                   updateState(name, {
                                     ...state,
-                                    [block]: next.trim()
-                                      ? { code: next }
-                                      : undefined,
+                                    enter: code.trim() ? { code } : undefined,
                                   })}
                               />
                             </div>
-                          {/if}
-                        </div>
-                      {/snippet}
-
-                      {@render blockRow("enter")}
-                      {@render blockRow("exit")}
+                            <div class="hook-block">
+                              <div class="hook-head">
+                                <span class="block-name">Exit</span>
+                                {#if state.exit}
+                                  <IconButton
+                                    icon="close"
+                                    label={`Clear exit code of ${name}`}
+                                    title="Clear exit code"
+                                    onclick={() =>
+                                      updateState(name, {
+                                        ...state,
+                                        exit: undefined,
+                                      })}
+                                  />
+                                {/if}
+                              </div>
+                              <CodeField
+                                code={state.exit?.code ?? ""}
+                                mode="statements"
+                                label="On exit"
+                                minRows={3}
+                                {logics}
+                                inputs={logic.inputs}
+                                onchange={(code) =>
+                                  updateState(name, {
+                                    ...state,
+                                    exit: code.trim() ? { code } : undefined,
+                                  })}
+                              />
+                            </div>
+                          </div>
+                        {/if}
+                      </div>
                     </div>
 
                     {@render eventList(name, state)}
@@ -1060,6 +1080,29 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .hook-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .hook-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .hook-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .hook-head :global(.icon-btn) {
+    padding: 0;
   }
 
   .options {
