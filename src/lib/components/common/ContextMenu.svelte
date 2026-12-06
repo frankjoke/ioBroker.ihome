@@ -143,7 +143,7 @@
 <style>
   .context-menu {
     position: fixed;
-    z-index: 1000;
+    z-index: 1300;
     display: flex;
     flex-direction: column;
     gap: 2px;

@@ -3,7 +3,8 @@
   import type { LogicDef } from "#logic/types.ts";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import { getVariables } from "#lib/stores/variables.svelte.ts";
-  import { variableNameFor } from "#lib/config/variables.ts";
+  import { stateIdFor, variableNameFor } from "#lib/config/variables.ts";
+  import { stateIdRef } from "#lib/components/common/state-id-menu.svelte.ts";
   import IconButton from "#lib/components/common/IconButton.svelte";
   import RoleSelect from "#lib/components/common/RoleSelect.svelte";
   import { stateRoles } from "#lib/config/state-settings.ts";
@@ -56,6 +57,16 @@
 
   const stateRef = $derived(output.scope === "state" ? output.ref : "");
   const logicStateId = $derived(`${ioBroker.namespace}.Logic.${logicId}`);
+  const stateTargetName = $derived(
+    output.scope === "state" && stateRef
+      ? variableNameFor(stateRef, getVariables())
+      : "",
+  );
+  const stateTargetId = $derived(
+    output.scope === "state" && stateRef
+      ? stateIdFor(stateRef, getVariables())
+      : "",
+  );
   /** A logic cannot target its own output state. */
   const otherLogics = $derived(logics.filter((logic) => logic.id !== logicId));
   let picking = $state(false);
@@ -259,15 +270,22 @@
           <option value="memory">Memory</option>
         </select>
         {#if output.scope === "logic"}
-          <span class="state-name mono" title={logicStateId}
-            >{logicStateId}</span
+          <span
+            class="state-name mono"
+            title={logicStateId}
+            use:stateIdRef={logicStateId}>{logicStateId}</span
           >
         {:else if output.scope === "state"}
           <span
-            class="state-name mono"
-            title={variableNameFor(stateRef, getVariables())}
-            >{variableNameFor(stateRef, getVariables())}</span
+            class="state-target"
+            title={stateTargetId || stateTargetName}
+            use:stateIdRef={stateTargetId}
           >
+            <span class="state-name mono">{stateTargetName}</span>
+            {#if stateTargetId && stateTargetId !== stateTargetName}
+              <span class="state-id mono">{stateTargetId}</span>
+            {/if}
+          </span>
           <IconButton
             icon="close"
             label="Clear the output state"
@@ -500,6 +518,25 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .state-target {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .state-target .state-name {
+    flex: 0 1 auto;
+  }
+
+  .state-id {
+    min-width: 0;
+    color: var(--text-muted);
+    font-size: var(--body-sm);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
   }
 
   .write-always {

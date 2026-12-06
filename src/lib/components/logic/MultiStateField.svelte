@@ -3,6 +3,9 @@
   import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
   import { timerLabel } from "#logic/timer-ops.ts";
   import type { LogicDef, TimerSpec } from "#logic/types.ts";
+  import { stateIdRef } from "#lib/components/common/state-id-menu.svelte.ts";
+  import { stateIdFor } from "#lib/config/variables.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
 
   /** Several states bound to one input name: a button in the corridor and one
    *  by the door both arrive as the same local event. */
@@ -56,11 +59,17 @@
     const sourceId = id.slice("$logic.".length);
     return logics.find((source) => source.id === sourceId)?.name ?? sourceId;
   }
+
+  function chipStateId(id: string): string {
+    return id && !id.startsWith("$logic.")
+      ? stateIdFor(id, getVariables())
+      : "";
+  }
 </script>
 
 <div class="multi-state">
   {#each value as id (id)}
-    <span class="chip">
+    <span class="chip" use:stateIdRef={chipStateId(id)}>
       <span class="mono" title={id}>{chipLabel(id)}</span>
       <button
         type="button"

@@ -68,6 +68,7 @@
   import PinModal from "#lib/components/common/PinModal.svelte";
   import ToastHost from "#lib/components/common/ToastHost.svelte";
   import MessageToasts from "#lib/components/common/MessageToasts.svelte";
+  import StateIdMenuHost from "#lib/components/common/StateIdMenuHost.svelte";
   import {
     connectionState,
     registerAliveState,
@@ -557,6 +558,7 @@
   <AppBar />
   <ToastHost />
   <MessageToasts />
+  <StateIdMenuHost />
 
   <main class="app-main" class:full-bleed={isFramePage}>
     {#if configLocked}

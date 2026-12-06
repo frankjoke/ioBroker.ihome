@@ -12,6 +12,7 @@
   import type { SourceOverride } from "#lib/types/overrides.ts";
   import { getDerived } from "#lib/stores/overrides.svelte.ts";
   import { historyKeys } from "#lib/config/state-settings.ts";
+  import { stateIdRef } from "#lib/components/common/state-id-menu.svelte.ts";
 
   let {
     nodes,
@@ -156,6 +157,7 @@
             class="leaf"
             class:selected={selection.has(node.id)}
             title={leafTitle(node)}
+            use:stateIdRef={realId || node.id}
           >
             {#if onPick}
               <button

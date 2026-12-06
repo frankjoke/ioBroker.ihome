@@ -2,8 +2,9 @@
   import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
   import IconButton from "#lib/components/common/IconButton.svelte";
   import Icon from "#lib/components/common/Icon.svelte";
-  import { variableNameFor } from "#lib/config/variables.ts";
+  import { variableNameFor, stateIdFor } from "#lib/config/variables.ts";
   import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import { stateIdRef } from "#lib/components/common/state-id-menu.svelte.ts";
   import type { LogicDef } from "#logic/types.ts";
 
   let {
@@ -32,13 +33,22 @@
     const id = value.slice("$logic.".length);
     return logics.find((logic) => logic.id === id)?.name ?? id;
   });
+
+  const stateId = $derived(
+    value && !value.startsWith("$logic.")
+      ? stateIdFor(value, getVariables())
+      : "",
+  );
 </script>
 
 <div class="ref-field">
   <button
     type="button"
     class="btn btn-sm source-pick"
-    title={value ? `Source: ${value} — click to change` : "Choose a state"}
+    title={value
+      ? `Source: ${value}${stateId && stateId !== value ? ` (${stateId})` : ""} — click to change`
+      : "Choose a state"}
+    use:stateIdRef={stateId}
     onclick={() => (picking = true)}
   >
     <Icon value="edit" size={15} />

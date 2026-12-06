@@ -21,6 +21,7 @@
   import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
   import { timerInputName, timerLabel } from "#logic/timer-ops.ts";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { stateIdRef } from "#lib/components/common/state-id-menu.svelte.ts";
   import { roomList, roomsOf as roomsOfEnum } from "#lib/config/rooms.ts";
 
   let {
@@ -182,6 +183,14 @@
     return spec ? timerLabel(spec) : "(no schedule)";
   }
 
+  /** The broker id behind a state source, for the id menu. */
+  function sourceStateId(input: Input): string {
+    if (input.from.type !== "state") return "";
+    const ref = input.from.ref;
+    if (!ref || ref.startsWith("$logic.")) return "";
+    return stateIdFor(ref, getVariables());
+  }
+
   /** The first source's current reading, like the state picker shows it. */
   function sourceReading(input: Input): string {
     if (input.from.type !== "state" || !input.from.ref) return "";
@@ -283,7 +292,10 @@
             {name}
           </button>
         {/if}
-        <span class="input-source mono text-muted">{sourceLabel(input)}</span>
+        <span
+          class="input-source mono text-muted"
+          use:stateIdRef={sourceStateId(input)}>{sourceLabel(input)}</span
+        >
         {#if !open && reading}
           <span class="input-reading mono">{reading}</span>
         {/if}

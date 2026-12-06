@@ -10,6 +10,7 @@
   import { PLUGIN_GUIDE } from "#lib/config/plugin-guide.ts";
   import { SECURITY_GUIDE } from "#lib/config/page-guides.ts";
   import ToastHost from "#lib/components/common/ToastHost.svelte";
+  import StateIdMenuHost from "#lib/components/common/StateIdMenuHost.svelte";
   import TemplateSection from "#lib/components/templates/TemplateSection.svelte";
   import {
     templateGroup,
@@ -389,6 +390,7 @@
 {/if}
 
 <ToastHost />
+<StateIdMenuHost />
 
 <style>
   :global(body) {

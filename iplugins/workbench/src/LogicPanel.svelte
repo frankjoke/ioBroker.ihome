@@ -28,6 +28,7 @@
   import { getVariables } from "#lib/stores/variables.svelte.ts";
   import { variableNameFor } from "#lib/config/variables.ts";
   import { stateIdFor } from "#lib/config/variables.ts";
+  import { stateIdRef } from "#lib/components/common/state-id-menu.svelte.ts";
   import {
     roomList,
     roomsOf,
@@ -605,6 +606,16 @@
     if (output.scope === "logic") return `Logic.${logic.id}`;
     return output.ref || "(no state)";
   }
+
+  function outputTargetId(logic: LogicDef): string {
+    const output = logic.output;
+    if (!output) return "";
+    if (output.scope === "logic")
+      return `${ioBroker.namespace}.Logic.${logic.id}`;
+    if (output.scope === "state" && output.ref)
+      return stateIdFor(output.ref, getVariables());
+    return "";
+  }
 </script>
 
 <div class="logic-page">
@@ -719,7 +730,18 @@
                 {logic.name}
               </button>
             {/if}
-            <span class="mono hint text-muted">{outputLabel(logic)}</span>
+            <span
+              class="mono hint text-muted"
+              title={outputTargetId(logic) || outputLabel(logic)}
+              use:stateIdRef={outputTargetId(logic)}
+              >{outputLabel(
+                logic,
+              )}{#if outputTargetId(logic) && outputTargetId(logic) !== outputLabel(logic)}<span
+                  class="target-id"
+                >
+                  · {outputTargetId(logic)}</span
+                >{/if}</span
+            >
             {#if logic.managed}
               <span
                 class="badge"

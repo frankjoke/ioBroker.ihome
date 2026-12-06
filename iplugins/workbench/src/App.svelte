@@ -5,6 +5,7 @@
   import VariablesPanel from "#lib/components/variables/VariablesPanel.svelte";
   import PinGate from "#lib/iplugin/PinGate.svelte";
   import ToastHost from "#lib/components/common/ToastHost.svelte";
+  import StateIdMenuHost from "#lib/components/common/StateIdMenuHost.svelte";
   import {
     WORKBENCH_TABS,
     isWorkbenchTab,
@@ -274,6 +275,7 @@
 {/if}
 
 <ToastHost />
+<StateIdMenuHost />
 
 <style>
   :global(html),
