@@ -1958,6 +1958,18 @@ export function createEngine(
     onStateChange(change) {
       if (!started) return;
       const writer = claimWrite(change.id, change.from ?? "", change.val);
+      // A function output may be switched from outside (tile, script, other
+      // logic): keep its last value current or the next command is skipped.
+      for (const rt of runtimes) {
+        if (
+          rt.def.kind !== "machine" &&
+          writer !== rt.def.id &&
+          outputTargetId(rt) === change.id
+        ) {
+          rt.lastOutput = change.val;
+          rt.hasOutput = true;
+        }
+      }
       const hit = states.change(change.id, change);
       if (!hit) return;
       const items = [

@@ -328,6 +328,52 @@ it("$target reads the output state and the output memory", () => {
   expect(memoryEngine.memoryValue("lamp")).toBe(false);
 });
 
+it("toggles again after the output is switched from outside", () => {
+  const document: LogicDocument = {
+    version: 3,
+    logics: [
+      {
+        id: "toggle",
+        name: "Toggle",
+        kind: "function",
+        init: { run: false },
+        mode: "statements",
+        inputs: {
+          e: { from: { type: "state", ref: "0_userdata.0.E" }, kind: "event" },
+        },
+        output: { scope: "state", ref: "0_userdata.0.LAMP", type: "boolean" },
+        expr: code("if ($value === true) return !$target;\nreturn this.NOOP;"),
+      },
+    ],
+  };
+  const h = createHarness({
+    "0_userdata.0.E": false,
+    "0_userdata.0.LAMP": false,
+  });
+  const engine = createEngine(document, h.deps);
+  h.attach(engine);
+  engine.start();
+
+  h.change("0_userdata.0.E", true);
+  expect(h.writes.at(-1)).toEqual({
+    id: "0_userdata.0.LAMP",
+    value: true,
+    ack: false,
+  });
+
+  // A tile switches the lamp off directly; the next pulse must still write.
+  const base = h.writes.length;
+  h.change("0_userdata.0.LAMP", false, { from: "alias.0.Tile" });
+  h.change("0_userdata.0.E", false);
+  h.change("0_userdata.0.E", true);
+  expect(h.writes).toHaveLength(base + 1);
+  expect(h.writes.at(-1)).toEqual({
+    id: "0_userdata.0.LAMP",
+    value: true,
+    ack: false,
+  });
+});
+
 it("rounds a number logic output to its decimals", () => {
   const d = doc({
     expr: code('get("temp") * 2.345'),
