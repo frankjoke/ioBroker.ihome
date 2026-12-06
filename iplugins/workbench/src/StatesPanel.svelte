@@ -366,6 +366,7 @@
         {roleOptions}
         {roomOptions}
         {functionOptions}
+        enums={ioBroker.enums}
         onselect={select}
         oninstance={setInstance}
         onquery={(value) => (query = value)}

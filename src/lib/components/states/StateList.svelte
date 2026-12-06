@@ -2,6 +2,7 @@
   import { tick } from "svelte";
   import Icon from "#lib/components/common/Icon.svelte";
   import SelectField from "#lib/components/common/SelectField.svelte";
+  import MultiSelect from "#lib/components/common/MultiSelect.svelte";
   import { glyphForRole } from "#lib/config/icon-ops.ts";
   import {
     stateDepth,
@@ -19,6 +20,7 @@
     roleOptions,
     roomOptions,
     functionOptions,
+    enums = undefined,
     onselect,
     oninstance,
     onquery,
@@ -34,6 +36,7 @@
     roleOptions: { value: string; label: string }[];
     roomOptions: { value: string; label: string }[];
     functionOptions: { value: string; label: string }[];
+    enums?: any;
     onselect: (id: string) => void;
     oninstance: (value: string) => void;
     onquery: (value: string) => void;
@@ -79,11 +82,13 @@
       </label>
       <label>
         <span class="label-mono">Function</span>
-        <SelectField
-          value={filters.function ?? ""}
-          options={functionOptions}
-          onchange={(fn) => onfilters({ ...filters, function: fn })}
-          label="Filter by function"
+        <MultiSelect
+          options={functionOptions.filter((option) => option.value !== "")}
+          selected={filters.function ? [filters.function] : []}
+          {enums}
+          multiple={false}
+          placeholder="All functions"
+          onChange={(ids) => onfilters({ ...filters, function: ids[0] ?? "" })}
         />
       </label>
     </div>
@@ -99,11 +104,13 @@
       </label>
       <label>
         <span class="label-mono">Room</span>
-        <SelectField
-          value={filters.room ?? ""}
-          options={roomOptions}
-          onchange={(room) => onfilters({ ...filters, room })}
-          label="Filter by room"
+        <MultiSelect
+          options={roomOptions.filter((option) => option.value !== "")}
+          selected={filters.room ? [filters.room] : []}
+          {enums}
+          multiple={false}
+          placeholder="All rooms"
+          onChange={(ids) => onfilters({ ...filters, room: ids[0] ?? "" })}
         />
       </label>
     </div>

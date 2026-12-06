@@ -531,18 +531,22 @@
           placeholder="Search name, value or state…"
           bind:value={search}
         />
-        <select bind:value={roomFilter} aria-label="Filter by room">
-          <option value="">All rooms</option>
-          {#each roomOptions as r (r.value)}
-            <option value={r.value}>{r.label}</option>
-          {/each}
-        </select>
-        <select bind:value={functionFilter} aria-label="Filter by function">
-          <option value="">All functions</option>
-          {#each functionOptions as f (f.value)}
-            <option value={f.value}>{f.label}</option>
-          {/each}
-        </select>
+        <MultiSelect
+          options={roomOptions}
+          selected={roomFilter ? [roomFilter] : []}
+          enums={ioBroker.enums}
+          multiple={false}
+          placeholder="All rooms"
+          onChange={(ids) => (roomFilter = ids[0] ?? "")}
+        />
+        <MultiSelect
+          options={functionOptions}
+          selected={functionFilter ? [functionFilter] : []}
+          enums={ioBroker.enums}
+          multiple={false}
+          placeholder="All functions"
+          onChange={(ids) => (functionFilter = ids[0] ?? "")}
+        />
       </div>
     </div>
 
@@ -1012,7 +1016,7 @@
 
   .filter-bar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 7.5rem 7.5rem;
+    grid-template-columns: minmax(0, 1fr) 10rem 10rem;
     gap: 0.5rem;
   }
 
@@ -1021,13 +1025,12 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .filter-bar input {
+    .filter-bar > input[type="search"] {
       grid-column: 1 / -1;
     }
   }
 
-  .filter-bar input,
-  .filter-bar select {
+  .filter-bar > input[type="search"] {
     min-width: 0;
     padding: 0.35rem;
   }
