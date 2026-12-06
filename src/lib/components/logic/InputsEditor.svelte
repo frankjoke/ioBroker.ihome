@@ -8,7 +8,7 @@
   import { onMount } from "svelte";
   import { getVariables } from "#lib/stores/variables.svelte.ts";
   import { stateIdFor, variableNameFor } from "#lib/config/variables.ts";
-  import { formatValue } from "#lib/config/format.ts";
+  import { formatValue, idWithName } from "#lib/config/format.ts";
   import {
     fetchPickerValues,
     getPickerValue,
@@ -167,8 +167,11 @@
       const states = [input.from.ref, ...(input.from.refs ?? [])]
         .filter(Boolean)
         .map((ref) => {
-          if (!ref.startsWith("$logic."))
-            return variableNameFor(ref, variables);
+          if (!ref.startsWith("$logic.")) {
+            const label = variableNameFor(ref, variables);
+            const id = stateIdFor(ref, variables);
+            return idWithName(label, ioBroker.objects.get(id));
+          }
           const sourceId = ref.slice("$logic.".length);
           return logics.find((source) => source.id === sourceId)?.name ?? ref;
         });

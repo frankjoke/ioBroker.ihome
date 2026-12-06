@@ -6,6 +6,8 @@
   import { stateIdRef } from "#lib/components/common/state-id-menu.svelte.ts";
   import { stateIdFor } from "#lib/config/variables.ts";
   import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { idWithName } from "#lib/config/format.ts";
 
   /** Several states bound to one input name: a button in the corridor and one
    *  by the door both arrive as the same local event. */
@@ -53,9 +55,12 @@
     onTimers?.(timers.filter((_, i) => i !== index));
   }
 
-  /** A logic source reads by name; a state keeps its id. */
+  /** A logic source reads by name; a state keeps its id and adds its name. */
   function chipLabel(id: string): string {
-    if (!id.startsWith("$logic.")) return id;
+    if (!id.startsWith("$logic.")) {
+      const stateId = stateIdFor(id, getVariables());
+      return idWithName(id, ioBroker.objects.get(stateId));
+    }
     const sourceId = id.slice("$logic.".length);
     return logics.find((source) => source.id === sourceId)?.name ?? sourceId;
   }

@@ -6,6 +6,7 @@ import {
   formatSlotText,
   formatTimestamp,
   formatValue,
+  idWithName,
   splitReading,
   splitValueUnit,
 } from "#lib/config/format.ts";
@@ -24,6 +25,17 @@ it("falls back for a non-hex color", () => {
 });
 
 const now = 1_000_000_000_000;
+it("adds a broker name to a state id", () => {
+  expect(idWithName("a.0.S", { common: { name: "Lamp" } })).toBe(
+    "a.0.S (Lamp)",
+  );
+  expect(idWithName("a.0.S", { common: { name: { en: "Lamp" } } })).toBe(
+    "a.0.S (Lamp)",
+  );
+  expect(idWithName("a.0.S", { common: { name: "a.0.S" } })).toBe("a.0.S");
+  expect(idWithName("a.0.S", { common: { name: "S" } })).toBe("a.0.S");
+  expect(idWithName("a.0.S")).toBe("a.0.S");
+});
 it("formats 'now' under 4s", () =>
   expect(formatAge(now - 1000, now)).toBe("now"));
 it("formats seconds", () => expect(formatAge(now - 5000, now)).toBe("5s"));

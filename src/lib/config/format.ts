@@ -32,6 +32,15 @@ export function nameText(name: unknown): string {
   return Object.values(name as Record<string, string>).join(" ");
 }
 
+/** A state id followed by its broker name: `id (Name)`. A name that only
+ *  repeats the id's last segment adds nothing and is omitted. */
+export function idWithName(id: string, obj?: any): string {
+  const text = String(id ?? "").trim();
+  const name = localizeName(obj?.common?.name).trim();
+  const tail = text.split(".").pop()?.trim() ?? "";
+  return name && name !== text && name !== tail ? `${text} (${name})` : text;
+}
+
 /**
  * A reading at a set precision: round a number (or a numeric string) to
  * `decimals` digits and drop trailing zeros — 54.32 with 1 → "54.3", 54 → "54".

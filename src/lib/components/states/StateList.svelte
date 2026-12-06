@@ -155,9 +155,7 @@
         class="state-row"
         class:active={entry.id === selectedId}
         data-state-id={entry.id}
-        style={`--state-depth:${depth};--state-icon-space:${
-          entry.icon ? "1.05rem" : "0rem"
-        }`}
+        style={`--state-depth:${depth}`}
         title="Right-click for state actions"
         onclick={() => onselect(entry.id)}
         oncontextmenu={(event) => {
@@ -182,25 +180,28 @@
               </span>
             {/if}
             <span class="name">{entry.name}</span>
+            {#if entry.type || entry.role || entry.overrideCount}
+              <span class="row-meta">
+                {#if entry.type}<span class="badge badge-secondary"
+                    >{entry.type}</span
+                  >{/if}
+                {#if entry.role}
+                  <span class="badge role-badge">
+                    <Icon
+                      value={glyphForRole(entry.role, entry.type) ?? "label"}
+                      size={13}
+                    />
+                    {entry.role}
+                  </span>
+                {/if}
+                {#if entry.overrideCount}
+                  <span class="badge badge-secondary"
+                    >override {entry.overrideCount}</span
+                  >
+                {/if}
+              </span>
+            {/if}
           </span>
-        </span>
-        <span class="row-meta">
-          {#if entry.type}<span class="badge badge-secondary">{entry.type}</span
-            >{/if}
-          {#if entry.role}
-            <span class="badge role-badge">
-              <Icon
-                value={glyphForRole(entry.role, entry.type) ?? "label"}
-                size={13}
-              />
-              {entry.role}
-            </span>
-          {/if}
-          {#if entry.overrideCount}
-            <span class="badge badge-secondary"
-              >override {entry.overrideCount}</span
-            >
-          {/if}
         </span>
       </button>
     {:else}
@@ -323,15 +324,17 @@
   .name-line {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
     min-width: 0;
     padding-left: calc(max(0, var(--state-depth, 1) - 2) * 0.9rem);
   }
 
   .row-meta {
-    padding-left: calc(
-      max(0, var(--state-depth, 1) - 2) * 0.9rem +
-        var(--state-icon-space, 1.05rem)
-    );
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-left: 0.25rem;
   }
 
   .role-badge {
@@ -352,7 +355,7 @@
   }
 
   .name {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
     color: var(--text-muted);
     font-size: var(--body-sm);
@@ -375,12 +378,6 @@
 
   .id > span {
     direction: ltr;
-  }
-
-  .row-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
   }
 
   .empty {

@@ -4,6 +4,7 @@
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import { getVariables } from "#lib/stores/variables.svelte.ts";
   import { stateIdFor, variableNameFor } from "#lib/config/variables.ts";
+  import { idWithName } from "#lib/config/format.ts";
   import { stateIdRef } from "#lib/components/common/state-id-menu.svelte.ts";
   import IconButton from "#lib/components/common/IconButton.svelte";
   import RoleSelect from "#lib/components/common/RoleSelect.svelte";
@@ -66,6 +67,9 @@
     output.scope === "state" && stateRef
       ? stateIdFor(stateRef, getVariables())
       : "",
+  );
+  const stateTargetObject = $derived(
+    stateTargetId ? ioBroker.objects.get(stateTargetId) : undefined,
   );
   /** A logic cannot target its own output state. */
   const otherLogics = $derived(logics.filter((logic) => logic.id !== logicId));
@@ -281,9 +285,15 @@
             title={stateTargetId || stateTargetName}
             use:stateIdRef={stateTargetId}
           >
-            <span class="state-name mono">{stateTargetName}</span>
             {#if stateTargetId && stateTargetId !== stateTargetName}
-              <span class="state-id mono">{stateTargetId}</span>
+              <span class="state-name mono">{stateTargetName}</span>
+              <span class="state-id mono"
+                >{idWithName(stateTargetId, stateTargetObject)}</span
+              >
+            {:else}
+              <span class="state-name mono"
+                >{idWithName(stateTargetName, stateTargetObject)}</span
+              >
             {/if}
           </span>
           <IconButton

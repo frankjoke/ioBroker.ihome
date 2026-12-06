@@ -37,7 +37,7 @@
     enumLabelFromObject,
   } from "#lib/config/rooms.ts";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
-  import { formatAge, formatValue } from "#lib/config/format.ts";
+  import { formatAge, formatValue, idWithName } from "#lib/config/format.ts";
   import {
     fetchPickerValues,
     getPickerValue,
@@ -609,7 +609,12 @@
     if (!output) return `memory: ${logic.id}`;
     if (output.scope === "memory") return `memory: ${output.name ?? logic.id}`;
     if (output.scope === "logic") return `Logic.${logic.id}`;
-    return output.ref || "(no state)";
+    const id = outputTargetId(logic);
+    if (!id) return output.ref || "(no state)";
+    const ref = output.ref || id;
+    const label = idWithName(id, ioBroker.objects.get(id));
+    // A variable keeps its short name; a raw state is just the id.
+    return ref === id ? label : `${ref} · ${label}`;
   }
 
   function outputTargetId(logic: LogicDef): string {
@@ -742,14 +747,7 @@
             <span
               class="mono hint text-muted"
               title={outputTargetId(logic) || outputLabel(logic)}
-              use:stateIdRef={outputTargetId(logic)}
-              >{outputLabel(
-                logic,
-              )}{#if outputTargetId(logic) && outputTargetId(logic) !== outputLabel(logic)}<span
-                  class="target-id"
-                >
-                  · {outputTargetId(logic)}</span
-                >{/if}</span
+              use:stateIdRef={outputTargetId(logic)}>{outputLabel(logic)}</span
             >
             {#if logic.managed}
               <span
