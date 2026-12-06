@@ -654,11 +654,12 @@ export async function getObject(id, update = false) {
 }
 
 // console.log('Finished ioBroker: ',ioBroker);
-export async function setState(id, val) {
+export async function setState(id, val, ack = false) {
   if (typeof id !== "string") throw new Error(`State ID is required! ${id}`);
   if (typeof val !== "object" || ("val" in val && "from" in val)) {
     val = {
       val,
+      ack,
       ts: Date.now(),
       from: `system.adapter.${ioBroker.namespace}`,
     };

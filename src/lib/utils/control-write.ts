@@ -8,7 +8,7 @@ import type { Control } from "#lib/types/device.ts";
  * to two importers as two instances.
  */
 export interface WriteClient {
-  setState(id: string, value: unknown): Promise<unknown>;
+  setState(id: string, value: unknown, ack?: boolean): Promise<unknown>;
 }
 
 /**
@@ -54,6 +54,8 @@ export function writeControl(
   control: Pick<Control, "stateId" | "writable" | "transform"> & {
     available?: boolean;
     liveValue?: unknown;
+    /** The broker object: a read-only one may only take ack=true writes. */
+    object?: { common?: { write?: boolean } };
   },
   value: unknown,
   now = Date.now(),
@@ -74,7 +76,11 @@ export function writeControl(
     pending.set(id, { wrote: value, until: now + lockMs });
   }
   const v = applyWrite(value, control.transform);
-  client.setState(id, v).catch((e: unknown) => {
+  // A read-only broker state cannot take a command: the controller logs a
+  // warning for ack=false. An override may make it writable, but the write
+  // still has to look like a confirmed reading.
+  const ack = control.object?.common?.write === false;
+  client.setState(id, v, ack).catch((e: unknown) => {
     console.warn("Failed to set state:", e);
   });
   return true;

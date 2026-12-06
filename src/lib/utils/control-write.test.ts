@@ -4,12 +4,15 @@ import { writeControl, resetWriteLocks } from "#lib/utils/control-write.ts";
 function fakeClient() {
   const writes: unknown[] = [];
   const ids: string[] = [];
+  const acks: Array<boolean | undefined> = [];
   return {
     writes,
     ids,
-    setState: (id: string, value: unknown) => {
+    acks,
+    setState: (id: string, value: unknown, ack?: boolean) => {
       writes.push(value);
       ids.push(id);
+      acks.push(ack);
       return Promise.resolve();
     },
   };
@@ -80,6 +83,20 @@ it("writes a raw-state switch through the same path", () => {
   ).toBe(true);
   expect(client.ids).toEqual(["0_userdata.0.x"]);
   expect(client.writes).toEqual([true]);
+});
+
+it("writes a read-only broker state as an acknowledged reading", () => {
+  resetWriteLocks();
+  const client = fakeClient();
+  writeControl(
+    client,
+    { ...control, object: { common: { write: false } } },
+    true,
+    1000,
+  );
+  writeControl(client, control, true, 1000);
+  expect(client.writes).toEqual([true, true]);
+  expect(client.acks).toEqual([true, false]);
 });
 
 it("holds a toggle until the broker confirms it, not for a fixed time", () => {
