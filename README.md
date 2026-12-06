@@ -159,6 +159,10 @@ Vite 8 runs **one dev server per project**: if it says another process holds
 the project, stop that server first (or append `-- --bypass-lock`).
 
 ## Changelog
+### 0.6.18 (2026-12-06)
+
+Keeps the dashboard connected on a slow link: the SPA lets the socket reconnect itself, keeps cached values and only rebuilds the connection after a sustained outage. Logic state changes log every goto as a move with its event cause, detail buttons follow their slot rule's icon, colour and background, and timer rows ignore stale condition, edge and ack filters so a timer always fires unless its if condition says otherwise. Explicitly re-entering the current state runs its exit/enter code again.
+
 ### 0.6.17 (2026-12-05)
 
 The States & Logic Workbench keeps the adapter log as a right-side split on wide screens and remembers Show log across Logic and Actions. Ago labels show half units and refresh every 5 s; machine rows use their state-transition time, and logic names in the state picker are sorted. The mobile state editor keeps list and detail visible, switch tiles use the active look, and logic variable inputs bound to another logic read the producer's output state before their first event.
