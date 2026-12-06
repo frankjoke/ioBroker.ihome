@@ -268,6 +268,66 @@ it("writes a logic output to the adapter-created state", () => {
   expect(write?.ack).toBe(false);
 });
 
+it("$target reads the output state and the output memory", () => {
+  const stateDoc: LogicDocument = {
+    version: 3,
+    logics: [
+      {
+        id: "toggle",
+        name: "Toggle",
+        kind: "function",
+        init: { run: false },
+        inputs: {
+          e: { from: { type: "state", ref: "0_userdata.0.E" }, kind: "event" },
+        },
+        output: {
+          scope: "state",
+          ref: "0_userdata.0.LAMP",
+          type: "boolean",
+        },
+        expr: code("!$target"),
+      },
+    ],
+  };
+  const stateHarness = createHarness({
+    "0_userdata.0.E": false,
+    "0_userdata.0.LAMP": true,
+  });
+  const stateEngine = createEngine(stateDoc, stateHarness.deps);
+  stateHarness.attach(stateEngine);
+  stateEngine.start();
+  stateHarness.change("0_userdata.0.E", true);
+  expect(stateHarness.writes.at(-1)).toEqual({
+    id: "0_userdata.0.LAMP",
+    value: false,
+    ack: false,
+  });
+
+  const memoryDoc: LogicDocument = {
+    version: 3,
+    memory: [{ name: "lamp", type: "boolean", initial: true }],
+    logics: [
+      {
+        id: "toggle",
+        name: "Toggle",
+        kind: "function",
+        init: { run: false },
+        inputs: {
+          e: { from: { type: "state", ref: "0_userdata.0.E" }, kind: "event" },
+        },
+        output: { scope: "memory", name: "lamp" },
+        expr: code('!get("$target")'),
+      },
+    ],
+  };
+  const memoryHarness = createHarness({ "0_userdata.0.E": false });
+  const memoryEngine = createEngine(memoryDoc, memoryHarness.deps);
+  memoryHarness.attach(memoryEngine);
+  memoryEngine.start();
+  memoryHarness.change("0_userdata.0.E", true);
+  expect(memoryEngine.memoryValue("lamp")).toBe(false);
+});
+
 it("rounds a number logic output to its decimals", () => {
   const d = doc({
     expr: code('get("temp") * 2.345'),

@@ -663,6 +663,26 @@ export function createEngine(
   }
 
   function pseudoInfo(rt: Runtime, ref: string): NameInfo {
+    if (ref === "$target") {
+      // The configured output's current value: the target state (or the
+      // adapter-created logic state), or the memory entry for a memory output.
+      const output = rt.output;
+      const info =
+        output.scope === "memory"
+          ? memoryInfo(output.name ?? rt.def.id)
+          : (() => {
+              const id = outputTargetId(rt);
+              return id ? externalInfo(id) : undefined;
+            })();
+      return {
+        value: info?.value,
+        ack: info?.ack ?? true,
+        from: info?.from,
+        ts: info?.ts ?? currentMeta.ts ?? deps.now(),
+        changed: false,
+        writable: false,
+      };
+    }
     const value =
       ref === "$init"
         ? rt.init
@@ -706,6 +726,7 @@ export function createEngine(
       ref === "$previous" ||
       ref === "$input" ||
       ref === "$source" ||
+      ref === "$target" ||
       ref === "$ts"
     ) {
       return pseudoInfo(rt, ref);

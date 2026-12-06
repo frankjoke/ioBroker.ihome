@@ -270,6 +270,10 @@
               the one before
             </li>
             <li>
+              <code>$target</code> — the current output target value (the target state
+              or the output memory)
+            </li>
+            <li>
               <code>$input</code>, <code>$source</code> — which input fired and its
               source ref
             </li>

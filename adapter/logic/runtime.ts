@@ -275,6 +275,7 @@ export function createLogicRuntime(
     "$previous",
     "$input",
     "$source",
+    "$target",
   ]) {
     defineLive(name);
   }
