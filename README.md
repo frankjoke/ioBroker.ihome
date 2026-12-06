@@ -159,6 +159,10 @@ Vite 8 runs **one dev server per project**: if it says another process holds
 the project, stop that server first (or append `-- --bypass-lock`).
 
 ## Changelog
+### 0.6.19 (2026-12-07)
+
+Logic and Actions gained `$target` (the output's current value, state or memory) and one broker value cache for output writes, so an external switch no longer makes the next action skip its command. New logics start disabled, log-only saves do not restart the engine, and engine logs distinguish a full start, a restarted logic and other updates. Timers are no longer blocked by stale is/edge/ack filters; Timeout, Enter and Exit are state rows, and the state-id menu, ID-with-name labels, constants and room/function enum filters are available in the editors. The tile detail can be dragged by its header, and overrides that write read-only states now use ack=true. The Logic iPlugin waits for the object cache before mounting.
+
 ### 0.6.18 (2026-12-06)
 
 Keeps the dashboard connected on a slow link: the SPA lets the socket reconnect itself, keeps cached values and only rebuilds the connection after a sustained outage. Logic state changes log every goto as a move with its event cause, detail buttons follow their slot rule's icon, colour and background, and timer rows ignore stale condition, edge and ack filters so a timer always fires unless its if condition says otherwise. Explicitly re-entering the current state runs its exit/enter code again.
