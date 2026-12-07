@@ -240,9 +240,13 @@
         <button
           type="button"
           class="btn btn-sm btn-outline"
-          disabled={testing || dirty}
+          disabled={testing || dirty || !!validation}
           onclick={runTest}
-          title={dirty ? "Save the function first" : "Run the saved function"}
+          title={dirty
+            ? "Save the function first"
+            : validation
+              ? validation
+              : "Run the saved function"}
         >
           <span class="material-symbols-outlined" aria-hidden="true"
             >play_arrow</span

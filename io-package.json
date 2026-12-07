@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.20",
+    "version": "0.6.21",
     "news": {
+      "0.6.21": {
+        "en": "Callable functions: define a named, parameterised function once in the new Functions tab and call it from any action or logic with fn(\"name\", …args). The tab tests a saved function with literal values and shows writes, messages and notifications without applying them. Functions are synchronous; fetchJson and plugin results stay in the action callback.",
+        "de": "Aufrufbare Funktionen: Eine benannte, parametrisierte Funktion einmal im neuen Reiter „Functions“ definieren und aus jeder Action oder Logic mit fn(\"name\", …args) aufrufen. Der Reiter testet eine gespeicherte Funktion mit Literalwerten und zeigt Schreibzugriffe, Meldungen und Benachrichtigungen an, ohne sie auszuführen. Funktionen sind synchron; fetchJson und Plugin-Ergebnisse bleiben im Callback der Action."
+      },
       "0.6.20": {
         "en": "The built-in Technitium DNS plugin pauses the block lists for 1–60 minutes. It reads the API token from /etc/ihome/technitium.token or TECHNITIUM_TOKEN, never from a state, and is called from an HTML tile with ihome.call(\"technitium\", { minutes: 2 }).",
         "de": "Das eingebaute Technitium-DNS-Plugin pausiert die Blocklisten für 1–60 Minuten. Es liest das API-Token aus /etc/ihome/technitium.token oder TECHNITIUM_TOKEN, nie aus einem State, und wird aus einem HTML-Tile mit ihome.call(\"technitium\", { minutes: 2 }) aufgerufen."
