@@ -48,8 +48,8 @@
     ><span class="label-mono">Name</span>
     <input type="text" bind:value={draft.name} /></label
   >
-  <label class="field"
-    ><span class="label-mono">Expression</span>
+  <div class="field">
+    <span class="label-mono">Expression</span>
     <CodeField
       code={draft.expr}
       onchange={(code) => (draft.expr = code)}
@@ -57,8 +57,8 @@
       mode="expression"
       allowConstants
       hint="Expression, not a function — no raw/result. Use labels or get('state.id'); helpers: sum, avg, count, any, all, min, max. Example: power / 1000."
-    /></label
-  >
+    />
+  </div>
   <div class="form-grid">
     <label class="field"
       ><span class="label-mono">Unit</span>

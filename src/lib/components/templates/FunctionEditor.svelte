@@ -219,17 +219,16 @@
       {/if}
     </div>
   {/if}
-  <label class="field"
-    ><span class="label-mono"
-      >{callable ? "Function body" : "Snippet code"}</span
+  <div class="field">
+    <span class="label-mono">{callable ? "Function body" : "Snippet code"}</span
     >
     <CodeField
       code={draft.code}
       onchange={(code) => patch({ code })}
       label={callable ? "Function body" : "Snippet code"}
       mode={draft.mode}
-    /></label
-  >
+    />
+  </div>
 
   {#if template.callable === true}
     <div class="section">
