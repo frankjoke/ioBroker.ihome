@@ -44,6 +44,7 @@ This project is indexed by GitNexus as **ioBroker.ihome** (2548 symbols, 6381 re
 
 ## Always Do
 
+- **Refresh the index yourself when it matters.** Check `node .gitnexus/run.cjs status`; if the index is stale — the normal state after a batch of commits — run `node .gitnexus/run.cjs analyze --index-only` before `impact`/`detect-changes` or before committing. Do it proactively; no need to ask. It is local-only and takes roughly 20–30 s here.
 - **MUST run impact before editing.** Use `impact({target: "symbolName", direction: "upstream"})` or `node .gitnexus/run.cjs impact "symbolName" --direction upstream --repo .`; report callers, processes, and risk. Never substitute grep for graph analysis.
 - **MUST analyze graph changes before committing.** Use `detect_changes({scope: "all"})` (MCP) or `node .gitnexus/run.cjs detect-changes --scope all --repo .` (CLI fallback). `partial: true` or `truncated: true` is not a clean check — a zero means unseen, not unaffected; re-run it. For regression review: `detect_changes({scope: "compare", base_ref: "main"})` or `node .gitnexus/run.cjs detect-changes --scope compare --base-ref "main" --repo .`.
 - MUST warn on HIGH/CRITICAL `risk` pre-edit; never use `riskSharedAxes` to waive a HIGH/CRITICAL `risk` warning. Compare File/symbol: MCP File omits axes; Graph-RAG expands File.
