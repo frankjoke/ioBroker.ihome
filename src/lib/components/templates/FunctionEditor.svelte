@@ -71,11 +71,11 @@
     draft = { ...draft, ...update };
   }
 
-  function setCallable(on: boolean) {
+  /** A snippet is the special case: not compiled, so no fn(name) and no this. */
+  function setSnippet(on: boolean) {
     patch({
-      callable: on || undefined,
-      ...(on && !draft.params ? { params: [] } : {}),
-      ...(!on ? { useThis: undefined } : {}),
+      callable: on ? undefined : true,
+      ...(on ? { useThis: undefined } : {}),
     });
   }
 
@@ -167,14 +167,14 @@
     </label>
     <label
       class="check"
-      title="A callable function is used as fn(name, …args) from actions and logic; a snippet is inserted into a code field."
+      title="Snippet: inserted as raw code in a code field, not callable with fn(name). Leave off to call it as fn(name, …args)."
     >
       <input
         type="checkbox"
-        checked={callable}
-        onchange={(e) => setCallable(e.currentTarget.checked)}
+        checked={!callable}
+        onchange={(e) => setSnippet(e.currentTarget.checked)}
       />
-      <span>Callable</span>
+      <span>Snippet</span>
     </label>
     {#if callable}
       <label
@@ -237,7 +237,7 @@
     />
   </div>
 
-  {#if template.callable === true}
+  {#if callable}
     <div class="section">
       <p class="hint text-muted">
         Test runs the saved function; writes, messages and notifications are
