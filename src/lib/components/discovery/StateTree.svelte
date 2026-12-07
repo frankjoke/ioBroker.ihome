@@ -11,6 +11,7 @@
   import IconButton from "#lib/components/common/IconButton.svelte";
   import type { SourceOverride } from "#lib/types/overrides.ts";
   import { getDerived } from "#lib/stores/overrides.svelte.ts";
+  import { sparklineFor } from "#lib/stores/sparklines.svelte.ts";
   import { historyKeys } from "#lib/config/state-settings.ts";
   import { stateIdRef } from "#lib/components/common/state-id-menu.svelte.ts";
 
@@ -97,10 +98,14 @@
       .join(" · ");
   }
 
-  /** Does this state have an enabled history adapter? */
-  function hasHistory(id: string): boolean {
+  /** Can this state chart: its own history adapter or a configured sparkline
+   *  source? The same answer the slot editor and the renderer use. */
+  function canChart(id: string): boolean {
     const object = objects?.get(id);
-    return historyKeys(object?.common?.custom).length > 0;
+    return (
+      historyKeys(object?.common?.custom).length > 0 ||
+      sparklineFor(id) !== undefined
+    );
   }
 
   /** A derived override's current value, read live from its inputs. */
@@ -207,7 +212,7 @@
                 onclick={() => onAddOverride?.(realId, node.obj)}
               />
             {/if}
-            {#if onHistory && !node.constant && hasHistory(realId)}
+            {#if onHistory && !node.constant && canChart(realId)}
               <IconButton
                 icon="show_chart"
                 label={`Sparkline for ${node.label}`}

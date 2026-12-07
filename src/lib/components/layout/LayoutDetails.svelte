@@ -1225,7 +1225,17 @@
     }`;
   }
 
-  /** The state-level sparkline is on: its entry exists in `config.sparkList`. */
+  /** The slot points at a broker state, so it can carry a chart. */
+  function sparkAvailable(i: number): boolean {
+    const source = shownSlots[i]?.source;
+    if (!source || typeof source === "string" || source.kind !== "state") {
+      return false;
+    }
+    return !!resolveSlotSource(source, sourceLook)?.stateId;
+  }
+
+  /** The state-level sparkline is on: the source resolves to a chart feed —
+   *  its own history adapter or a `config.sparkList` source. */
   function sparkConfigured(i: number): boolean {
     const source = shownSlots[i]?.source;
     if (!source || typeof source === "string" || source.kind !== "state") {
@@ -1237,9 +1247,7 @@
     // A derived value is computed, not stored: its chart would show the anchor
     // state's raw history instead of the derived curve, so it stays off.
     if (override?.kind === "derived") return false;
-    return (
-      sparklineFor(stateIdFor(source.stateId, getVariables())) !== undefined
-    );
+    return !!resolveSlotSource(source, sourceLook)?.history;
   }
 
   /** The unit a slot inherits when its own `unit` is empty. */
@@ -2458,6 +2466,10 @@
                           })}
                       />
                     </label>
+                  </div>
+                {/if}
+                {#if sparkAvailable(i)}
+                  <div class="row">
                     <label
                       class="check"
                       title="Off keeps the colour and its homes but draws nothing"
@@ -2508,8 +2520,8 @@
                   </div>
                   {#if !sparkConfigured(i)}
                     <p class="note text-muted">
-                      Sparkline is off for this state — enable it in the state
-                      editor first.
+                      No history for this state yet — add a history source in
+                      the state editor first.
                     </p>
                   {/if}
                 {/if}

@@ -25,6 +25,7 @@ const stateLook = (
     value?: unknown;
     overrides?: SourceOverride[];
     derived?: SourceLook["derived"];
+    sparkline?: SourceLook["sparkline"];
   } = {},
 ): SourceLook => {
   const id = opts.id ?? "s";
@@ -33,6 +34,7 @@ const stateLook = (
     objects: opts.object ? new Map([[id, opts.object]]) : new Map(),
     overrides: opts.overrides,
     derived: opts.derived,
+    sparkline: opts.sparkline,
   };
 };
 
@@ -253,6 +255,38 @@ it("carries the override's history to the chart", () => {
     }),
   );
   expect(source?.history).toEqual(history);
+});
+
+it("charts a state from its own history adapter", () => {
+  const source = resolveSlotSource(
+    { kind: "state", stateId: "s" },
+    stateLook({
+      object: {
+        common: {
+          name: "S",
+          custom: { "influxdb.0": { enabled: true, changesOnly: true } },
+        },
+      },
+    }),
+  );
+  expect(source?.history).toEqual({ duration: 2, durationUnit: "days" });
+});
+
+it("prefers a configured sparkline source over the own history", () => {
+  const spec = { duration: 24, durationUnit: "hours" as const };
+  const source = resolveSlotSource(
+    { kind: "state", stateId: "s" },
+    stateLook({
+      object: {
+        common: {
+          name: "S",
+          custom: { "influxdb.0": { enabled: true, changesOnly: true } },
+        },
+      },
+      sparkline: () => spec,
+    }),
+  );
+  expect(source?.history).toEqual(spec);
 });
 
 it("carries a repair override's transform for the write path", () => {
