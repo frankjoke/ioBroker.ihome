@@ -6,6 +6,7 @@
     patchPage,
     patchPlacement,
     patchSection,
+    tileTitleTaken,
     type LayoutSelection,
     type PlacementAnchor,
   } from "#lib/config/layout-ops.ts";
@@ -267,6 +268,10 @@
     selection.kind === "tile"
       ? (section?.tiles ?? []).find((t) => t.id === selection.placementId)
       : undefined,
+  );
+  /** The title input duplicates another tile in this section. */
+  const duplicateTileTitle = $derived(
+    !!tile?.title?.trim() && tileTitleTaken(section, tile.title, tile.id),
   );
   const sourceLook = $derived<SourceLook>({
     states: (ioBroker.states ?? new Map()) as Map<string, any>,
@@ -1509,6 +1514,12 @@
           <span>no name</span>
         </label>
       </div>
+      {#if duplicateTileTitle}
+        <p class="note warn">
+          This name is already used by another tile in this section — the Tile
+          picker shows a short id to tell them apart.
+        </p>
+      {/if}
     </div>
     <OptionTabs bind:value={tileTab} label="Tile options" tabs={tileTabs}>
       {#snippet children(id)}

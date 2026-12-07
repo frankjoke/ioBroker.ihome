@@ -23,6 +23,8 @@ import {
   patchSection,
   sectionTitleTaken,
   slotsReferencingDevice,
+  tileTitleTaken,
+  uniqueTileTitle,
 } from "#lib/config/layout-ops.ts";
 import type {
   Group,
@@ -51,6 +53,25 @@ const regWithTiles = (): PageRegistry =>
       id: "p",
       title: "P",
       groups: [section("g", ["t1dev"]), section("g2")],
+    },
+  ]);
+
+/** One section whose tiles already use the names “Helligkeit” and “Helligkeit 2”. */
+const regWithTitles = (): PageRegistry =>
+  reg([
+    {
+      id: "p",
+      title: "P",
+      groups: [
+        {
+          id: "g",
+          title: "G",
+          tiles: [
+            { id: "t1", title: "Helligkeit", tile: { slots: [] } },
+            { id: "t2", title: "Helligkeit 2", tile: { slots: [] } },
+          ],
+        },
+      ],
     },
   ]);
 
@@ -278,6 +299,39 @@ it("reports a taken section title inside its page only", () => {
   expect(sectionTitleTaken(regWithTiles().pages[0], "Chores")).toBe(false);
   expect(sectionTitleTaken(regWithTiles().pages[0], "G", "g")).toBe(false);
   expect(sectionTitleTaken(undefined, "G")).toBe(false);
+});
+
+it("reports a taken tile title inside its section only", () => {
+  const section = regWithTitles().pages[0].groups[0];
+  expect(tileTitleTaken(section, " helligkeit ")).toBe(true);
+  expect(tileTitleTaken(section, "Helligkeit", "t1")).toBe(false);
+  expect(tileTitleTaken(section, "Other")).toBe(false);
+  expect(tileTitleTaken(undefined, "Other")).toBe(false);
+  // The second tile does not make the first tile's name a duplicate.
+  expect(tileTitleTaken(section, "Helligkeit 2", "t2")).toBe(false);
+});
+
+it("finds the next free tile title", () => {
+  expect(uniqueTileTitle(regWithTitles(), "p", "g", "Helligkeit")).toBe(
+    "Helligkeit 3",
+  );
+  expect(uniqueTileTitle(regWithTitles(), "p", "g", "Helligkeit 2")).toBe(
+    "Helligkeit 3",
+  );
+  expect(uniqueTileTitle(regWithTitles(), "p", "g", "New")).toBe("New");
+  expect(uniqueTileTitle(regWithTitles(), "nope", "g", "New")).toBe("New");
+});
+
+it("gives a duplicated tile a unique title", () => {
+  const next = duplicatePlacement(regWithTitles(), "p", "g", "t1");
+  expect(next.pages[0].groups[0].tiles?.map((t) => t.title)).toEqual([
+    "Helligkeit",
+    "Helligkeit 3",
+    "Helligkeit 2",
+  ]);
+  const copy = next.pages[0].groups[0].tiles?.[1];
+  expect(copy?.title).toBe("Helligkeit 3");
+  expect(copy?.id).not.toBe("t2");
 });
 
 it("returns the registry unchanged for an unknown page or section", () => {

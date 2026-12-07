@@ -276,6 +276,38 @@ export function sectionTitleTaken(
   return titleTaken(page?.groups ?? [], title, exceptId);
 }
 
+/** Would a tile with this title collide inside this section? */
+export function tileTitleTaken(
+  section: Group | undefined,
+  title: string,
+  exceptId?: string,
+): boolean {
+  return titleTaken(section?.tiles ?? [], title, exceptId);
+}
+
+/** A title no sibling tile uses: "Name", "Name 2", "Name 3", … */
+export function uniqueTileTitle(
+  reg: PageRegistry,
+  pageId: string,
+  sectionId: string,
+  title: string,
+  exceptId?: string,
+): string {
+  const section = reg.pages
+    .find((page) => page.id === pageId)
+    ?.groups.find((group) => group.id === sectionId);
+  const wanted = title.trim();
+  if (!tileTitleTaken(section, wanted, exceptId)) return wanted;
+  // "Name 2" continues at "Name 3"; a plain name starts at "Name 2".
+  const match = /^(.*?)(?:\s+(\d+))?$/.exec(wanted);
+  const base = (match?.[1] ?? wanted).trim() || wanted;
+  let n = match?.[2] ? Number(match[2]) + 1 : 2;
+  for (; ; n += 1) {
+    const candidate = `${base} ${n}`;
+    if (!tileTitleTaken(section, candidate, exceptId)) return candidate;
+  }
+}
+
 export function deleteSection(
   reg: PageRegistry,
   pageId: string,
@@ -462,6 +494,10 @@ export function duplicatePlacement(
     const at = tiles.findIndex((tile) => tile.id === placementId);
     if (at < 0) return section;
     const copy = clonePlacement(tiles[at]);
+    // A copy with the same name would be indistinguishable in the selector.
+    if (copy.title) {
+      copy.title = uniqueTileTitle(reg, pageId, sectionId, copy.title);
+    }
     return {
       ...section,
       tiles: [...tiles.slice(0, at + 1), copy, ...tiles.slice(at + 1)],

@@ -27,6 +27,7 @@
     pageTitleTaken,
     patchPlacement,
     sectionTitleTaken,
+    uniqueTileTitle,
     type LayoutSelection,
     type PlacementAnchor,
   } from "#lib/config/layout-ops.ts";
@@ -257,6 +258,16 @@
     pageOpen = false;
     sectionOpen = false;
     selection = { kind: "tile", pageId, sectionId, placementId: id };
+  }
+
+  /** The Tile selector's label: add a short placement id when a sibling has
+   *  the same visible name, so two “Helligkeit” tiles stay distinguishable. */
+  function tileOptionLabel(t: Placement): string {
+    const label = tileLabel(t);
+    const twin = tiles.some(
+      (other) => other.id !== t.id && tileLabel(other) === label,
+    );
+    return twin ? `${label} · #${t.id.slice(0, 8)}` : label;
   }
 
   /** Create the named page and move the cursor onto it (and its first section). */
@@ -537,7 +548,16 @@
     const tile = materializedTileConfig(materialized);
     const placement: Placement = {
       id: newId(),
-      ...(materialized.title ? { title: materialized.title } : {}),
+      ...(materialized.title
+        ? {
+            title: uniqueTileTitle(
+              registry,
+              pageId,
+              sectionId,
+              materialized.title,
+            ),
+          }
+        : {}),
       tile,
     };
     if (
@@ -696,7 +716,9 @@
     if (seedSize) {
       next = editTile(next, anchor, (t) => ({ ...t, size: seedSize }));
     }
-    const seedTitle = seed.title;
+    const seedTitle = seed.title
+      ? uniqueTileTitle(next, pageId, sectionId, seed.title)
+      : undefined;
     if (seedTitle) {
       next = patchPlacement(next, pageId, sectionId, added.id, {
         title: seedTitle,
@@ -1028,7 +1050,7 @@
           <option value="">no tiles yet</option>
         {/if}
         {#each tiles as t (t.id)}
-          <option value={t.id}>{tileLabel(t)}</option>
+          <option value={t.id}>{tileOptionLabel(t)}</option>
         {/each}
       </select>
       <button
