@@ -76,6 +76,12 @@ export interface FunctionTemplate {
   description?: string;
   mode: "expression" | "statements";
   code: string;
+  /** A named function callable as `fn(name, …args)`. */
+  callable?: boolean;
+  /** Parameter names for a callable function; empty is valid. */
+  params?: string[];
+  /** Bind the caller's `this` to the function body. */
+  useThis?: boolean;
 }
 
 export interface FunctionLibrary {

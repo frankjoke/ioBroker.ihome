@@ -30,6 +30,28 @@ describe("migrateFunctionLibrary", () => {
     expect(migrateFunctionLibrary("nope").functions).toEqual([]);
     expect(migrateFunctionLibrary(null).functions).toEqual([]);
   });
+
+  it("preserves callable metadata through migration", () => {
+    const lib = migrateFunctionLibrary({
+      version: 2,
+      functions: [
+        {
+          id: "cToF",
+          name: "C→F",
+          mode: "expression",
+          code: "v*9/5+32",
+          callable: true,
+          params: ["v"],
+          useThis: true,
+        },
+      ],
+    });
+    expect(lib.functions[0]).toMatchObject({
+      callable: true,
+      params: ["v"],
+      useThis: true,
+    });
+  });
 });
 
 describe("functionTemplateProblem", () => {
@@ -51,5 +73,22 @@ describe("functionTemplateProblem", () => {
     expect(
       functionTemplateProblem(template({ mode: "statements", code: "if (" })),
     ).toMatch(/action code failed/i);
+  });
+
+  it("rejects illegal or duplicate parameter names", () => {
+    const base = {
+      id: "f",
+      name: "F",
+      mode: "expression" as const,
+      code: "1",
+      callable: true,
+    };
+    expect(functionTemplateProblem({ ...base, params: ["a-b"] })).toMatch(
+      /parameter/i,
+    );
+    expect(functionTemplateProblem({ ...base, params: ["x", "x"] })).toMatch(
+      /duplicate/i,
+    );
+    expect(functionTemplateProblem({ ...base, params: [] })).toBeNull();
   });
 });

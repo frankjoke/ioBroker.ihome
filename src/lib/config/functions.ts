@@ -25,6 +25,12 @@ export function migrateFunctionLibrary(raw: unknown): FunctionLibrary {
             typeof t.description === "string" ? t.description : undefined,
           mode: t.mode === "statements" ? "statements" : "expression",
           code: t.code,
+          ...(t.callable === true ? { callable: true } : {}),
+          ...(Array.isArray(t.params) &&
+          t.params.every((p: unknown) => typeof p === "string")
+            ? { params: t.params as string[] }
+            : {}),
+          ...(t.useThis === true ? { useThis: true } : {}),
         }))
     : [];
   return {
@@ -53,6 +59,20 @@ export function functionTemplateProblem(
   }
   if (typeof template.code !== "string" || !template.code.trim()) {
     return "The code is empty.";
+  }
+  if (template.callable === true) {
+    if (template.params !== undefined && !Array.isArray(template.params)) {
+      return "The parameters must be a list.";
+    }
+    const params = template.params ?? [];
+    const seen = new Set<string>();
+    for (const param of params) {
+      if (typeof param !== "string" || !/^[A-Za-z_$][\w$]*$/.test(param)) {
+        return `Each parameter must be a valid name (got "${String(param)}").`;
+      }
+      if (seen.has(param)) return `Duplicate parameter "${param}".`;
+      seen.add(param);
+    }
   }
   return template.mode === "statements"
     ? checkStatement(template.code)
