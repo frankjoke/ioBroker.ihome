@@ -146,22 +146,18 @@
 </script>
 
 <div class="editor-form">
-  <label class="field"
-    ><span class="label-mono">Name</span>
-    <input type="text" bind:value={draft.name} /></label
-  >
-  <label class="field"
-    ><span class="label-mono">Mode</span>
-    <select bind:value={draft.mode}>
-      <option value="expression">Expression</option>
-      <option value="statements">Statements</option>
-    </select></label
-  >
-  <label class="field"
-    ><span class="label-mono">Description</span>
-    <input type="text" bind:value={draft.description} /></label
-  >
-  <div class="flags">
+  <div class="head-row">
+    <label class="field name-field"
+      ><span class="label-mono">Name</span>
+      <input type="text" bind:value={draft.name} /></label
+    >
+    <label class="field mode-field"
+      ><span class="label-mono">Mode</span>
+      <select bind:value={draft.mode}>
+        <option value="expression">Expression</option>
+        <option value="statements">Statements</option>
+      </select></label
+    >
     <label
       class="check"
       title="A callable function is used as fn(name, …args) from actions and logic; a snippet is inserted into a code field."
@@ -188,6 +184,10 @@
       </label>
     {/if}
   </div>
+  <label class="field"
+    ><span class="label-mono">Description</span>
+    <input type="text" bind:value={draft.description} /></label
+  >
   {#if callable}
     <div class="params section-panel">
       <div class="params-head">
@@ -345,11 +345,24 @@
     width: 100%;
   }
 
-  .flags {
+  .head-row {
     display: flex;
-    align-items: center;
-    gap: 1rem;
+    align-items: flex-end;
+    gap: 0.75rem;
     flex-wrap: wrap;
+  }
+
+  .head-row .name-field {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+
+  .head-row .mode-field {
+    flex: 0 1 9rem;
+  }
+
+  .head-row .check {
+    padding-bottom: 0.35rem;
   }
 
   .params {
