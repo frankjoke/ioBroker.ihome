@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.19",
+    "version": "0.6.20",
     "news": {
+      "0.6.20": {
+        "en": "The built-in Technitium DNS plugin pauses the block lists for 1–60 minutes. It reads the API token from /etc/ihome/technitium.token or TECHNITIUM_TOKEN, never from a state, and is called from an HTML tile with ihome.call(\"technitium\", { minutes: 2 }).",
+        "de": "Das eingebaute Technitium-DNS-Plugin pausiert die Blocklisten für 1–60 Minuten. Es liest das API-Token aus /etc/ihome/technitium.token oder TECHNITIUM_TOKEN, nie aus einem State, und wird aus einem HTML-Tile mit ihome.call(\"technitium\", { minutes: 2 }) aufgerufen."
+      },
       "0.6.19": {
         "en": "Logic and Actions gained $target (the output's current value, state or memory) and one broker value cache for output writes, so an external switch no longer makes the next action skip its command. New logics start disabled, log-only saves do not restart the engine, and engine logs distinguish a full start, a restarted logic and other updates. Timers are no longer blocked by stale is/edge/ack filters; Timeout, Enter and Exit are state rows, and the state-id menu, ID-with-name labels, constants and room/function enum filters are available in the editors. The tile detail can be dragged by its header, and overrides that write read-only states now use ack=true. The Logic iPlugin waits for the object cache before mounting.",
         "de": "Logic und Actions haben $target (der aktuelle Ausgabewert, State oder Memory) und einen gemeinsamen Broker-Cache für Ausgabeschreibungen: Ein externes Schalten lässt die nächste Aktion ihren Befehl nicht mehr überspringen. Neue Logiken starten deaktiviert, reine Log-Änderungen starten die Engine nicht neu, und die Engine-Logs unterscheiden Vollstart, neu gestartete Logic und sonstige Updates. Timer werden nicht mehr durch veraltete is/edge/ack-Filter blockiert; Timeout, Enter und Exit sind State-Zeilen, und State-ID-Menü, Labels mit ID und Name, Konstanten sowie Raum-/Funktions-Enum-Filter stehen in den Editoren bereit. Die Tile-Detailansicht lässt sich am Kopf verschieben, und Overrides, die schreibgeschützte States schreiben, nutzen ack=true. Das Logic-iPlugin wartet auf den Objekt-Cache, bevor es mountet."

@@ -450,6 +450,25 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDef[] = [
       "Returns `{ val, ts, adapter }`, or `null` when no sample exists before `at`.",
     ].join("\n"),
   },
+  {
+    id: "technitium",
+    name: "Technitium DNS",
+    timeoutMs: 10000,
+    secured: true,
+    help: "Temporarily pauses Technitium's block lists for a number of minutes. The API token is read from /etc/ihome/technitium.token or TECHNITIUM_TOKEN, never from a state or the browser.",
+    usage: [
+      "**From an HTML tile or logic**",
+      "",
+      "```js",
+      'const result = await ihome.call("technitium", { minutes: 2 });',
+      '// or, from a logic: call("technitium", { minutes: 2 }, callback)',
+      "```",
+      "",
+      "Returns `{ ok: true, minutes, till }`. `minutes` is clamped to 1…60.",
+      "",
+      "The token file is `/etc/ihome/technitium.token`; `TECHNITIUM_TOKEN` overrides it. The URL defaults to `http://127.0.0.1:5380`; `TECHNITIUM_URL` overrides it.",
+    ].join("\n"),
+  },
 ];
 
 /** Ids kept only as call aliases (`network.wake` → `network.info`); a user

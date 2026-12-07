@@ -364,6 +364,18 @@ describe("seedBuiltinPlugins", () => {
         settingsSchema: BUILTIN_PLUGINS[2].settingsSchema,
         code: undefined,
       },
+      {
+        id: "technitium",
+        name: BUILTIN_PLUGINS[3].name,
+        enabled: true,
+        builtin: true,
+        timeoutMs: BUILTIN_PLUGINS[3].timeoutMs ?? DEFAULT_PLUGIN_TIMEOUT_MS,
+        debug: false,
+        secured: true,
+        help: BUILTIN_PLUGINS[3].help,
+        usage: BUILTIN_PLUGINS[3].usage,
+        code: undefined,
+      },
     ]);
   });
 
