@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { buildDeviceLogic } from "./device-templates";
 import { createEngine, type Engine } from "./engine";
+import type { CallableDefinition } from "./function-library";
 import { createHarness } from "./testing";
 import { parseLogicDocument } from "./validate";
 import type {
@@ -45,6 +46,31 @@ function engineWith(document: LogicDocument) {
   h.attach(engine);
   return { h, engine };
 }
+
+it("calls a callable function from an action", () => {
+  const functions: CallableDefinition[] = [
+    {
+      id: "cToF",
+      name: "cToF",
+      mode: "expression",
+      code: "v*9/5+32",
+      callable: true,
+      params: ["v"],
+    },
+  ];
+  const h = createHarness({ "0_userdata.0.T": 3 });
+  const engine = createEngine(doc({ expr: code('fn("cToF", 21.5)') }), h.deps, {
+    ownFrom: "system.adapter.ihome.0",
+    functions,
+  });
+  h.attach(engine);
+  engine.start();
+  expect(h.writes).toContainEqual({
+    id: "0_userdata.0.OUT",
+    value: 70.7,
+    ack: false,
+  });
+});
 
 it("subscribes and reads refs in a bare object expression", () => {
   const { h, engine } = engineWith(

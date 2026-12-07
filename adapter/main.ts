@@ -14,6 +14,7 @@ import {
 import { isRecord, logicDocumentValue } from "./logic/validate";
 import { expandInputPatterns } from "./logic/pattern-ops";
 import { toStatementBodies } from "./logic/function-bodies";
+import type { CallableDefinition } from "./logic/function-library";
 import { logicSubscriptions, subscriptionDiff } from "./logic/subscriptions";
 import { parseDuration } from "./logic/duration";
 import {
@@ -157,6 +158,7 @@ const DOCS = [
   "templateList",
   "iconPool",
   "formulaList",
+  "functionList",
   "variableList",
   "settings",
   "logicList",
@@ -755,6 +757,48 @@ class IHome extends utils.Adapter {
     }
   }
 
+  /** Read the callable subset of the SPA function library. */
+  private async loadFunctions(): Promise<CallableDefinition[]> {
+    const target = `${CONFIG_FOLDER}.functionList`;
+    try {
+      let doc: unknown = (await this.getStateAsync(target))?.val;
+      if (typeof doc === "string") {
+        try {
+          doc = JSON.parse(doc);
+        } catch {
+          return [];
+        }
+      }
+      if (!isRecord(doc) || !Array.isArray(doc.functions)) return [];
+      const out: CallableDefinition[] = [];
+      for (const entry of doc.functions) {
+        if (!isRecord(entry) || entry.callable !== true) continue;
+        const id = typeof entry.id === "string" ? entry.id : "";
+        const name = typeof entry.name === "string" ? entry.name : "";
+        const code = typeof entry.code === "string" ? entry.code : "";
+        if (!id || !name || !code.trim()) continue;
+        const params = Array.isArray(entry.params)
+          ? entry.params.filter(
+              (param): param is string => typeof param === "string",
+            )
+          : [];
+        out.push({
+          id,
+          name,
+          mode: entry.mode === "statements" ? "statements" : "expression",
+          code,
+          callable: true,
+          params,
+          ...(entry.useThis === true ? { useThis: true } : {}),
+        });
+      }
+      return out;
+    } catch (error) {
+      this.log.warn(`cannot read ${target}: ${String(error)}`);
+      return [];
+    }
+  }
+
   private async loadLogics(): Promise<void> {
     const loadId = ++this.logicLoad;
     const target = `${CONFIG_FOLDER}.logicList`;
@@ -786,6 +830,7 @@ class IHome extends utils.Adapter {
       this.log.warn(`logic input pattern “${pattern}” matches no state`);
     }
 
+    const functions = await this.loadFunctions();
     const resolveVariable = (name: string) => {
       const constant = this.variables.constants[name];
       if (constant) return { kind: "const" as const, value: constant.val };
@@ -861,6 +906,7 @@ class IHome extends utils.Adapter {
       if (!this.engine) {
         const next = createEngine(expanded.doc, deps, {
           ownFrom: this.namespace,
+          functions,
         });
         this.logicInfo.clear();
         try {
@@ -3101,6 +3147,7 @@ class IHome extends utils.Adapter {
     await this.loadVariables();
     this.subscribeStates(`${CONFIG_FOLDER}.variableList`);
     this.subscribeStates(`${CONFIG_FOLDER}.logicList`);
+    this.subscribeStates(`${CONFIG_FOLDER}.functionList`);
     this.subscribeStates(`${CONFIG_FOLDER}.pluginSettings`);
     this.subscribeStates(`${CONFIG_FOLDER}.historyList`);
     this.on("stateChange", (id, state) => {
@@ -3196,6 +3243,13 @@ class IHome extends utils.Adapter {
         this.log.debug(
           `${CONFIG_FOLDER}.logicList changed; reloading the engine`,
         );
+        void this.loadLogics();
+      } else if (id === `${this.namespace}.${CONFIG_FOLDER}.functionList`) {
+        this.log.debug(
+          `${CONFIG_FOLDER}.functionList changed; reloading the engine`,
+        );
+        this.engine?.stop();
+        this.engine = undefined;
         void this.loadLogics();
       } else if (id === `${this.namespace}.${CONFIG_FOLDER}.historyList`) {
         this.log.debug(

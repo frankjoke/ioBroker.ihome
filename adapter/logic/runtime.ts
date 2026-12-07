@@ -1,5 +1,10 @@
 import { createContext, runInContext, Script } from "node:vm";
 import { wrapExpression } from "./expr-code";
+import {
+  compileFunctions,
+  type CallableDefinition,
+  type CompiledFunction,
+} from "./function-library";
 import { isAstroEvent } from "./timer-ops";
 import type { FetchOptions } from "./tasks";
 import type { AstroEvent, Expr, Forward, LogicDef } from "./types";
@@ -58,6 +63,11 @@ export interface RuntimeHooks {
 export interface LogicRuntime {
   runExpr(expr: Expr, depth: number): unknown;
   runStatements(expr: Expr, depth: number): unknown;
+}
+
+/** Callable definitions available to `fn` inside this runtime. */
+export interface RuntimeOptions {
+  functions?: readonly CallableDefinition[];
 }
 
 /** The module-private "no update" sentinel a function result may return. */
@@ -215,6 +225,7 @@ function messageLevel(value: unknown): "info" | "warn" | "error" {
 export function createLogicRuntime(
   def: LogicDef,
   hooks: RuntimeHooks,
+  runtimeOptions: RuntimeOptions = {},
 ): LogicRuntime {
   const depths: number[] = [];
   const currentDepth = (): number => depths[depths.length - 1] ?? 0;
@@ -229,6 +240,16 @@ export function createLogicRuntime(
   });
   // Node injects a console into every new context; the expression API has none.
   runInContext("delete globalThis.console", context);
+
+  const compiledFunctions: Map<string, CompiledFunction> =
+    runtimeOptions.functions && runtimeOptions.functions.length
+      ? compileFunctions(
+          runtimeOptions.functions,
+          context,
+          (entry) => `${def.id}:${entry.name}`,
+        )
+      : new Map();
+  let functionDepth = 0;
 
   const define = (name: string, value: unknown, enumerable = true): void => {
     Object.defineProperty(sandbox, name, {
@@ -552,6 +573,26 @@ export function createLogicRuntime(
       depth,
     );
     return NOOP;
+  });
+
+  define("fn", (name: unknown, ...args: unknown[]) => {
+    if (typeof name !== "string" || !name.trim()) {
+      throw new Error("fn needs a function name");
+    }
+    const entry = compiledFunctions.get(name.trim());
+    if (!entry) throw new Error(`unknown function "${name.trim()}"`);
+    if (functionDepth >= 32) {
+      throw new Error("function call depth exceeded");
+    }
+    functionDepth += 1;
+    try {
+      const receiver = entry.useThis
+        ? (currentObject() ?? Object.create(null))
+        : Object.create(null);
+      return entry.call(receiver, args);
+    } finally {
+      functionDepth -= 1;
+    }
   });
 
   return {

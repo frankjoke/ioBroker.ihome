@@ -9,6 +9,7 @@ import {
   type LogicRuntime,
   type NameInfo,
 } from "./runtime";
+import type { CallableDefinition } from "./function-library";
 import { timerSource } from "./timer-ops";
 import { collectRefs, type ResolveVariable } from "./subscriptions";
 import {
@@ -98,6 +99,8 @@ export interface EngineOptions {
   /** Writes from this prefix are the adapter's own echo (D5). */
   ownFrom?: string;
   maxDepth?: number;
+  /** Callable functions available to `fn` in every logic runtime. */
+  functions?: readonly CallableDefinition[];
 }
 
 export interface LogicTestResult {
@@ -461,24 +464,28 @@ export function createEngine(
       (message) => deps.log("warn", logId(rt), message),
     );
     try {
-      rt.vm = createLogicRuntime(def, {
-        describe: (name) => describeName(rt, name),
-        write: (name, value, ack, forward, depth, ts) =>
-          writeTarget(rt, name, value, ack, forward, depth, ts),
-        log: (level, message) => deps.log(level, logId(rt), message),
-        message: (level, message, timeout) =>
-          deps.message(level, logId(rt), message, timeout),
-        notify: (level, title, body) =>
-          deps.notify(level, logId(rt), title, body),
-        fetchJson: (url, options, run, depth) =>
-          rt.tasks?.enqueue({ url, options, depth, run }),
-        callPlugin: (id, payload, run, depth) =>
-          rt.pluginTasks?.enqueue({ id, payload, depth, run }),
-        now: () => deps.now(),
-        nextAstro: (event, offset, from) =>
-          deps.nextAstro?.(event, offset, from),
-        sunPosition: (at) => deps.sunPosition?.(at),
-      });
+      rt.vm = createLogicRuntime(
+        def,
+        {
+          describe: (name) => describeName(rt, name),
+          write: (name, value, ack, forward, depth, ts) =>
+            writeTarget(rt, name, value, ack, forward, depth, ts),
+          log: (level, message) => deps.log(level, logId(rt), message),
+          message: (level, message, timeout) =>
+            deps.message(level, logId(rt), message, timeout),
+          notify: (level, title, body) =>
+            deps.notify(level, logId(rt), title, body),
+          fetchJson: (url, options, run, depth) =>
+            rt.tasks?.enqueue({ url, options, depth, run }),
+          callPlugin: (id, payload, run, depth) =>
+            rt.pluginTasks?.enqueue({ id, payload, depth, run }),
+          now: () => deps.now(),
+          nextAstro: (event, offset, from) =>
+            deps.nextAstro?.(event, offset, from),
+          sunPosition: (at) => deps.sunPosition?.(at),
+        },
+        { functions: options.functions },
+      );
     } catch (error) {
       deps.log("warn", def.id, errorText(error));
       return undefined;
