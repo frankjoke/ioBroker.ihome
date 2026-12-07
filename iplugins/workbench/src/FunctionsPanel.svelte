@@ -258,18 +258,18 @@
           >
             {fn.callable === true ? "callable" : "snippet"}
           </span>
-          <span
-            class="badge"
-            class:badge-secondary={fn.useThis === true}
-            class:off={fn.useThis !== true}
-            title={fn.callable !== true
-              ? "Only a callable function can receive this"
-              : fn.useThis === true
+          {#if fn.callable === true}
+            <span
+              class="badge"
+              class:badge-secondary={fn.useThis === true}
+              class:off={fn.useThis !== true}
+              title={fn.useThis === true
                 ? "Receives the caller's this"
                 : "Gets a fresh this"}
-          >
-            this
-          </span>
+            >
+              this
+            </span>
+          {/if}
           {#if fn.callable === true}
             <span class="mono hint text-muted" title="Call signature"
               >{signature(fn)}</span

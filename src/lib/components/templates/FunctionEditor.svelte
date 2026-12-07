@@ -151,13 +151,20 @@
       ><span class="label-mono">Name</span>
       <input type="text" bind:value={draft.name} /></label
     >
-    <label class="field mode-field"
-      ><span class="label-mono">Mode</span>
-      <select bind:value={draft.mode}>
-        <option value="expression">Expression</option>
-        <option value="statements">Statements</option>
-      </select></label
+    <label
+      class="check"
+      title="On: a multi-line body with return. Off: a single expression."
     >
+      <input
+        type="checkbox"
+        checked={draft.mode === "statements"}
+        onchange={(e) =>
+          patch({
+            mode: e.currentTarget.checked ? "statements" : "expression",
+          })}
+      />
+      <span>Statements</span>
+    </label>
     <label
       class="check"
       title="A callable function is used as fn(name, …args) from actions and logic; a snippet is inserted into a code field."
@@ -355,10 +362,6 @@
   .head-row .name-field {
     flex: 1 1 14rem;
     min-width: 0;
-  }
-
-  .head-row .mode-field {
-    flex: 0 1 9rem;
   }
 
   .head-row .check {
