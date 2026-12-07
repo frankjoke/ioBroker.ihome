@@ -473,6 +473,12 @@
         >
       {/if}
       <IconButton
+        icon="query_stats"
+        label="Use another state's history"
+        title="Use another state's history"
+        onclick={() => (historySource = true)}
+      />
+      <IconButton
         icon="delete"
         danger
         label={`Delete state ${id}`}
@@ -831,6 +837,12 @@
               >
             {/if}
             <IconButton
+              icon="query_stats"
+              label={`Use another state's history for ${key}`}
+              title="Use another state's history"
+              onclick={() => (historySource = true)}
+            />
+            <IconButton
               icon="delete"
               danger
               label={`Remove ${key} history`}
@@ -911,12 +923,17 @@
       </p>
       <button
         type="button"
-        class="btn btn-sm"
+        class="btn btn-outline btn-sm"
         onclick={() => {
           historyChoice = false;
           historySource = true;
-        }}>Sparkline from another state</button
+        }}
       >
+        <span class="material-symbols-outlined" aria-hidden="true"
+          >query_stats</span
+        >
+        Sparkline from another state
+      </button>
     </ConfirmModal>
   {/if}
 
