@@ -945,7 +945,9 @@
       const override = source.override
         ? getOverrideRegistry().overrides.find((o) => o.id === source.override)
         : undefined;
-      return override ? `${source.stateId} · ${override.name}` : source.stateId;
+      if (override) return `${source.stateId} · ${override.name}`;
+      if (source.override) return `${source.stateId} · override deleted`;
+      return source.stateId;
     }
     if (source.kind === "device") return source.device;
     return `${source.device}.${source.control}`;
@@ -1043,6 +1045,18 @@
     return String(slot.options?.url ?? "");
   }
 
+  /** The slot's source names an override that no longer exists. */
+  function slotOverrideMissing(slot: Slot): boolean {
+    const source = slot.source;
+    return (
+      !!source &&
+      typeof source === "object" &&
+      source.kind === "state" &&
+      !!source.override &&
+      !getOverrideRegistry().overrides.some((o) => o.id === source.override)
+    );
+  }
+
   /**
    * A source that resolves to nothing is dormant on the display, so the pane
    * marks it and offers to bind it. A control that merely is offline is not
@@ -1054,6 +1068,7 @@
     }
     const source = slot.source;
     if (!source) return true;
+    if (slotOverrideMissing(slot)) return true;
     if (typeof source === "string") {
       // The derived ago/offline badges name their source in `options.of` (or
       // fall back to the tile's own controls), not in the slot source.
@@ -2104,7 +2119,18 @@
                 </button>
               </span>
             </div>
-            {#if slotUnresolved(slot)}
+            {#if slotOverrideMissing(slot)}
+              <div class="slot-line">
+                <span class="warn"
+                  >override deleted — the tile shows the raw state</span
+                >
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  onclick={() => (sourcePickerFor = i)}>Bind…</button
+                >
+              </div>
+            {:else if slotUnresolved(slot)}
               <div class="slot-line">
                 <span class="warn">not assigned — bind or remove</span>
                 <button
