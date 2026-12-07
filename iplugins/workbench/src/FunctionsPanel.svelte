@@ -245,9 +245,36 @@
           <button type="button" class="name" onclick={() => select(fn)}>
             {fn.name}
           </button>
-          <span class="mono hint text-muted" title={signature(fn)}
-            >{signature(fn)}</span
+          <span class="mode hint text-muted" title="Mode"
+            >{fn.mode === "statements" ? "Statements" : "Expression"}</span
           >
+          <span
+            class="badge"
+            class:badge-secondary={fn.callable === true}
+            class:off={fn.callable !== true}
+            title={fn.callable === true
+              ? "Callable as fn(name, …args)"
+              : "Snippet, inserted into a code field"}
+          >
+            {fn.callable === true ? "callable" : "snippet"}
+          </span>
+          <span
+            class="badge"
+            class:badge-secondary={fn.useThis === true}
+            class:off={fn.useThis !== true}
+            title={fn.callable !== true
+              ? "Only a callable function can receive this"
+              : fn.useThis === true
+                ? "Receives the caller's this"
+                : "Gets a fresh this"}
+          >
+            this
+          </span>
+          {#if fn.callable === true}
+            <span class="mono hint text-muted" title="Call signature"
+              >{signature(fn)}</span
+            >
+          {/if}
           {#if fn.description}
             <span class="preview description">{fn.description}</span>
           {/if}
@@ -368,5 +395,14 @@
   .hint {
     margin: 0;
     font-size: var(--body-sm);
+  }
+
+  .mode {
+    flex: 0 0 auto;
+  }
+
+  .badge.off {
+    color: var(--text-muted);
+    opacity: 0.6;
   }
 </style>

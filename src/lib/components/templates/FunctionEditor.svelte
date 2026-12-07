@@ -161,20 +161,41 @@
     ><span class="label-mono">Description</span>
     <input type="text" bind:value={draft.description} /></label
   >
-  <label
-    class="check"
-    title="A callable function is used as fn(name, …args) from actions and logic; a snippet is inserted into a code field."
-  >
-    <input
-      type="checkbox"
-      checked={callable}
-      onchange={(e) => setCallable(e.currentTarget.checked)}
-    />
-    <span>Callable</span>
-  </label>
+  <div class="flags">
+    <label
+      class="check"
+      title="A callable function is used as fn(name, …args) from actions and logic; a snippet is inserted into a code field."
+    >
+      <input
+        type="checkbox"
+        checked={callable}
+        onchange={(e) => setCallable(e.currentTarget.checked)}
+      />
+      <span>Callable</span>
+    </label>
+    {#if callable}
+      <label
+        class="check"
+        title="Pass the caller's action/logic state object as this; leave off for a pure function."
+      >
+        <input
+          type="checkbox"
+          checked={draft.useThis === true}
+          onchange={(e) =>
+            patch({ useThis: e.currentTarget.checked || undefined })}
+        />
+        <span>Use this</span>
+      </label>
+    {/if}
+  </div>
   {#if callable}
-    <div class="params">
-      <span class="label-mono">Parameters</span>
+    <div class="params section-panel">
+      <div class="params-head">
+        <span class="label-mono">Parameters</span>
+        <button type="button" class="btn btn-sm" onclick={addParam}>
+          <span class="material-symbols-outlined">add</span> Parameter
+        </button>
+      </div>
       {#each params as param, index (index)}
         <div class="param-row">
           <input
@@ -191,22 +212,12 @@
           />
         </div>
       {/each}
-      <button type="button" class="btn btn-sm" onclick={addParam}>
-        <span class="material-symbols-outlined">add</span> Parameter
-      </button>
+      {#if params.length === 0}
+        <p class="hint text-muted">
+          No parameters — the function is called as fn("name").
+        </p>
+      {/if}
     </div>
-    <label
-      class="check"
-      title="Pass the caller's action/logic state object as this; leave off for a pure function."
-    >
-      <input
-        type="checkbox"
-        checked={draft.useThis === true}
-        onchange={(e) =>
-          patch({ useThis: e.currentTarget.checked || undefined })}
-      />
-      <span>Use this</span>
-    </label>
   {/if}
   <label class="field"
     ><span class="label-mono"
@@ -335,16 +346,40 @@
     width: 100%;
   }
 
+  .flags {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
   .params {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 0;
+  }
+
+  .params-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .params-head .btn {
+    margin-left: auto;
   }
 
   .param-row {
     display: flex;
     gap: 4px;
     align-items: center;
+    padding: 0.35rem 0;
+  }
+
+  /* One grey line between parameters, like the local variable rows. */
+  .param-row + .param-row {
+    border-top: 1px solid var(--border-color);
   }
 
   .param-row input {
