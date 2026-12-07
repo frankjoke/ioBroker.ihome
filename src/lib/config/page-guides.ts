@@ -131,3 +131,19 @@ values that other tiles or logics reuse.
 The same logic can read regular states, variables and other logics, and can
 write states or memory. The editor validates the document before the adapter
 runs it.`;
+
+export const FUNCTIONS_GUIDE = `## What this page is for
+
+A callable function is named code with parameters, defined once and used everywhere. An action or logic calls it as \`fn("name", …args)\` instead of carrying a copy of the body.
+
+**Functions**
+
+- Add a **Function**, give it a name, parameters and a body.
+- Mark it **Callable**; a snippet without that flag stays insertable in a code field.
+- **Test** runs the saved function with literal values. Writes, messages and notifications are shown, not applied.
+- \`this\` is the caller's action/logic state when **Use this** is on; otherwise the function gets a fresh object.
+- Functions are synchronous. \`fetchJson\` and plugin results stay in the action's callback.
+
+**Usages**
+
+Conversions (cToF, dew point), schedule checks, repeated calculations and small helpers shared by several actions or logics.`;

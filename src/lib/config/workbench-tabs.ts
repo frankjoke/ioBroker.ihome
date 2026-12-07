@@ -1,7 +1,7 @@
 /** The Workbench tabs: the old States page and Logic page combined. */
 
 export type WorkbenchTab =
-  "states" | "variables" | "constants" | "logic" | "actions";
+  "states" | "variables" | "constants" | "logic" | "actions" | "functions";
 
 export const WORKBENCH_TABS: readonly {
   id: WorkbenchTab;
@@ -20,6 +20,12 @@ export const WORKBENCH_TABS: readonly {
     label: "Actions",
     hint: "Computed values and reusable functions.",
     icon: "calculate",
+  },
+  {
+    id: "functions",
+    label: "Functions",
+    hint: "Callable code for actions and logic",
+    icon: "functions",
   },
   {
     id: "logic",

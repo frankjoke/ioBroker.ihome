@@ -36,6 +36,7 @@
     sparkListId,
   } from "#lib/stores/sparklines.svelte.ts";
   import StatesPanel from "./StatesPanel.svelte";
+  import FunctionsPanel from "./FunctionsPanel.svelte";
   import LogicPanel from "./LogicPanel.svelte";
   import CodeMirrorEditor from "./CodeMirrorEditor.svelte";
   import { setCodeEditorBackend } from "#lib/components/logic/code-editor-backend.svelte.ts";
@@ -216,6 +217,8 @@
         {sortDir}
         onopenstate={openState}
       />
+    {:else if tab === "functions"}
+      <FunctionsPanel />
     {:else if tab === "logic"}
       <LogicPanel
         kind="machine"

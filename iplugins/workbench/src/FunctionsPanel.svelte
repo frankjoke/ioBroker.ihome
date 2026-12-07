@@ -1,0 +1,372 @@
+<script lang="ts">
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import SettingsHead from "#lib/components/settings/SettingsHead.svelte";
+  import NameModal from "#lib/components/common/NameModal.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import FunctionEditor from "#lib/components/templates/FunctionEditor.svelte";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
+  import { newId } from "#lib/utils/ids.ts";
+  import { FUNCTIONS_GUIDE } from "#lib/config/page-guides.ts";
+  import {
+    deleteFunction,
+    functionSaveFailed,
+    functionsLoadKind,
+    getFunctions,
+    isFunctionsWritable,
+    upsertFunction,
+  } from "#lib/stores/functions.svelte.ts";
+  import { saveFunctions } from "#lib/functions.svelte.js";
+  import type { FunctionTemplate } from "#lib/types/device.ts";
+
+  let selectedId = $state<string | null>(null);
+  let editorRef = $state<{ save: () => void } | null>(null);
+  let editorDirty = $state(false);
+  let editorProblem = $state<string | null>(null);
+  let query = $state("");
+  let sortDir = $state<"asc" | "desc">("asc");
+  let pendingCreate = $state(false);
+  let pendingDelete = $state<FunctionTemplate | null>(null);
+  let inlineForm = $state<HTMLElement>();
+  let skipAutoScroll = false;
+
+  const all = $derived(getFunctions());
+  const writable = $derived(isFunctionsWritable());
+  const saveFailed = $derived(functionSaveFailed());
+  const rows = $derived.by(() => {
+    const text = query.trim().toLowerCase();
+    return all
+      .filter(
+        (fn) =>
+          !text ||
+          `${fn.name} ${fn.description ?? ""} ${fn.code}`
+            .toLowerCase()
+            .includes(text),
+      )
+      .sort((a, b) => {
+        const order = a.name.localeCompare(b.name);
+        return sortDir === "asc" ? order : -order;
+      });
+  });
+  const selected = $derived(all.find((fn) => fn.id === selectedId) ?? null);
+
+  $effect(() => {
+    if (selectedId && !all.some((fn) => fn.id === selectedId)) {
+      selectedId = null;
+    }
+  });
+
+  $effect(() => {
+    if (!selectedId || !inlineForm) return;
+    if (skipAutoScroll) {
+      skipAutoScroll = false;
+      return;
+    }
+    const reduce = globalThis.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    inlineForm.scrollIntoView({
+      block: "nearest",
+      behavior: reduce ? "auto" : "smooth",
+    });
+  });
+
+  function select(fn: FunctionTemplate): void {
+    selectedId = fn.id;
+  }
+
+  function close(): void {
+    selectedId = null;
+  }
+
+  function onLineClick(event: MouseEvent, fn: FunctionTemplate): void {
+    const target = event.target as HTMLElement;
+    if (
+      target.closest(".item-actions, button, input, select, textarea, a, label")
+    ) {
+      return;
+    }
+    if (selectedId === fn.id) close();
+    else select(fn);
+  }
+
+  function nameProblem(name: string): string | null {
+    const trimmed = name.trim();
+    if (!trimmed) return "A name is required.";
+    if (
+      all.some((fn) => fn.name.trim().toLowerCase() === trimmed.toLowerCase())
+    ) {
+      return "Another function uses this name.";
+    }
+    return null;
+  }
+
+  function startNew(name: string): void {
+    pendingCreate = false;
+    const fn: FunctionTemplate = {
+      id: newId(),
+      name: name.trim(),
+      mode: "expression",
+      code: "",
+      callable: true,
+      params: [],
+    };
+    upsertFunction(fn);
+    saveFunctions();
+    skipAutoScroll = false;
+    selectedId = fn.id;
+  }
+
+  function save(next: FunctionTemplate): void {
+    const saved = {
+      ...next,
+      id: next.id,
+      name: next.name.trim() || "Untitled",
+    };
+    upsertFunction(saved);
+    saveFunctions();
+    selectedId = saved.id;
+  }
+
+  function uniqueCopyName(source: string): string {
+    const base = source.trim() || "Function";
+    let name = `${base} copy`;
+    for (let n = 2; all.some((fn) => fn.name === name); n += 1) {
+      name = `${base} copy ${n}`;
+    }
+    return name;
+  }
+
+  function duplicate(fn: FunctionTemplate): void {
+    const copy: FunctionTemplate = {
+      ...fn,
+      id: newId(),
+      name: uniqueCopyName(fn.name),
+      params: fn.params ? [...fn.params] : undefined,
+    };
+    upsertFunction(copy);
+    saveFunctions();
+    skipAutoScroll = true;
+    selectedId = copy.id;
+  }
+
+  function remove(): void {
+    if (!pendingDelete) return;
+    const id = pendingDelete.id;
+    pendingDelete = null;
+    deleteFunction(id);
+    saveFunctions();
+    if (selectedId === id) selectedId = null;
+  }
+
+  function signature(fn: FunctionTemplate): string {
+    if (fn.callable !== true) return "snippet";
+    const args = (fn.params ?? []).map((param) => param || "…");
+    return `fn("${fn.name}"${args.length ? `, ${args.join(", ")}` : ""})`;
+  }
+</script>
+
+<div class="functions-panel">
+  <SettingsHead
+    icon="code"
+    title="Functions"
+    help={FUNCTIONS_GUIDE}
+    alwaysOpen={false}
+  >
+    {#snippet actions()}
+      <button
+        type="button"
+        class="btn btn-outline btn-sm"
+        title="Sort by name"
+        aria-label={`Sort by name ${sortDir === "asc" ? "descending" : "ascending"}`}
+        onclick={() => (sortDir = sortDir === "asc" ? "desc" : "asc")}
+      >
+        Sort {sortDir === "asc" ? "↑" : "↓"}
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary btn-sm"
+        disabled={selectedId !== null}
+        onclick={() => (pendingCreate = true)}
+      >
+        <span class="material-symbols-outlined">add</span> Function
+      </button>
+    {/snippet}
+  </SettingsHead>
+
+  {#if functionsLoadKind() === "unreadable"}
+    <p class="text-danger hint">
+      The stored function document is unreadable — nothing can be saved until it
+      is repaired.
+    </p>
+  {:else if functionsLoadKind() === "pending"}
+    <p class="text-muted hint">Loading the function document…</p>
+  {/if}
+
+  {#if rows.length > 0}
+    <div class="filter-block">
+      <span class="label-mono">Filters</span>
+      <div class="filter-bar">
+        <input
+          type="search"
+          placeholder="Search name, description or code…"
+          bind:value={query}
+        />
+      </div>
+    </div>
+  {/if}
+
+  {#if rows.length === 0}
+    <div class="card empty-state">
+      <p class="text-muted">
+        {all.length === 0
+          ? "No functions yet — add one to get started."
+          : "No functions match the search."}
+      </p>
+    </div>
+  {/if}
+
+  <div class="function-list">
+    {#each rows as fn (fn.id)}
+      {@const open = selectedId === fn.id}
+      <div class="item" class:open>
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div class="item-line" onclick={(event) => onLineClick(event, fn)}>
+          <span
+            class="kind text-muted"
+            role="img"
+            aria-label="Function"
+            title="Function"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true"
+              >code</span
+            >
+          </span>
+          <button type="button" class="name" onclick={() => select(fn)}>
+            {fn.name}
+          </button>
+          <span class="mono hint text-muted" title={signature(fn)}
+            >{signature(fn)}</span
+          >
+          {#if fn.description}
+            <span class="preview description">{fn.description}</span>
+          {/if}
+          <span class="item-actions">
+            {#if open}
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                disabled={!editorDirty || !!editorProblem || !writable}
+                onclick={() => editorRef?.save()}
+              >
+                <span class="material-symbols-outlined">check</span> Save
+              </button>
+            {/if}
+            <IconButton
+              icon="content_copy"
+              label={`Duplicate ${fn.name}`}
+              title="Duplicate"
+              onclick={() => duplicate(fn)}
+            />
+            <IconButton
+              icon="delete"
+              danger
+              label={`Delete ${fn.name}`}
+              onclick={() => (pendingDelete = fn)}
+            />
+          </span>
+        </div>
+        {#if open && selected}
+          <div class="item-editor" bind:this={inlineForm}>
+            <FunctionEditor
+              template={selected}
+              bind:this={editorRef}
+              bind:dirty={editorDirty}
+              bind:problem={editorProblem}
+              onSave={save}
+            />
+          </div>
+        {/if}
+      </div>
+    {/each}
+  </div>
+
+  {#if saveFailed}
+    <p class="text-danger hint">Not saved — ioBroker unreachable.</p>
+  {/if}
+</div>
+
+{#if pendingCreate}
+  <NameModal
+    title="New function"
+    confirmLabel="Create"
+    validate={(name) => nameProblem(name)}
+    onSubmit={(name) => startNew(name)}
+    onCancel={() => (pendingCreate = false)}
+  />
+{/if}
+
+{#if pendingDelete}
+  <ConfirmModal
+    title={deleteTitle("function", pendingDelete.name)}
+    confirmLabel="Delete"
+    onConfirm={remove}
+    onCancel={() => (pendingDelete = null)}
+  />
+{/if}
+
+<style>
+  .functions-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .filter-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .filter-bar > input[type="search"] {
+    min-width: 0;
+    padding: 0.35rem;
+  }
+
+  .function-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  /* Keep the open line and its Save visible while its editor scrolls. */
+  .function-list :global(.item.open > .item-line) {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--card-background);
+  }
+
+  .kind {
+    display: inline-flex;
+    flex: 0 0 auto;
+  }
+
+  .preview {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .description {
+    color: var(--text-muted);
+  }
+
+  .hint {
+    margin: 0;
+    font-size: var(--body-sm);
+  }
+</style>
