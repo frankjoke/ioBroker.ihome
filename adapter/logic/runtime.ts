@@ -63,6 +63,8 @@ export interface RuntimeHooks {
 export interface LogicRuntime {
   runExpr(expr: Expr, depth: number): unknown;
   runStatements(expr: Expr, depth: number): unknown;
+  /** Call a compiled library function by name (used by `fn` and the tester). */
+  callFunction(name: string, args: unknown[], thisObject?: unknown): unknown;
 }
 
 /** Callable definitions available to `fn` inside this runtime. */
@@ -575,24 +577,34 @@ export function createLogicRuntime(
     return NOOP;
   });
 
+  const callFunctionEntry = (
+    entry: CompiledFunction,
+    thisObject: unknown,
+    args: unknown[],
+  ): unknown => {
+    if (functionDepth >= 32) {
+      throw new Error("function call depth exceeded");
+    }
+    const receiver = entry.useThis
+      ? (thisObject ?? Object.create(null))
+      : Object.create(null);
+    functionDepth += 1;
+    objects.push(receiver);
+    try {
+      return entry.call(receiver, args);
+    } finally {
+      objects.pop();
+      functionDepth -= 1;
+    }
+  };
+
   define("fn", (name: unknown, ...args: unknown[]) => {
     if (typeof name !== "string" || !name.trim()) {
       throw new Error("fn needs a function name");
     }
     const entry = compiledFunctions.get(name.trim());
     if (!entry) throw new Error(`unknown function "${name.trim()}"`);
-    if (functionDepth >= 32) {
-      throw new Error("function call depth exceeded");
-    }
-    functionDepth += 1;
-    try {
-      const receiver = entry.useThis
-        ? (currentObject() ?? Object.create(null))
-        : Object.create(null);
-      return entry.call(receiver, args);
-    } finally {
-      functionDepth -= 1;
-    }
+    return callFunctionEntry(entry, currentObject(), args);
   });
 
   return {
@@ -605,6 +617,11 @@ export function createLogicRuntime(
       // A block outside the definition (a test, a draft) gets its own state.
       const block = blocks.get(expr) ?? compileBlock(expr, "action", "$adhoc");
       return run(block.runner, depth, block.object);
+    },
+    callFunction(name, args, thisObject) {
+      const entry = compiledFunctions.get(name);
+      if (!entry) throw new Error(`unknown function "${name}"`);
+      return callFunctionEntry(entry, thisObject, args);
     },
   };
 }

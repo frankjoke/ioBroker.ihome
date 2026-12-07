@@ -388,6 +388,8 @@ class IHome extends utils.Adapter {
       else if (obj.command === "push") void this.onPushMessage(obj);
       else if (obj.command === "notify") void this.onNotifyMessage(obj);
       else if (obj.command === "logicTest") void this.onLogicTestMessage(obj);
+      else if (obj.command === "functionTest")
+        void this.onFunctionTestMessage(obj);
       else if (obj.command === "plugin") void this.onPluginMessage(obj);
       else if (obj.command === "plugins") void this.onPluginsMessage(obj);
       else if (obj.command === "states") void this.onStatesMessage(obj);
@@ -2832,6 +2834,41 @@ class IHome extends utils.Adapter {
     } catch (error) {
       this.log.warn(`logic test: ${String(error)}`);
       reply({ ok: false, error: String(error) });
+    }
+  }
+
+  private onFunctionTestMessage(obj: ioBroker.Message): void {
+    const reply = (result: unknown): void => {
+      if (obj.callback)
+        this.sendTo(obj.from, obj.command, result, obj.callback);
+    };
+    const empty = {
+      logs: [] as string[],
+      writes: [] as unknown[],
+      messages: [] as string[],
+      notifications: [] as string[],
+    };
+    if (!isRecord(obj.message)) {
+      reply({ ok: false, error: "missing function test payload", ...empty });
+      return;
+    }
+    const id = typeof obj.message.id === "string" ? obj.message.id.trim() : "";
+    const args = Array.isArray(obj.message.args) ? obj.message.args : [];
+    if (!id) {
+      reply({ ok: false, error: "missing function id", ...empty });
+      return;
+    }
+    try {
+      reply(
+        this.engine?.testFunction(id, args) ?? {
+          ok: false,
+          error: "logic engine is not ready",
+          ...empty,
+        },
+      );
+    } catch (error) {
+      this.log.warn(`function test: ${String(error)}`);
+      reply({ ok: false, error: String(error), ...empty });
     }
   }
 

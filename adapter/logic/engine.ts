@@ -10,6 +10,7 @@ import {
   type NameInfo,
 } from "./runtime";
 import type { CallableDefinition } from "./function-library";
+import { runFunctionTest, type FunctionTestResult } from "./function-test";
 import { timerSource } from "./timer-ops";
 import { collectRefs, type ResolveVariable } from "./subscriptions";
 import {
@@ -118,6 +119,7 @@ export interface Engine {
   onStateChange(change: StateChange): void;
   memoryValue(name: string): unknown;
   test(logicId: string): LogicTestResult;
+  testFunction(id: string, args: unknown[]): FunctionTestResult;
 }
 
 export interface EngineUpdate {
@@ -1739,6 +1741,35 @@ export function createEngine(
   return {
     subscriptions,
     memoryValue: (name) => memories.get(name)?.value,
+    testFunction(id: string, args: unknown[]): FunctionTestResult {
+      const describe = (name: string): NameInfo | undefined => {
+        if (name.includes(".")) return externalInfo(name);
+        const variable = deps.resolveVariable?.(name);
+        if (variable?.kind === "const") {
+          return {
+            value: variable.value,
+            ack: true,
+            ts: deps.now(),
+            changed: false,
+            writable: false,
+          };
+        }
+        if (variable?.kind === "state") return externalInfo(variable.stateId);
+        return undefined;
+      };
+      return runFunctionTest(
+        {
+          functions: options.functions ?? [],
+          describe,
+          now: deps.now,
+          nextAstro: (event, offset, from) =>
+            deps.nextAstro?.(event as AstroEvent, offset, from),
+          sunPosition: deps.sunPosition,
+        },
+        id,
+        args,
+      );
+    },
     test(logicId: string): LogicTestResult {
       if (!started) return { ok: false, error: "logic engine is not started" };
       const rt = runtimes.find((entry) => entry.def.id === logicId);

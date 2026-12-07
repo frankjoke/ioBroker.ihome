@@ -47,6 +47,41 @@ function engineWith(document: LogicDocument) {
   return { h, engine };
 }
 
+it("tests a callable function with captured effects", () => {
+  const functions: CallableDefinition[] = [
+    {
+      id: "side",
+      name: "side",
+      mode: "statements",
+      code: 'log("x"); set("0_userdata.0.X", 1); return 7',
+      callable: true,
+      params: [],
+    },
+    {
+      id: "read",
+      name: "read",
+      mode: "expression",
+      code: 'get("0_userdata.0.T") + 1',
+      callable: true,
+      params: [],
+    },
+  ];
+  const h = createHarness({ "0_userdata.0.T": 3 });
+  const engine = createEngine(doc(), h.deps, {
+    ownFrom: "system.adapter.ihome.0",
+    functions,
+  });
+  expect(engine.testFunction("side", [])).toMatchObject({
+    ok: true,
+    value: 7,
+    logs: ["x"],
+    writes: [{ name: "0_userdata.0.X", value: 1 }],
+  });
+  expect(engine.testFunction("read", [])).toMatchObject({ ok: true, value: 4 });
+  expect(h.writes).toEqual([]);
+  expect(engine.testFunction("missing", [])).toMatchObject({ ok: false });
+});
+
 it("calls a callable function from an action", () => {
   const functions: CallableDefinition[] = [
     {
