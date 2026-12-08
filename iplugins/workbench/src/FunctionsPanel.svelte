@@ -206,7 +206,7 @@
 
 <div class="functions-panel">
   <SettingsHead
-    icon="code"
+    icon="function"
     title="Functions"
     help={FUNCTIONS_GUIDE}
     alwaysOpen={false}
@@ -286,7 +286,7 @@
             title={fn.callable === true ? "Function" : "Snippet"}
           >
             <span class="material-symbols-outlined" aria-hidden="true"
-              >{fn.callable === true ? "functions" : "code"}</span
+              >{fn.callable === true ? "function" : "code"}</span
             >
           </span>
           <button type="button" class="name" onclick={() => select(fn)}>

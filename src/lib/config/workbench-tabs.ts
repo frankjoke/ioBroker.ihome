@@ -43,7 +43,7 @@ export const WORKBENCH_TABS: readonly {
     id: "functions",
     label: "Functions",
     hint: "Callable code for actions and logic",
-    icon: "code",
+    icon: "function",
   },
 ];
 
