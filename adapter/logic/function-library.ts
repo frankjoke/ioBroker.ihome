@@ -9,6 +9,8 @@ export interface CallableDefinition {
   code: string;
   callable?: boolean;
   params?: string[];
+  optional?: string[];
+  defaults?: Record<string, string>;
 }
 
 export interface CompiledFunction {
@@ -61,13 +63,46 @@ export function compileFunctions(
       }
       seen.add(param);
     }
+    const optional = entry.optional ?? [];
+    const optionalSet = new Set<string>();
+    for (const param of optional) {
+      if (typeof param !== "string" || !params.includes(param)) {
+        throw new Error(
+          `function "${name}": optional parameter "${String(param)}" is not in the parameter list`,
+        );
+      }
+      optionalSet.add(param);
+    }
+    const defaults = entry.defaults ?? {};
+    for (const param of Object.keys(defaults)) {
+      if (!optionalSet.has(param)) {
+        throw new Error(
+          `function "${name}": default for "${param}" needs an optional parameter`,
+        );
+      }
+      if (typeof defaults[param] !== "string" || !defaults[param].trim()) {
+        throw new Error(
+          `function "${name}": the default for "${param}" is empty`,
+        );
+      }
+    }
     const body =
       entry.mode === "expression"
         ? `return ${wrapExpression(entry.code)};`
         : entry.code;
+    const guards = params.flatMap((param) => {
+      if (!optionalSet.has(param)) return [];
+      const fallback = defaults[param];
+      return typeof fallback === "string" && fallback.trim()
+        ? [
+            `if (${param} === undefined || ${param} === null) ${param} = ${fallback};`,
+          ]
+        : [];
+    });
+    const guarded = guards.length ? `${guards.join("\n")}\n${body}` : body;
     let fn: unknown;
     try {
-      fn = new Script(`(function (${params.join(", ")}) {\n${body}\n})`, {
+      fn = new Script(`(function (${params.join(", ")}) {\n${guarded}\n})`, {
         filename: filename(entry),
       }).runInContext(context);
     } catch (error) {

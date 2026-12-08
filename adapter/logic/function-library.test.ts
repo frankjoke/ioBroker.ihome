@@ -52,6 +52,30 @@ describe("compileFunctions", () => {
     expect(fns.get("cToF")?.call(null, [21.5])).toBe(70.7);
   });
 
+  it("applies optional defaults and lets a caller override them", () => {
+    const context = createContext({});
+    const fns = compileFunctions(
+      [
+        def({
+          id: "add",
+          name: "add",
+          mode: "statements",
+          code: "return a + b",
+          params: ["a", "b"],
+          optional: ["b"],
+          defaults: { b: "a * 2" },
+        }),
+      ],
+      context,
+      (entry) => entry.id,
+    );
+    const add = fns.get("add");
+    expect(add?.call(null, [3])).toBe(9);
+    expect(add?.call(null, [3, 4])).toBe(7);
+    expect(add?.call(null, [3, undefined])).toBe(9);
+    expect(add?.call(null, [3, null])).toBe(9);
+  });
+
   it("rejects an illegal parameter name", () => {
     const context = createContext({});
     expect(() =>

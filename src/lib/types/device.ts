@@ -80,6 +80,10 @@ export interface FunctionTemplate {
   callable?: boolean;
   /** Parameter names for a callable function; empty is valid. */
   params?: string[];
+  /** Parameters that may be omitted; missing values are `undefined`. */
+  optional?: string[];
+  /** Default JS literal per optional parameter, keyed by name. */
+  defaults?: Record<string, string>;
 }
 
 export interface FunctionLibrary {

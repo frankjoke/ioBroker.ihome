@@ -139,6 +139,7 @@ A callable function is named code with parameters, defined once and used everywh
 **Functions**
 
 - Add a **Function**, give it a name, parameters and a body.
+- Mark a parameter **Optional** to allow leaving it out; an empty **default** input adds one. Missing values are \`undefined\` or the default.
 - Leave **Snippet** off to call it as \`fn("name", …args)\`.
 - Check **Snippet** to keep the code insertable in a code field instead; it is not callable and gets no parameters or Test.
 - **Test** runs the saved function with literal values. Writes, messages and notifications are shown, not applied.

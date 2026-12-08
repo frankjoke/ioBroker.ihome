@@ -784,6 +784,18 @@ class IHome extends utils.Adapter {
               (param): param is string => typeof param === "string",
             )
           : [];
+        const optional = Array.isArray(entry.optional)
+          ? entry.optional.filter(
+              (param): param is string => typeof param === "string",
+            )
+          : [];
+        const defaults = isRecord(entry.defaults)
+          ? Object.fromEntries(
+              Object.entries(entry.defaults).filter(
+                (pair): pair is [string, string] => typeof pair[1] === "string",
+              ),
+            )
+          : {};
         out.push({
           id,
           name,
@@ -791,6 +803,8 @@ class IHome extends utils.Adapter {
           code,
           callable: true,
           params,
+          ...(optional.length ? { optional } : {}),
+          ...(Object.keys(defaults).length ? { defaults } : {}),
         });
       }
       return out;

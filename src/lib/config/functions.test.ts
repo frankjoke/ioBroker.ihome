@@ -42,18 +42,41 @@ describe("migrateFunctionLibrary", () => {
           code: "v*9/5+32",
           callable: true,
           params: ["v"],
+          optional: ["v"],
+          defaults: { v: "0" },
         },
       ],
     });
     expect(lib.functions[0]).toMatchObject({
       callable: true,
       params: ["v"],
+      optional: ["v"],
+      defaults: { v: "0" },
     });
     expect(lib.functions[0]).not.toHaveProperty("useThis");
   });
 });
 
 describe("functionTemplateProblem", () => {
+  it("validates optional parameters and defaults", () => {
+    const base = template({
+      callable: true,
+      params: ["a", "b"],
+      optional: ["b"],
+      defaults: { b: "0.8" },
+    });
+    expect(functionTemplateProblem(base)).toBeNull();
+    expect(functionTemplateProblem({ ...base, defaults: { a: "1" } })).toMatch(
+      /optional/i,
+    );
+    expect(functionTemplateProblem({ ...base, optional: ["c"] })).toMatch(
+      /parameter list/i,
+    );
+    expect(
+      functionTemplateProblem({ ...base, defaults: { b: "a +" } }),
+    ).toMatch(/default/i);
+  });
+
   it("accepts a valid expression and a valid statement", () => {
     expect(functionTemplateProblem(template())).toBeNull();
     expect(

@@ -30,6 +30,16 @@ export function migrateFunctionLibrary(raw: unknown): FunctionLibrary {
           t.params.every((p: unknown) => typeof p === "string")
             ? { params: t.params as string[] }
             : {}),
+          ...(Array.isArray(t.optional) &&
+          t.optional.every((p: unknown) => typeof p === "string")
+            ? { optional: t.optional as string[] }
+            : {}),
+          ...(t.defaults &&
+          typeof t.defaults === "object" &&
+          !Array.isArray(t.defaults) &&
+          Object.values(t.defaults).every((v) => typeof v === "string")
+            ? { defaults: t.defaults as Record<string, string> }
+            : {}),
         }))
     : [];
   return {
@@ -71,6 +81,39 @@ export function functionTemplateProblem(
       }
       if (seen.has(param)) return `Duplicate parameter "${param}".`;
       seen.add(param);
+    }
+    const optional = template.optional ?? [];
+    if (
+      !Array.isArray(optional) ||
+      optional.some((name) => typeof name !== "string")
+    ) {
+      return "The optional parameters must be a list.";
+    }
+    const optionalSet = new Set(optional);
+    for (const name of optionalSet) {
+      if (!params.includes(name)) {
+        return `Optional parameter "${name}" is not in the parameter list.`;
+      }
+    }
+    const defaults = template.defaults;
+    if (defaults !== undefined) {
+      if (
+        !defaults ||
+        typeof defaults !== "object" ||
+        Array.isArray(defaults)
+      ) {
+        return "The defaults must be an object.";
+      }
+      for (const [name, value] of Object.entries(defaults)) {
+        if (!optionalSet.has(name)) {
+          return `Default "${name}" needs an optional parameter.`;
+        }
+        if (typeof value !== "string" || !value.trim()) {
+          return `The default for "${name}" is empty.`;
+        }
+        const problem = checkExpression(value);
+        if (problem) return `Default for "${name}": ${problem}`;
+      }
     }
   }
   return template.mode === "statements"

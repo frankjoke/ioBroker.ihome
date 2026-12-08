@@ -209,7 +209,10 @@
     remembered = view.hasFocus ? { from: main.from, to: main.to } : null;
   }
 
-  export function insert(text: string, cursorOffset?: number): void {
+  export function insert(
+    text: string,
+    selection?: { from: number; to: number },
+  ): void {
     if (!view) {
       onchange(code + text);
       return;
@@ -217,9 +220,11 @@
     const length = view.state.doc.length;
     const target = remembered ?? { from: length, to: length };
     remembered = null;
+    const from = selection?.from ?? text.length;
+    const to = selection?.to ?? from;
     view.dispatch({
       changes: { from: target.from, to: target.to, insert: text },
-      selection: { anchor: target.from + (cursorOffset ?? text.length) },
+      selection: { anchor: target.from + from, head: target.from + to },
     });
     view.focus();
   }

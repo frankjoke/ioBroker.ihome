@@ -149,10 +149,13 @@
     end = textarea.selectionEnd;
   }
 
-  async function insertText(text: string, cursorOffset?: number) {
+  async function insertText(
+    text: string,
+    selection?: { from: number; to: number },
+  ) {
     picking = false;
     if (cm) {
-      cm.insert(text, cursorOffset);
+      cm.insert(text, selection);
       return;
     }
     // A button pressed without a focused field appends instead of inserting at 0.
@@ -160,11 +163,13 @@
     const next = insertAtCaret(code, from, to, text);
     onchange(next.text);
     await tick();
-    const caret = next.caret - (text.length - (cursorOffset ?? text.length));
+    const base = next.caret - text.length;
+    const startAt = base + (selection?.from ?? text.length);
+    const endAt = base + (selection?.to ?? selection?.from ?? text.length);
     textarea?.focus();
-    textarea?.setSelectionRange(caret, caret);
-    start = caret;
-    end = caret;
+    textarea?.setSelectionRange(startAt, endAt);
+    start = startAt;
+    end = endAt;
     focusedBeforePress = true;
   }
 
@@ -280,8 +285,17 @@
           );
           select.selectedIndex = 0;
           if (!entry) return;
-          const text = `fn(${JSON.stringify(entry.name)})`;
-          void insertText(text, text.length - 1);
+          const args = entry.params ?? [];
+          const prefix = args.length
+            ? `fn(${JSON.stringify(entry.name)}, `
+            : `fn(${JSON.stringify(entry.name)}`;
+          const text = args.length
+            ? `${prefix}${args.join(", ")})`
+            : `${prefix})`;
+          const selection = args.length
+            ? { from: prefix.length, to: prefix.length + args[0].length }
+            : { from: text.length - 1, to: text.length - 1 };
+          void insertText(text, selection);
         }}
       >
         <option value="">— function —</option>

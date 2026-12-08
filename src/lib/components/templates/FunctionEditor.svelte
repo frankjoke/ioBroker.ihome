@@ -60,6 +60,8 @@
   const isDirty = $derived(JSON.stringify(draft) !== JSON.stringify(template));
   const callable = $derived(draft.callable === true);
   const params = $derived(draft.params ?? []);
+  const optional = $derived(draft.optional ?? []);
+  const defaults = $derived(draft.defaults ?? {});
   $effect(() => {
     dirty = isDirty;
   });
@@ -76,18 +78,94 @@
     patch({ callable: on ? undefined : true });
   }
 
-  function setParam(index: number, value: string) {
-    const next = [...params];
-    next[index] = value;
-    patch({ params: next });
+  /** Renaming a parameter carries its optional flag and default along. */
+  function renameParam(index: number, value: string) {
+    const oldName = params[index];
+    if (oldName === value) return;
+    const nextParams = [...params];
+    nextParams[index] = value;
+    const nextOptional = optional.map((name) =>
+      name === oldName ? value : name,
+    );
+    const nextDefaults: Record<string, string> = {};
+    for (const [name, fallback] of Object.entries(defaults)) {
+      nextDefaults[name === oldName ? value : name] = fallback;
+    }
+    patch({
+      params: nextParams,
+      optional: nextOptional.length ? nextOptional : undefined,
+      defaults: Object.keys(nextDefaults).length ? nextDefaults : undefined,
+    });
+  }
+
+  function uniqueParamName(): string {
+    let index = params.length + 1;
+    let name = `param${index}`;
+    while (params.includes(name)) name = `param${++index}`;
+    return name;
   }
 
   function addParam() {
-    patch({ params: [...params, ""] });
+    patch({ params: [...params, uniqueParamName()] });
   }
 
   function removeParam(index: number) {
-    patch({ params: params.filter((_, i) => i !== index) });
+    const name = params[index];
+    const nextOptional = optional.filter((entry) => entry !== name);
+    const nextDefaults: Record<string, string> = {};
+    for (const [key, value] of Object.entries(defaults)) {
+      if (key !== name) nextDefaults[key] = value;
+    }
+    patch({
+      params: params.filter((_, i) => i !== index),
+      optional: nextOptional.length ? nextOptional : undefined,
+      defaults: Object.keys(nextDefaults).length ? nextDefaults : undefined,
+    });
+  }
+
+  function isOptional(name: string): boolean {
+    return optional.includes(name);
+  }
+
+  function setOptional(name: string, on: boolean) {
+    const next = on
+      ? optional.includes(name)
+        ? optional
+        : [...optional, name]
+      : optional.filter((entry) => entry !== name);
+    const nextDefaults: Record<string, string> = {};
+    for (const [key, value] of Object.entries(defaults)) {
+      if (next.includes(key)) nextDefaults[key] = value;
+    }
+    patch({
+      optional: next.length ? next : undefined,
+      defaults: Object.keys(nextDefaults).length ? nextDefaults : undefined,
+    });
+  }
+
+  function setDefault(name: string, raw: string) {
+    const nextDefaults = { ...defaults };
+    if (raw.trim()) nextDefaults[name] = raw;
+    else delete nextDefaults[name];
+    patch({
+      defaults: Object.keys(nextDefaults).length ? nextDefaults : undefined,
+    });
+  }
+
+  /** Bare text becomes a string literal; JSON keeps its type. */
+  function normalizeDefault(raw: string): string {
+    const text = raw.trim();
+    if (!text) return "";
+    try {
+      JSON.parse(text);
+      return text;
+    } catch {
+      return JSON.stringify(raw);
+    }
+  }
+
+  function commitDefault(name: string) {
+    setDefault(name, normalizeDefault(defaults[name] ?? ""));
   }
 
   export function save() {
@@ -189,12 +267,35 @@
       {#each params as param, index (index)}
         <div class="param-row">
           <input
+            class="param-name"
             type="text"
             value={param}
             aria-label={`Parameter ${index + 1}`}
             placeholder="name"
-            oninput={(e) => setParam(index, e.currentTarget.value)}
+            oninput={(e) => renameParam(index, e.currentTarget.value)}
           />
+          <label
+            class="check"
+            title="An optional parameter may be omitted; missing means undefined or its default."
+          >
+            <input
+              type="checkbox"
+              checked={isOptional(param)}
+              onchange={(e) => setOptional(param, e.currentTarget.checked)}
+            />
+            <span>Optional</span>
+          </label>
+          {#if isOptional(param)}
+            <input
+              class="param-default"
+              type="text"
+              value={defaults[param] ?? ""}
+              placeholder="default"
+              aria-label={`Default for ${param}`}
+              oninput={(e) => setDefault(param, e.currentTarget.value)}
+              onblur={() => commitDefault(param)}
+            />
+          {/if}
           <IconButton
             icon="delete"
             label={`Remove parameter ${index + 1}`}
@@ -202,6 +303,12 @@
           />
         </div>
       {/each}
+      {#if optional.length > 0}
+        <p class="hint text-muted">
+          A missing optional argument uses its default; bare text is stored as a
+          string, so quote text like "warn".
+        </p>
+      {/if}
       {#if params.length === 0}
         <p class="hint text-muted">
           No parameters — the function is called as fn("name").
@@ -228,12 +335,18 @@
         shown, not applied.
       </p>
       {#each template.params ?? [] as param, index (index)}
+        {@const fallback = template.defaults?.[param]}
+        {@const isOpt = (template.optional ?? []).includes(param)}
         <label class="field"
-          ><span class="label-mono">{param}</span>
+          ><span class="label-mono">{param}{isOpt ? "?" : ""}</span>
           <input
             type="text"
             bind:value={argsText[index]}
-            placeholder="value"
+            placeholder={isOpt
+              ? fallback
+                ? `default ${fallback}`
+                : "optional"
+              : "value"}
           /></label
         >
       {/each}
@@ -373,7 +486,20 @@
     display: flex;
     gap: 4px;
     align-items: center;
+    flex-wrap: wrap;
     padding: 0.35rem 0;
+  }
+
+  .param-row .param-name {
+    flex: 1 1 8rem;
+  }
+
+  .param-row .param-default {
+    flex: 0 1 10rem;
+  }
+
+  .param-row .check {
+    flex: 0 0 auto;
   }
 
   /* One grey line between parameters, like the local variable rows. */

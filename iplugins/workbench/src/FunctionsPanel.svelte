@@ -160,7 +160,10 @@
 
   function signature(fn: FunctionTemplate): string {
     if (fn.callable !== true) return "snippet";
-    const args = (fn.params ?? []).map((param) => param || "…");
+    const optional = new Set(fn.optional ?? []);
+    const args = (fn.params ?? []).map(
+      (param) => `${param || "…"}${optional.has(param) ? "?" : ""}`,
+    );
     return `fn("${fn.name}"${args.length ? `, ${args.join(", ")}` : ""})`;
   }
 </script>
