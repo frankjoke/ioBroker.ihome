@@ -88,6 +88,7 @@
           <CodeField
             code={row.do?.code ?? ""}
             mode="statements"
+            fnPicker
             label="Function"
             hint="fetchJson(url, (data, error) => …)"
             minRows={3}
