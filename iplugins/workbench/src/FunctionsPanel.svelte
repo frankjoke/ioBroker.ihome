@@ -465,14 +465,6 @@
     overflow-y: auto;
   }
 
-  /* Keep the open line and its Save visible while its editor scrolls. */
-  .function-list :global(.item.open > .item-line) {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: var(--card-background);
-  }
-
   .kind {
     display: inline-flex;
     flex: 0 0 auto;
