@@ -4,6 +4,13 @@
   import NameModal from "#lib/components/common/NameModal.svelte";
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import FunctionEditor from "#lib/components/templates/FunctionEditor.svelte";
+  import ImportTemplateModal from "#lib/components/templates/ImportTemplateModal.svelte";
+  import { exportTemplate } from "#lib/template-export.ts";
+  import { functionTemplateProblem } from "#lib/config/functions.ts";
+  import {
+    prepareTemplateImport,
+    type TemplateFile,
+  } from "#lib/config/template-file.ts";
   import { deleteTitle } from "#lib/utils/delete-title.ts";
   import { newId } from "#lib/utils/ids.ts";
   import { FUNCTIONS_GUIDE } from "#lib/config/page-guides.ts";
@@ -26,6 +33,7 @@
   let sortDir = $state<"asc" | "desc">("asc");
   let pendingCreate = $state(false);
   let pendingDelete = $state<FunctionTemplate | null>(null);
+  let importOpen = $state(false);
   let inlineForm = $state<HTMLElement>();
   let skipAutoScroll = false;
 
@@ -97,6 +105,34 @@
     ) {
       return "Another function uses this name.";
     }
+    return null;
+  }
+
+  /** Import a snippet/function file as a new entry (never overwrite an id). */
+  function importEntry(file: TemplateFile, name: string): string | null {
+    if (file.kind !== "snippet") {
+      return "This is not a function or snippet file.";
+    }
+    if (!writable) {
+      return "Function templates could not be loaded — the import was not saved.";
+    }
+    const prepared = prepareTemplateImport(
+      "snippet",
+      file.definition,
+      all.map((fn) => fn.id),
+      name,
+    );
+    const candidate = prepared.definition as unknown as FunctionTemplate;
+    candidate.name = candidate.name.trim() || name.trim();
+    const problem = functionTemplateProblem(candidate);
+    if (problem) return problem;
+    if (nameProblem(candidate.name)) {
+      return "Another function uses this name.";
+    }
+    upsertFunction(candidate);
+    saveFunctions();
+    query = "";
+    selectedId = candidate.id;
     return null;
   }
 
@@ -176,6 +212,12 @@
     alwaysOpen={false}
   >
     {#snippet actions()}
+      <IconButton
+        icon="upload"
+        label="Import function or snippet"
+        title="Import"
+        onclick={() => (importOpen = true)}
+      />
       <button
         type="button"
         class="btn btn-primary btn-sm"
@@ -283,6 +325,12 @@
               </button>
             {/if}
             <IconButton
+              icon="download"
+              label={`Export ${fn.name}`}
+              title="Export"
+              onclick={() => exportTemplate("snippet", $state.snapshot(fn))}
+            />
+            <IconButton
               icon="content_copy"
               label={`Duplicate ${fn.name}`}
               title="Duplicate"
@@ -332,6 +380,13 @@
     confirmLabel="Delete"
     onConfirm={remove}
     onCancel={() => (pendingDelete = null)}
+  />
+{/if}
+
+{#if importOpen}
+  <ImportTemplateModal
+    onImport={importEntry}
+    onClose={() => (importOpen = false)}
   />
 {/if}
 
