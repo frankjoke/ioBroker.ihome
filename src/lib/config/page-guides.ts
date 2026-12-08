@@ -142,7 +142,7 @@ A callable function is named code with parameters, defined once and used everywh
 - Leave **Snippet** off to call it as \`fn("name", …args)\`.
 - Check **Snippet** to keep the code insertable in a code field instead; it is not callable and gets no parameters or Test.
 - **Test** runs the saved function with literal values. Writes, messages and notifications are shown, not applied.
-- \`this\` is the caller's action/logic state when **Use this** is on; otherwise the function gets a fresh object.
+- \`this\` is always the caller's action/logic state; Test starts with a fresh object. Formula fields have no \`this\`, so call a function from an action or logic instead.
 - Functions are synchronous. \`fetchJson\` and plugin results stay in the action's callback.
 
 **Usages**

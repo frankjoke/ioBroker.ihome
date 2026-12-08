@@ -250,6 +250,7 @@
   let search = $state("");
   let roomFilter = $state("");
   let functionFilter = $state("");
+  let sortDir = $state<"asc" | "desc">("asc");
 
   function startCreate(next: "machine" | "action") {
     pendingCreate = next;
@@ -290,16 +291,21 @@
 
   const shownLogics = $derived.by(() => {
     const q = search.trim().toLowerCase();
-    return doc.logics.filter((logic) => {
-      if (q && !logic.name.toLowerCase().includes(q)) return false;
-      if (logic.kind !== view) return false;
-      if (roomFilter || functionFilter) {
-        const enums = logicEnums(logic);
-        if (roomFilter && !enums.includes(roomFilter)) return false;
-        if (functionFilter && !enums.includes(functionFilter)) return false;
-      }
-      return true;
-    });
+    return doc.logics
+      .filter((logic) => {
+        if (q && !logic.name.toLowerCase().includes(q)) return false;
+        if (logic.kind !== view) return false;
+        if (roomFilter || functionFilter) {
+          const enums = logicEnums(logic);
+          if (roomFilter && !enums.includes(roomFilter)) return false;
+          if (functionFilter && !enums.includes(functionFilter)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const order = a.name.localeCompare(b.name);
+        return sortDir === "asc" ? order : -order;
+      });
   });
 
   const selectedLogic = $derived(
@@ -684,7 +690,24 @@
     <div class="filter-block">
       <span class="label-mono">Filters</span>
       <div class="filter-bar">
-        <input type="search" placeholder="Search logic…" bind:value={search} />
+        <div class="search-sort">
+          <input
+            type="search"
+            placeholder="Search logic…"
+            bind:value={search}
+          />
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            title="Sort by name"
+            aria-label={`Sort by name ${sortDir === "asc" ? "descending" : "ascending"}`}
+            onclick={() => (sortDir = sortDir === "asc" ? "desc" : "asc")}
+          >
+            <span class="material-symbols-outlined" aria-hidden="true"
+              >{sortDir === "asc" ? "arrow_upward" : "arrow_downward"}</span
+            >
+          </button>
+        </div>
         <MultiSelect
           options={roomOptions}
           selected={roomFilter ? [roomFilter] : []}
@@ -964,9 +987,20 @@
     gap: 0.5rem;
   }
 
-  .filter-bar > input[type="search"] {
+  .search-sort {
+    display: flex;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .search-sort > input[type="search"] {
+    flex: 1 1 auto;
     min-width: 0;
     padding: 0.35rem;
+  }
+
+  .search-sort .btn {
+    flex: 0 0 auto;
   }
 
   @media (max-width: 640px) {
@@ -974,7 +1008,7 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .filter-bar > input[type="search"] {
+    .search-sort {
       grid-column: 1 / -1;
     }
   }

@@ -791,7 +791,6 @@ class IHome extends utils.Adapter {
           code,
           callable: true,
           params,
-          ...(entry.useThis === true ? { useThis: true } : {}),
         });
       }
       return out;

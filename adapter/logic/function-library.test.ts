@@ -73,7 +73,7 @@ describe("fn in a logic runtime", () => {
     expect(writes.at(-1)?.[1]).toBe(70.7);
   });
 
-  it("binds the caller's this only when useThis is set", () => {
+  it("always binds the caller's this", () => {
     const functions = [
       def({
         id: "hit",
@@ -81,7 +81,6 @@ describe("fn in a logic runtime", () => {
         mode: "statements",
         code: "this.hits = (this.hits ?? 0) + 1; return this.hits",
         params: [],
-        useThis: true,
       }),
       def({
         id: "see",
@@ -89,7 +88,6 @@ describe("fn in a logic runtime", () => {
         mode: "expression",
         code: "this.hits ?? 'none'",
         params: [],
-        useThis: true,
       }),
       def({
         id: "plain",
@@ -109,7 +107,7 @@ describe("fn in a logic runtime", () => {
       },
       0,
     );
-    expect(writes.map((w) => w[1])).toEqual([8, 9, 9, "none"]);
+    expect(writes.map((w) => w[1])).toEqual([8, 9, 9, 9]);
   });
 
   it("rejects unknown functions and recursion depth", () => {

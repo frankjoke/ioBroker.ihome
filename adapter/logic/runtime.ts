@@ -585,9 +585,9 @@ export function createLogicRuntime(
     if (functionDepth >= 32) {
       throw new Error("function call depth exceeded");
     }
-    const receiver = entry.useThis
-      ? (thisObject ?? Object.create(null))
-      : Object.create(null);
+    // Callables always see the caller's state object; a top-level test passes
+    // its own fresh object.
+    const receiver = thisObject ?? Object.create(null);
     functionDepth += 1;
     objects.push(receiver);
     try {

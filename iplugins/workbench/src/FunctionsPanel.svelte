@@ -175,15 +175,6 @@
     {#snippet actions()}
       <button
         type="button"
-        class="btn btn-outline btn-sm"
-        title="Sort by name"
-        aria-label={`Sort by name ${sortDir === "asc" ? "descending" : "ascending"}`}
-        onclick={() => (sortDir = sortDir === "asc" ? "desc" : "asc")}
-      >
-        Sort {sortDir === "asc" ? "↑" : "↓"}
-      </button>
-      <button
-        type="button"
         class="btn btn-primary btn-sm"
         disabled={selectedId !== null}
         onclick={() => (pendingCreate = true)}
@@ -211,6 +202,17 @@
           placeholder="Search name, description or code…"
           bind:value={query}
         />
+        <button
+          type="button"
+          class="btn btn-outline btn-sm"
+          title="Sort by name"
+          aria-label={`Sort by name ${sortDir === "asc" ? "descending" : "ascending"}`}
+          onclick={() => (sortDir = sortDir === "asc" ? "desc" : "asc")}
+        >
+          <span class="material-symbols-outlined" aria-hidden="true"
+            >{sortDir === "asc" ? "arrow_upward" : "arrow_downward"}</span
+          >
+        </button>
       </div>
     </div>
   {/if}
@@ -258,18 +260,6 @@
           >
             {fn.callable === true ? "callable" : "snippet"}
           </span>
-          {#if fn.callable === true}
-            <span
-              class="badge"
-              class:badge-secondary={fn.useThis === true}
-              class:off={fn.useThis !== true}
-              title={fn.useThis === true
-                ? "Receives the caller's this"
-                : "Gets a fresh this"}
-            >
-              this
-            </span>
-          {/if}
           {#if fn.callable === true}
             <span class="mono hint text-muted" title="Call signature"
               >{signature(fn)}</span
@@ -352,7 +342,7 @@
 
   .filter-bar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.5rem;
   }
 

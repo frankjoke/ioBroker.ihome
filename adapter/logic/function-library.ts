@@ -9,13 +9,11 @@ export interface CallableDefinition {
   code: string;
   callable?: boolean;
   params?: string[];
-  useThis?: boolean;
 }
 
 export interface CompiledFunction {
   name: string;
   params: string[];
-  useThis: boolean;
   call(thisObject: unknown, args: unknown[]): unknown;
 }
 
@@ -89,7 +87,6 @@ export function compileFunctions(
     out.set(name, {
       name,
       params,
-      useThis: entry.useThis === true,
       call: (thisObject, args) => callable.apply(thisObject, args),
     });
   }

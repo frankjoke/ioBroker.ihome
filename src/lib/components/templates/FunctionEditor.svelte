@@ -71,12 +71,9 @@
     draft = { ...draft, ...update };
   }
 
-  /** A snippet is the special case: not compiled, so no fn(name) and no this. */
+  /** A snippet is the special case: not compiled, so no fn(name). */
   function setSnippet(on: boolean) {
-    patch({
-      callable: on ? undefined : true,
-      ...(on ? { useThis: undefined } : {}),
-    });
+    patch({ callable: on ? undefined : true });
   }
 
   function setParam(index: number, value: string) {
@@ -176,20 +173,6 @@
       />
       <span>Snippet</span>
     </label>
-    {#if callable}
-      <label
-        class="check"
-        title="Pass the caller's action/logic state object as this; leave off for a pure function."
-      >
-        <input
-          type="checkbox"
-          checked={draft.useThis === true}
-          onchange={(e) =>
-            patch({ useThis: e.currentTarget.checked || undefined })}
-        />
-        <span>Use this</span>
-      </label>
-    {/if}
   </div>
   <label class="field"
     ><span class="label-mono">Description</span>

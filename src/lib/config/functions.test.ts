@@ -42,15 +42,14 @@ describe("migrateFunctionLibrary", () => {
           code: "v*9/5+32",
           callable: true,
           params: ["v"],
-          useThis: true,
         },
       ],
     });
     expect(lib.functions[0]).toMatchObject({
       callable: true,
       params: ["v"],
-      useThis: true,
     });
+    expect(lib.functions[0]).not.toHaveProperty("useThis");
   });
 });
 

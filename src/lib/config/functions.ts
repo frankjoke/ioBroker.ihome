@@ -30,7 +30,6 @@ export function migrateFunctionLibrary(raw: unknown): FunctionLibrary {
           t.params.every((p: unknown) => typeof p === "string")
             ? { params: t.params as string[] }
             : {}),
-          ...(t.useThis === true ? { useThis: true } : {}),
         }))
     : [];
   return {
