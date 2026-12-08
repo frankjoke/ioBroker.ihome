@@ -171,7 +171,8 @@ export interface TileLook {
 }
 
 /** The basic logic an active condition offers. */
-export type ActiveOp = "truthy" | "gt" | "gte" | "lt" | "lte" | "eq" | "ne";
+export type ActiveOp =
+  "truthy" | "falsy" | "gt" | "gte" | "lt" | "lte" | "eq" | "ne";
 
 export interface ActiveCondition {
   /** A device control (feature → id → stateId → label), a placeholder hint, or a raw state id. */

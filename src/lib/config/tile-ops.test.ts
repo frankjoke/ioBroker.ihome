@@ -270,6 +270,22 @@ it("evalActive — truthy is the on/off reading", () => {
   expect(evalActive(undefined, true)).toBe(false);
 });
 
+it("evalActive — falsy is the inverse on/off reading; a missing value is inactive", () => {
+  const c = (op: ActiveOp, value?: string): ActiveCondition => ({
+    source: "s",
+    op,
+    value,
+  });
+  expect(evalActive(c("falsy"), false)).toBe(true);
+  expect(evalActive(c("falsy"), 0)).toBe(true);
+  expect(evalActive(c("falsy"), "0")).toBe(true);
+  expect(evalActive(c("falsy"), "off")).toBe(true);
+  expect(evalActive(c("falsy"), true)).toBe(false);
+  expect(evalActive(c("falsy"), "1")).toBe(false);
+  expect(evalActive(c("falsy"), undefined)).toBe(false);
+  expect(evalActive(c("falsy"), null)).toBe(false);
+});
+
 it("evalActive — numeric comparisons when both sides are numbers", () => {
   expect(evalActive({ source: "s", op: "gt", value: "20" }, 22.5)).toBe(true);
   expect(evalActive({ source: "s", op: "gt", value: "20" }, "22.5")).toBe(true);

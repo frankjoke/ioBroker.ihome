@@ -313,6 +313,7 @@
 
   const OPS: { op: ActiveOp; label: string }[] = [
     { op: "truthy", label: "on / truthy" },
+    { op: "falsy", label: "off / falsy" },
     { op: "gt", label: ">" },
     { op: "gte", label: "≥" },
     { op: "lt", label: "<" },
@@ -864,7 +865,7 @@
     edit((t) => {
       if (!t.active) return t;
       const active: ActiveCondition = { ...t.active, op };
-      if (op === "truthy") delete active.value;
+      if (op === "truthy" || op === "falsy") delete active.value;
       return { ...t, active };
     });
   }
@@ -1604,7 +1605,7 @@
                     <option value={o.op}>{o.label}</option>
                   {/each}
                 </select>
-                {#if activeCond.op !== "truthy"}
+                {#if activeCond.op !== "truthy" && activeCond.op !== "falsy"}
                   <input
                     type="text"
                     placeholder="value"

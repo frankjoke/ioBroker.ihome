@@ -3,7 +3,16 @@ import { SIZE_MAX_H, SIZE_MAX_W } from "#lib/config/size-ops.ts";
 import type { DeviceType } from "#lib/types/device.ts";
 import type { ActiveOp, Template } from "#lib/types/display.ts";
 
-const ACTIVE_OPS: ActiveOp[] = ["truthy", "gt", "gte", "lt", "lte", "eq", "ne"];
+const ACTIVE_OPS: ActiveOp[] = [
+  "truthy",
+  "falsy",
+  "gt",
+  "gte",
+  "lt",
+  "lte",
+  "eq",
+  "ne",
+];
 
 function featureProblem(features: unknown): string | null {
   if (!Array.isArray(features)) return "features must be an array.";

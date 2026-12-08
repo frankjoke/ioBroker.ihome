@@ -451,10 +451,10 @@ export function editTile(
 // ------------------------------------------------------------------ active
 
 /**
- * The tile's active reading: `truthy` uses the app's on/off reading; the
- * comparisons go numeric when both sides parse as finite numbers and otherwise
- * compare case-insensitively as text. No condition, an unknown op or a missing
- * value is never active.
+ * The tile's active reading: `truthy`/`falsy` use the app's on/off reading;
+ * the comparisons go numeric when both sides parse as finite numbers and
+ * otherwise compare case-insensitively as text. No condition, an unknown op or
+ * a missing value is never active.
  */
 export function evalActive(
   cond: ActiveCondition | undefined,
@@ -462,6 +462,8 @@ export function evalActive(
 ): boolean {
   if (!cond) return false;
   if (cond.op === "truthy") return truthy(value);
+  if (cond.op === "falsy")
+    return value !== undefined && value !== null && !truthy(value);
   if (cond.value === undefined) return false;
 
   const left = value === null || value === undefined ? "" : String(value);

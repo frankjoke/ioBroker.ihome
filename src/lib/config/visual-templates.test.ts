@@ -162,6 +162,15 @@ describe("template controls", () => {
         [],
       ),
     ).toBeNull();
+    expect(
+      visualTemplateProblem(
+        {
+          ...PRESETS.Light,
+          active: { source: "power", op: "falsy" },
+        },
+        [],
+      ),
+    ).toBeNull();
   });
 
   it("rejects malformed features and active conditions", () => {
