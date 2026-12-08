@@ -150,6 +150,8 @@ export interface LocalControl {
   kind?: "state" | "virtual";
   label?: string;
   feature?: string;
+  /** The slot's own label: rules prefer it as the readable name. */
+  localLabel?: string;
   liveValue?: unknown;
 }
 

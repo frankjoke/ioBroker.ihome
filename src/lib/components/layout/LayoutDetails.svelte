@@ -75,7 +75,8 @@
   } from "#lib/stores/overrides.svelte.ts";
   import { ruleScope } from "#lib/config/rule-ops.ts";
   import { isValidPin } from "#lib/config/pin.svelte.ts";
-  import { evaluateVirtual } from "#lib/config/virtual-ops.ts";
+  import { evaluateVirtual, sanitizeLabel } from "#lib/config/virtual-ops.ts";
+  import { sourceRuleName } from "#lib/config/source-overrides.ts";
   import { getVirtualPool } from "#lib/stores/state-pool.svelte.ts";
   import { toast } from "#lib/stores/toasts.svelte.ts";
   import { copyText } from "#lib/utils/clipboard.ts";
@@ -917,8 +918,34 @@
   }
 
   /**
+   * The name a rule uses for this source: the slot's local label (sanitized)
+   * when it has one, else the source's rule name (override name, control
+   * feature, state-id leaf). The editor shows it after the id so a rule can be
+   * written without opening the state editor.
+   */
+  function ruleHint(
+    source: SlotSource | string,
+    label?: string,
+  ): string | undefined {
+    const local = label?.trim();
+    if (local) return sanitizeLabel(local, new Set());
+    if (typeof source !== "object") return undefined;
+    const override =
+      source.kind === "state" && source.override
+        ? getOverrideRegistry().overrides.find((o) => o.id === source.override)
+        : undefined;
+    const resolved = resolveSlotSource(source, sourceLook);
+    return sourceRuleName({
+      overrideName: override?.name,
+      controlFeature: resolved?.control?.feature,
+      stateId: resolved?.stateId,
+    });
+  }
+
+  /**
    * What a slot row shows next to its kind: the state id (with its override)
-   * for a state, a legacy control reference, or the URL for a frame (S3).
+   * for a state, a legacy control reference, or the URL for a frame (S3). The
+   * parenthesized hint is the name its rules use.
    */
   function slotLabel(slot: Slot): string {
     if (slot.kind === "frame") {
@@ -946,17 +973,25 @@
     }
     const source = slot.source;
     if (!source) return "no source";
-    if (typeof source === "string") return source; // legacy v1 source
+    const hint = ruleHint(source, slot.label);
+    if (typeof source === "string")
+      return hint && hint !== source ? `${source} (${hint})` : source;
     if (source.kind === "state") {
       const override = source.override
         ? getOverrideRegistry().overrides.find((o) => o.id === source.override)
         : undefined;
-      if (override) return `${source.stateId} · ${override.name}`;
-      if (source.override) return `${source.stateId} · override deleted`;
-      return source.stateId;
+      if (override) return `${source.stateId} (${hint ?? override.name})`;
+      if (source.override) return `${source.stateId} (override deleted)`;
+      return hint && hint !== source.stateId
+        ? `${source.stateId} (${hint})`
+        : source.stateId;
     }
-    if (source.kind === "device") return source.device;
-    return `${source.device}.${source.control}`;
+    if (source.kind === "device")
+      return hint && hint !== source.device
+        ? `${source.device} (${hint})`
+        : source.device;
+    const reference = `${source.device}.${source.control}`;
+    return hint && hint !== reference ? `${reference} (${hint})` : reference;
   }
 
   /** The URL held by the selected state, or "" when it is empty/not a string. */

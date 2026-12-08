@@ -947,6 +947,44 @@ it("names a raw state slot from the id leaf, keeping its label", () => {
   });
 });
 
+it("carries a slot's local label into the rule scope", () => {
+  const controls = tileSourceControls(
+    [
+      {
+        kind: "switch",
+        label: "Winter",
+        source: { kind: "state", stateId: "aaa.0.xxx.PoolPumpeWinter" },
+      },
+    ],
+    {
+      states: new Map([["aaa.0.xxx.PoolPumpeWinter", { val: true }]]),
+    },
+  );
+  expect(controls[0]).toMatchObject({
+    feature: "PoolPumpeWinter",
+    localLabel: "Winter",
+  });
+  const locals = ruleScope(controls, []).locals;
+  expect(locals.winter).toBe(true);
+  expect(locals.PoolPumpeWinter).toBe(true);
+});
+
+it("a local slot label does not steal a feature name", () => {
+  const controls = tileSourceControls(
+    [
+      {
+        kind: "switch",
+        label: "Power",
+        source: { kind: "state", stateId: "aaa.0.x.power" },
+      },
+    ],
+    { states: new Map([["aaa.0.x.power", { val: 1 }]]) },
+  );
+  const locals = ruleScope(controls, []).locals;
+  expect(locals.power).toBe(1);
+  expect(locals.power2).toBe(1);
+});
+
 it("resolves a v1 string source through the tile's own control bag", () => {
   const dev = device({
     controls: [{ ...control("c1", "temperature"), liveValue: 21 }],

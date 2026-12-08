@@ -170,14 +170,22 @@ export function tileSourceControls(
       continue;
     }
     const source = slot.source;
+    const localLabel = slot.label?.trim();
     if (typeof source === "string") {
       // A v1 string source (or a resolved `slot:N`): the tile's own bag knows it.
       const found = resolveControl(opts.device?.controls ?? [], source);
-      if (found) out.push(bagControl(found));
+      if (found) {
+        const bag = bagControl(found);
+        if (localLabel) bag.localLabel = localLabel;
+        out.push(bag);
+      }
       continue;
     }
     const entry = control(resolveSlotSource(source, look));
-    if (entry) out.push(entry);
+    if (entry) {
+      if (localLabel) entry.localLabel = localLabel;
+      out.push(entry);
+    }
   }
   for (const id of opts.watchOverrides ?? []) {
     const override = opts.overrides?.find((o) => o.id === id);

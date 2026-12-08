@@ -184,9 +184,10 @@ export interface BadgeDevice {
 /**
  * Rule expressions see the device's controls under **feature** names
  * (`power`, `brightness`, …) — a preset must not depend on what a device's label
- * happens to say. Label names are kept too, so a formula already written
- * against a label keeps working, and the pool helpers (`get`, `values`, …) come
- * along as in the virtual-formula editor. One language, one skill.
+ * happens to say. A slot's own label is the readable name, and the source
+ * label/feature stay aliases, so a formula already written against one keeps
+ * working. The pool helpers (`get`, `values`, …) come along as in the
+ * virtual-formula editor. One language, one skill.
  */
 export function ruleScope(
   controls: LocalControl[],
@@ -216,8 +217,14 @@ export function ruleScope(
     locals[v.key] = v.value;
     taken.add(v.key);
   }
-  // Labels come last and take a suffix on collision, so a formula written
-  // against a label keeps working without stealing a feature name.
+  // The tile's local slot label is the readable name; it comes after features
+  // and variables, so it cannot shadow either.
+  for (const c of controls ?? []) {
+    if (!c.localLabel) continue;
+    locals[sanitizeLabel(c.localLabel, taken)] = c.liveValue;
+  }
+  // Source labels come last and take a suffix on collision, so a formula
+  // written against one keeps working without stealing another name.
   for (const c of controls ?? []) {
     locals[sanitizeLabel(c.label, taken)] = c.liveValue;
   }
