@@ -674,6 +674,7 @@
                   />
                 </div>
                 <CodeField
+                  fnPicker
                   code={row.if.code}
                   {logics}
                   inputs={logic.inputs}
@@ -884,6 +885,7 @@
                                 {/if}
                               </div>
                               <CodeField
+                                fnPicker
                                 code={state.enter?.code ?? ""}
                                 mode="statements"
                                 label="On enter"
@@ -914,6 +916,7 @@
                                 {/if}
                               </div>
                               <CodeField
+                                fnPicker
                                 code={state.exit?.code ?? ""}
                                 mode="statements"
                                 label="On exit"
@@ -959,6 +962,7 @@
                   />
                 {:else}
                   <CodeField
+                    fnPicker
                     code={init.state.code}
                     {logics}
                     inputs={logic.inputs}

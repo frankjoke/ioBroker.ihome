@@ -14,6 +14,67 @@ export function snippetChoices(
 }
 
 /** Snippets plus the saved formula code templates, which are expressions. */
+/**
+ * One list for the code-field picker: callables (inserted as `fn(...)`) and
+ * snippets/formulas (inserted as raw code). Callables ignore the field mode —
+ * a call is an expression in both — while snippets keep the mode filter.
+ */
+export function libraryChoices(
+  functions: FunctionTemplate[],
+  formulas: FormulaTemplate[],
+  mode: SnippetMode,
+  pluginFunctions: Sourced<FunctionTemplate>[] = [],
+  pluginFormulas: Sourced<FormulaTemplate>[] = [],
+  allowFunctions = false,
+): FunctionTemplate[] {
+  const modeOk = (entry: FunctionTemplate) =>
+    mode === "both" || entry.mode === mode;
+  const out: FunctionTemplate[] = [];
+  for (const entry of [...BUILTIN_FUNCTIONS, ...functions]) {
+    if (entry.callable === true) {
+      if (allowFunctions) out.push(entry);
+    } else if (modeOk(entry)) {
+      out.push(entry);
+    }
+  }
+  for (const source of pluginFunctions) {
+    const entry = {
+      ...source.value,
+      id: source.key,
+      name: `${source.value.name} — ${source.plugin.name}`,
+    };
+    if (entry.callable === true) {
+      if (allowFunctions) out.push(entry);
+    } else if (modeOk(entry)) {
+      out.push(entry);
+    }
+  }
+  if (mode !== "statements") {
+    for (const formula of formulas) {
+      if (!String(formula.expr ?? "").trim()) continue;
+      out.push({
+        id: `formula:${formula.id}`,
+        name: `Formula: ${formula.name}`,
+        description: formula.notes,
+        mode: "expression",
+        code: formula.expr,
+      });
+    }
+    for (const source of pluginFormulas) {
+      if (!String(source.value.expr ?? "").trim()) continue;
+      out.push({
+        id: source.key,
+        name: `Formula: ${source.value.name} — ${source.plugin.name}`,
+        description: source.value.notes,
+        mode: "expression",
+        code: source.value.expr,
+      });
+    }
+  }
+  return out;
+}
+
+/** The snippet-only subset, kept for the generic snippet picker. */
 export function codeTemplateChoices(
   functions: FunctionTemplate[],
   formulas: FormulaTemplate[],
@@ -21,32 +82,12 @@ export function codeTemplateChoices(
   pluginFunctions: Sourced<FunctionTemplate>[] = [],
   pluginFormulas: Sourced<FormulaTemplate>[] = [],
 ): FunctionTemplate[] {
-  const snippets = snippetChoices(functions, mode);
-  const pluginSnippets = pluginFunctions
-    .map((source) => ({
-      ...source.value,
-      id: source.key,
-      name: `${source.value.name} — ${source.plugin.name}`,
-    }))
-    .filter((entry) => mode === "both" || entry.mode === mode);
-  if (mode === "statements") return [...snippets, ...pluginSnippets];
-  const templates: FunctionTemplate[] = formulas
-    .filter((formula) => String(formula.expr ?? "").trim())
-    .map((formula) => ({
-      id: `formula:${formula.id}`,
-      name: `ƒ ${formula.name}`,
-      description: formula.notes,
-      mode: "expression" as const,
-      code: formula.expr,
-    }));
-  const pluginTemplates: FunctionTemplate[] = pluginFormulas
-    .filter((source) => String(source.value.expr ?? "").trim())
-    .map((source) => ({
-      id: source.key,
-      name: `ƒ ${source.value.name} — ${source.plugin.name}`,
-      description: source.value.notes,
-      mode: "expression" as const,
-      code: source.value.expr,
-    }));
-  return [...snippets, ...pluginSnippets, ...templates, ...pluginTemplates];
+  return libraryChoices(
+    functions,
+    formulas,
+    mode,
+    pluginFunctions,
+    pluginFormulas,
+    false,
+  );
 }

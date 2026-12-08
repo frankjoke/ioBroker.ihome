@@ -247,6 +247,7 @@
         </button>
       </div>
       <CodeField
+        fnPicker
         code={draft.expr.code}
         label="Result"
         placeholder={RESULT_PLACEHOLDER}

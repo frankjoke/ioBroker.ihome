@@ -1,8 +1,5 @@
 <script lang="ts">
-  import {
-    codeTemplateChoices,
-    type SnippetMode,
-  } from "#lib/config/snippets.ts";
+  import { libraryChoices, type SnippetMode } from "#lib/config/snippets.ts";
   import { getFunctions } from "#lib/stores/functions.svelte.ts";
   import { getFormulas } from "#lib/stores/formulas.svelte.ts";
   import {
@@ -14,17 +11,17 @@
 
   let {
     mode = "both",
+    allowFunctions = false,
     onInsert,
     onBeforeOpen,
     label = "Insert a code template",
-    hideCallables = false,
   }: {
     mode?: SnippetMode;
-    onInsert: (code: string) => void;
+    /** Include callables, inserted as fn(name, …args) calls. */
+    allowFunctions?: boolean;
+    onInsert: (text: string, selection?: { from: number; to: number }) => void;
     onBeforeOpen?: () => void;
     label?: string;
-    /** A field with its own fn picker keeps callables out of the raw inserts. */
-    hideCallables?: boolean;
   } = $props();
 
   $effect(() => {
@@ -34,15 +31,36 @@
 
   const pluginSet = $derived(getPluginContributions());
   const choices = $derived(
-    codeTemplateChoices(
+    libraryChoices(
       getFunctions(),
       getFormulas(),
       mode,
       pluginSet.functions,
       pluginSet.formulas,
-    ).filter((entry) => !hideCallables || entry.callable !== true),
+      allowFunctions,
+    ),
   );
+  const functions = $derived(
+    choices.filter((entry) => entry.callable === true),
+  );
+  const snippets = $derived(choices.filter((entry) => entry.callable !== true));
   const byId = $derived(new Map(choices.map((entry) => [entry.id, entry])));
+
+  function pick(choice: (typeof choices)[number]): void {
+    if (choice.callable === true) {
+      const args = choice.params ?? [];
+      const prefix = args.length
+        ? `fn(${JSON.stringify(choice.name)}, `
+        : `fn(${JSON.stringify(choice.name)}`;
+      const text = args.length ? `${prefix}${args.join(", ")})` : `${prefix})`;
+      const selection = args.length
+        ? { from: prefix.length, to: prefix.length + args[0].length }
+        : { from: text.length - 1, to: text.length - 1 };
+      onInsert(text, selection);
+      return;
+    }
+    onInsert(choice.code);
+  }
 </script>
 
 <select
@@ -54,13 +72,24 @@
     const select = event.currentTarget;
     const choice = byId.get(select.value);
     select.selectedIndex = 0;
-    if (choice) onInsert(choice.code);
+    if (choice) pick(choice);
   }}
 >
-  <option value="">— code template —</option>
-  {#each choices as choice (choice.id)}
-    <option value={choice.id}>{choice.name}</option>
-  {/each}
+  <option value="">— insert —</option>
+  {#if functions.length}
+    <optgroup label="ƒ Functions">
+      {#each functions as entry (entry.id)}
+        <option value={entry.id}>{entry.name}</option>
+      {/each}
+    </optgroup>
+  {/if}
+  {#if snippets.length}
+    <optgroup label="<> Snippets">
+      {#each snippets as entry (entry.id)}
+        <option value={entry.id}>{entry.name}</option>
+      {/each}
+    </optgroup>
+  {/if}
 </select>
 
 {#if pluginContributionsProblem() || pluginSet.problems.length}

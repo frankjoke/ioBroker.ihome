@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { BUILTIN_FUNCTIONS } from "./function-presets";
-import { codeTemplateChoices, snippetChoices } from "./snippets";
+import {
+  codeTemplateChoices,
+  libraryChoices,
+  snippetChoices,
+} from "./snippets";
 
 describe("codeTemplateChoices", () => {
   it("adds saved formulas to expression choices, never to statements", () => {
@@ -16,6 +20,49 @@ describe("codeTemplateChoices", () => {
         entry.id.startsWith("formula:"),
       ),
     ).toBe(false);
+  });
+});
+
+describe("libraryChoices", () => {
+  const callable = {
+    id: "u-fn",
+    name: "Callable",
+    mode: "statements" as const,
+    code: "return 1",
+    callable: true,
+    params: [] as string[],
+  };
+  const snippet = {
+    id: "u-snip",
+    name: "Snippet",
+    mode: "expression" as const,
+    code: "1 + 1",
+  };
+
+  it("lists callables only when functions are allowed, regardless of mode", () => {
+    expect(
+      libraryChoices([callable], [], "expression", [], [], false).some(
+        (entry) => entry.id === "u-fn",
+      ),
+    ).toBe(false);
+    expect(
+      libraryChoices([callable], [], "expression", [], [], true).some(
+        (entry) => entry.id === "u-fn",
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps snippets filtered by the field mode", () => {
+    expect(
+      libraryChoices([snippet], [], "statements", [], [], true).some(
+        (entry) => entry.id === "u-snip",
+      ),
+    ).toBe(false);
+    expect(
+      libraryChoices([snippet], [], "expression", [], [], true).some(
+        (entry) => entry.id === "u-snip",
+      ),
+    ).toBe(true);
   });
 });
 

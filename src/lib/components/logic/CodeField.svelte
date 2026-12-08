@@ -10,7 +10,6 @@
   import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
   import Icon from "#lib/components/common/Icon.svelte";
   import SnippetSelect from "#lib/components/templates/SnippetSelect.svelte";
-  import { getFunctions } from "#lib/stores/functions.svelte.ts";
   import {
     gotoInsertAt,
     insertAtCaret,
@@ -95,9 +94,6 @@
   );
   const spans = $derived(highlightCode(code));
   const inputEntries = $derived(Object.entries(inputs));
-  const callableChoices = $derived(
-    fnPicker ? getFunctions().filter((entry) => entry.callable === true) : [],
-  );
   const errorId = $props.id();
   const hintId = `${errorId}-hint`;
 
@@ -266,43 +262,13 @@
     {:else}
       <SnippetSelect
         {mode}
-        hideCallables={fnPicker}
+        allowFunctions={fnPicker}
+        label={fnPicker
+          ? "Insert a function or snippet"
+          : "Insert a code template"}
         onBeforeOpen={rememberSelection}
         onInsert={insertText}
       />
-    {/if}
-    {#if callableChoices.length > 0}
-      <select
-        class="function-picker"
-        aria-label="Insert a function call"
-        title="Insert a function call"
-        value=""
-        onmousedown={rememberSelection}
-        onchange={(event) => {
-          const select = event.currentTarget;
-          const entry = callableChoices.find(
-            (item) => item.id === select.value,
-          );
-          select.selectedIndex = 0;
-          if (!entry) return;
-          const args = entry.params ?? [];
-          const prefix = args.length
-            ? `fn(${JSON.stringify(entry.name)}, `
-            : `fn(${JSON.stringify(entry.name)}`;
-          const text = args.length
-            ? `${prefix}${args.join(", ")})`
-            : `${prefix})`;
-          const selection = args.length
-            ? { from: prefix.length, to: prefix.length + args[0].length }
-            : { from: text.length - 1, to: text.length - 1 };
-          void insertText(text, selection);
-        }}
-      >
-        <option value="">— function —</option>
-        {#each callableChoices as entry (entry.id)}
-          <option value={entry.id}>{entry.name}</option>
-        {/each}
-      </select>
     {/if}
     {#if inputEntries.length > 0}
       <div class="badges">

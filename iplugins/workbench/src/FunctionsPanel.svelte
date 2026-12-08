@@ -240,11 +240,11 @@
           <span
             class="kind text-muted"
             role="img"
-            aria-label="Function"
-            title="Function"
+            aria-label={fn.callable === true ? "Function" : "Snippet"}
+            title={fn.callable === true ? "Function" : "Snippet"}
           >
             <span class="material-symbols-outlined" aria-hidden="true"
-              >code</span
+              >{fn.callable === true ? "functions" : "code"}</span
             >
           </span>
           <button type="button" class="name" onclick={() => select(fn)}>
