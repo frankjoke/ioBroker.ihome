@@ -5,6 +5,7 @@
   import VariablesPanel from "#lib/components/variables/VariablesPanel.svelte";
   import PinGate from "#lib/iplugin/PinGate.svelte";
   import ToastHost from "#lib/components/common/ToastHost.svelte";
+  import MessageToasts from "#lib/components/common/MessageToasts.svelte";
   import StateIdMenuHost from "#lib/components/common/StateIdMenuHost.svelte";
   import {
     WORKBENCH_TABS,
@@ -276,6 +277,9 @@
 {/if}
 
 <ToastHost />
+{#if !context.embedded}
+  <MessageToasts />
+{/if}
 <StateIdMenuHost />
 
 <style>

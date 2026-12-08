@@ -144,6 +144,10 @@ it("appends a tile with its first slot, at the given index", () => {
   };
   const next = appendTile(regWithTiles(), "p", "g", slot);
   expect(next.pages[0].groups[0].tiles?.at(-1)?.tile?.slots).toEqual([slot]);
+  expect(next.pages[0].groups[0].tiles?.at(-1)?.tile?.size).toEqual({
+    w: 2,
+    h: 1,
+  });
   expect(next.pages[0].groups[0].tiles?.at(-1)?.id).toBeTruthy();
 
   const top = appendTile(regWithTiles(), "p", "g", slot, 0);

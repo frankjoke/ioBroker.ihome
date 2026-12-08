@@ -226,6 +226,18 @@
     selectedId = copy.id;
   }
 
+  /** Ctrl/Cmd+S mirrors the Save button; leave the browser's dialog alone
+   *  when no editor is open. */
+  function saveShortcut(event: KeyboardEvent): void {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) {
+      return;
+    }
+    if (event.key.toLowerCase() !== "s") return;
+    if (!selectedId || document.querySelector('[role="dialog"]')) return;
+    event.preventDefault();
+    if (editorDirty && !editorProblem && writable) editorRef?.save();
+  }
+
   function remove(): void {
     if (!pendingDelete) return;
     const id = pendingDelete.id;
@@ -244,6 +256,8 @@
     return `fn("${fn.name}"${args.length ? `, ${args.join(", ")}` : ""})`;
   }
 </script>
+
+<svelte:window onkeydown={saveShortcut} />
 
 <div class="functions-panel">
   <SettingsHead
@@ -360,6 +374,7 @@
                 type="button"
                 class="btn btn-primary btn-sm"
                 disabled={!editorDirty || !!editorProblem || !writable}
+                title="Save (Ctrl+S)"
                 onclick={() => editorRef?.save()}
               >
                 <span class="material-symbols-outlined">check</span> Save

@@ -408,6 +408,18 @@
     return true;
   }
 
+  /** Ctrl/Cmd+S mirrors the Save button; leave the browser's dialog alone
+   *  when no editor is open. */
+  function saveShortcut(event: KeyboardEvent): void {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) {
+      return;
+    }
+    if (event.key.toLowerCase() !== "s") return;
+    if (!selectedLogic || document.querySelector('[role="dialog"]')) return;
+    event.preventDefault();
+    if (canSave) save();
+  }
+
   function save() {
     if (!canSave || !draft) return;
     const next = keepManaged(normalizeRefs(draft), selectedLogic);
@@ -634,6 +646,8 @@
   }
 </script>
 
+<svelte:window onkeydown={saveShortcut} />
+
 <div class="logic-page">
   <SettingsHead
     icon={view === "machine" ? "account_tree" : "calculate"}
@@ -816,6 +830,7 @@
                   type="button"
                   class="btn btn-primary btn-sm"
                   disabled={!canSave}
+                  title="Save (Ctrl+S)"
                   onclick={save}>Save</button
                 >
               {/if}
