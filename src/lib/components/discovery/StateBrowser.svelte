@@ -55,6 +55,7 @@
     onToggle = () => {},
     onPick = undefined,
     currentState = "",
+    currentOverride = "",
     logics = [],
     logicPick = undefined,
     /** Offer the per-state override list and editor (a tile's sources). */
@@ -74,6 +75,8 @@
     onPick?: (id: string, overrideId?: string) => void;
     /** The state this item already uses: the tree opens at it. */
     currentState?: string;
+    /** The override of that state the item already uses. */
+    currentOverride?: string;
     /** The document's logics, for the Logic tab. */
     logics?: LogicDef[];
     /** What a logic selection means: an event trigger or its output state. */
@@ -462,6 +465,8 @@
       <StateTree
         nodes={tree}
         {selection}
+        currentId={currentState}
+        {currentOverride}
         {onToggle}
         onPick={onPick ? pickFromTree : undefined}
         {enums}
@@ -497,6 +502,8 @@
       <StateTree
         nodes={variableNode.children ?? []}
         {selection}
+        currentId={currentState}
+        {currentOverride}
         {onToggle}
         onPick={onPick ? pickFromTree : undefined}
         {enums}

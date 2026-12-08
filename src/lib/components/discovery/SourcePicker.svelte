@@ -33,6 +33,8 @@
     slots = [],
     /** The state this item already uses: the tree opens at it. */
     currentState = "",
+    /** The whole existing source, so its override can be marked too. */
+    currentSource = undefined,
     /** A new tile starts from values, not badges (the slot part adds those). */
     showBadge = true,
     suggestTemplates = false,
@@ -55,6 +57,8 @@
     slots?: Slot[];
     /** The state this item already uses: the tree opens at it. */
     currentState?: string;
+    /** The whole existing source, so its override can be marked too. */
+    currentSource?: SlotSource | string;
     /** Show the Badge tab. A new tile starts from values; an added slot may be
      *  a badge. */
     showBadge?: boolean;
@@ -194,6 +198,17 @@
   }
 
   /** The states this tile already binds — the picker's shortcut chips. */
+  const currentOverrideId = $derived(
+    currentSource &&
+      typeof currentSource !== "string" &&
+      currentSource.kind === "state"
+      ? (currentSource.override ?? "")
+      : "",
+  );
+  const currentChipKey = $derived(
+    currentSource ? sourceChipKey(currentSource, currentState) : "",
+  );
+
   const usedSources = $derived.by(() => {
     if ((mode !== "slot" && mode !== "source") || slots.length === 0) {
       return [];
@@ -400,7 +415,10 @@
               <button
                 type="button"
                 class="used-source"
-                title={u.title}
+                class:active={u.key === currentChipKey}
+                title={u.key === currentChipKey
+                  ? `${u.title ?? u.label} · current source`
+                  : u.title}
                 onclick={() => useSource(u.source)}
               >
                 {u.label}
@@ -416,6 +434,7 @@
         enums={ioBroker.enums}
         onPick={pickRawState}
         {currentState}
+        currentOverride={currentOverrideId}
         {logics}
         {logicPick}
         manageOverrides={mode === "slot" || mode === "source"}
@@ -561,6 +580,7 @@
           enums={ioBroker.enums}
           onPick={(id, overrideId) => addBadge(id, overrideId)}
           {currentState}
+          currentOverride={currentOverrideId}
           manageOverrides={false}
           {allowConstants}
           onOpenState={openStateEditor}
@@ -778,6 +798,12 @@
     border-radius: 999px;
     padding: 0.25rem 0.65rem;
     cursor: pointer;
+  }
+
+  .used-source.active {
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+    border-color: var(--primary-color);
   }
 
   .used-source:hover {

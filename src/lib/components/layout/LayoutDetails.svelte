@@ -3176,6 +3176,7 @@
       title="Choose a source"
       slots={shownSlots}
       currentState={sourceStateId(activeCond?.source)}
+      currentSource={activeCond?.source}
       onSource={setActiveSource}
       onClose={() => (activePicker = false)}
     />
@@ -3187,6 +3188,7 @@
       title="Choose a source"
       slots={shownSlots}
       currentState={sourceStateId(shownSlots[sourcePickerFor]?.source)}
+      currentSource={shownSlots[sourcePickerFor]?.source}
       onSource={(source) => {
         const slotIndex = sourcePickerFor;
         sourcePickerFor = null;

@@ -18,6 +18,8 @@
   let {
     nodes,
     selection,
+    currentId = "",
+    currentOverride = "",
     onToggle,
     onPick,
     enums = undefined,
@@ -34,6 +36,9 @@
   }: {
     nodes: StateNode[];
     selection: Set<string>;
+    /** The item's existing state/override, marked in the tree. */
+    currentId?: string;
+    currentOverride?: string;
     onToggle: (id: string) => void;
     /** When set, a leaf is a one-click button instead of a checkbox. The
      *  optional id picks a sub-entry (an override of that state). */
@@ -176,6 +181,7 @@
           <div
             class="leaf"
             class:selected={selection.has(node.id)}
+            class:current={currentId === realId || currentId === node.id}
             title={leafTitle(node)}
             use:stateIdRef={node.constant ? "" : realId || node.id}
           >
@@ -196,6 +202,9 @@
                 />
                 {@render leafBody(node)}
               </label>
+            {/if}
+            {#if currentId === realId || currentId === node.id}
+              <span class="badge badge-secondary current-badge">current</span>
             {/if}
             {#if onAddOverride && !node.constant}
               {#if stateOverrides.length}
@@ -243,7 +252,10 @@
           {#if open && stateOverrides.length}
             <ul class="overrides">
               {#each stateOverrides as entry (entry.id)}
-                <li class="override-row">
+                <li
+                  class="override-row"
+                  class:current={currentOverride === entry.id}
+                >
                   <button
                     type="button"
                     class="override-pick"
@@ -390,6 +402,20 @@
   .leaf.selected label {
     background-color: var(--primary-container);
     color: var(--on-primary-container);
+  }
+
+  .leaf.current {
+    background: var(--primary-container);
+    border-radius: var(--border-radius-sm, 4px);
+  }
+
+  .current-badge {
+    flex: 0 0 auto;
+  }
+
+  .override-row.current {
+    background: var(--primary-container);
+    border-radius: var(--border-radius-sm, 4px);
   }
 
   .leaf-main {
