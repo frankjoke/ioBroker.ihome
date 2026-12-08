@@ -32,8 +32,6 @@
   import { initLogics } from "#lib/stores/logics.svelte.ts";
   import { initTemplateBundles } from "#lib/template-bundles.svelte.js";
   import { initIconPool } from "#lib/stores/icon-pool.svelte.ts";
-  import { initFormulas } from "#lib/formulas.svelte.js";
-  import { initFunctions } from "#lib/functions.svelte.js";
   import { initPages } from "#lib/stores/pages.svelte.ts";
   import {
     applyOverrideValue,
@@ -53,8 +51,6 @@
     initLogics();
     initTemplateBundles();
     initIconPool();
-    initFormulas();
-    initFunctions();
     initOverrides();
     void initPages();
   });
@@ -89,11 +85,6 @@
   } | null>(null);
   let pagesRef = $state<{ startCreate: () => void } | null>(null);
   let pagesCanCreate = $state(false);
-  let codeSection = $state<{
-    startFormula: () => void;
-    startFunction: () => void;
-    openImport: () => void;
-  } | null>(null);
   let templateSection = $state<{
     startTemplate: (kind: "logic" | "api" | "both") => void;
     openImport: () => void;
@@ -148,7 +139,8 @@
 
   function onImported(kind: TemplateKind, id: string): void {
     templateFocus = { kind, id };
-    tabValue = templateGroup(kind);
+    const group = templateGroup(kind);
+    if (group !== "code") tabValue = group;
   }
 </script>
 
@@ -225,44 +217,6 @@
         <PluginPagesList
           bind:this={pagesRef}
           bind:canCreate={pagesCanCreate}
-          onNavigate={navigate}
-        />
-      {:else if tab === "code"}
-        <SettingsHead
-          icon="code"
-          title="Code"
-          description="Reusable formulas and functions for device-control and logic fields. Create one here or import a JSON template."
-        >
-          {#snippet actions()}
-            <button
-              type="button"
-              class="btn btn-primary btn-sm"
-              onclick={() => codeSection?.startFormula()}
-            >
-              <span class="material-symbols-outlined">add</span> Formula
-            </button>
-            <button
-              type="button"
-              class="btn btn-outline btn-sm"
-              onclick={() => codeSection?.startFunction()}
-            >
-              <span class="material-symbols-outlined">add</span> Function
-            </button>
-            <button
-              type="button"
-              class="btn btn-outline btn-sm"
-              onclick={() => codeSection?.openImport()}
-            >
-              <span class="material-symbols-outlined">upload</span> Import
-            </button>
-          {/snippet}
-        </SettingsHead>
-        <TemplateSection
-          headless
-          group="code"
-          bind:this={codeSection}
-          focus={templateFocus}
-          {onImported}
           onNavigate={navigate}
         />
       {:else if tab === "templates"}

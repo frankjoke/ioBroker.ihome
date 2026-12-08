@@ -21,7 +21,6 @@
   import { initLogics } from "#lib/stores/logics.svelte.ts";
   import { initTemplates } from "#lib/stores/templates.svelte.ts";
   import { initIconPool } from "#lib/stores/icon-pool.svelte.ts";
-  import { initFormulas } from "#lib/formulas.svelte.js";
   import { initFunctions } from "#lib/functions.svelte.js";
   import { initTemplateBundles } from "#lib/template-bundles.svelte.js";
   import { initHistoryDerived } from "#lib/stores/history-derived.svelte.ts";
@@ -50,7 +49,6 @@
     initTemplates();
     initLogics();
     initIconPool();
-    initFormulas();
     initFunctions();
     initTemplateBundles();
     // The tool booted without the SPA layout, so its stores start here.

@@ -25,7 +25,6 @@
     getUsedStateIds,
   } from "#lib/stores/devices.svelte.ts";
   import { backfillDeviceEnums, initRegistry } from "#lib/registry.svelte.js";
-  import { initFormulas } from "#lib/formulas.svelte.js";
   import { initFunctions } from "#lib/functions.svelte.js";
   import { initTemplateBundles } from "#lib/template-bundles.svelte.js";
   import { initVariables } from "#lib/variables.svelte.js";
@@ -504,7 +503,6 @@
       );
     }
     initRegistry();
-    initFormulas();
     initFunctions();
     initTemplateBundles();
     initVariables();

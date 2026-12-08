@@ -9,7 +9,6 @@ it("keeps the settings order and icons", () => {
   expect(SETTINGS_TABS.map((tab) => tab.id)).toEqual([
     "interface",
     "pages",
-    "code",
     "templates",
     "icons",
     "connection",
@@ -26,6 +25,7 @@ it("keeps the settings order and icons", () => {
 
 it("falls back to the old Setup view once", () => {
   expect(resolveSettingsTab("bogus", undefined, "security")).toBe("security");
-  expect(resolveSettingsTab("code", undefined, "security")).toBe("code");
+  expect(resolveSettingsTab("code", undefined, "security")).toBe("security");
+  expect(isSettingsTab("code")).toBe(false);
   expect(resolveSettingsTab(null, "pages", "security")).toBe("pages");
 });

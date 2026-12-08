@@ -7,17 +7,14 @@ import {
 } from "./snippets";
 
 describe("codeTemplateChoices", () => {
-  it("adds saved formulas to expression choices, never to statements", () => {
-    const formulas = [
-      { id: "f1", name: "Dew point", expr: "$.a + $.b" },
-      { id: "f2", name: "Empty", expr: "  " },
-    ];
-    const expr = codeTemplateChoices([], formulas, "expression");
-    expect(expr.some((entry) => entry.id === "formula:f1")).toBe(true);
-    expect(expr.some((entry) => entry.id === "formula:f2")).toBe(false);
+  it("adds built-in formulas to expression choices, never to statements", () => {
+    const expr = codeTemplateChoices([], "expression");
+    expect(expr.some((entry) => entry.id.startsWith("formula-seed-"))).toBe(
+      true,
+    );
     expect(
-      codeTemplateChoices([], formulas, "statements").some((entry) =>
-        entry.id.startsWith("formula:"),
+      codeTemplateChoices([], "statements").some((entry) =>
+        entry.id.startsWith("formula-"),
       ),
     ).toBe(false);
   });
@@ -41,12 +38,12 @@ describe("libraryChoices", () => {
 
   it("lists callables only when functions are allowed, regardless of mode", () => {
     expect(
-      libraryChoices([callable], [], "expression", [], [], false).some(
+      libraryChoices([callable], "expression", [], [], false).some(
         (entry) => entry.id === "u-fn",
       ),
     ).toBe(false);
     expect(
-      libraryChoices([callable], [], "expression", [], [], true).some(
+      libraryChoices([callable], "expression", [], [], true).some(
         (entry) => entry.id === "u-fn",
       ),
     ).toBe(true);
@@ -54,15 +51,32 @@ describe("libraryChoices", () => {
 
   it("keeps snippets filtered by the field mode", () => {
     expect(
-      libraryChoices([snippet], [], "statements", [], [], true).some(
+      libraryChoices([snippet], "statements", [], [], true).some(
         (entry) => entry.id === "u-snip",
       ),
     ).toBe(false);
     expect(
-      libraryChoices([snippet], [], "expression", [], [], true).some(
+      libraryChoices([snippet], "expression", [], [], true).some(
         (entry) => entry.id === "u-snip",
       ),
     ).toBe(true);
+  });
+});
+
+describe("libraryChoices dedupe", () => {
+  it("keeps a migrated formula snippet instead of the identical built-in", () => {
+    const code = 'sum({ feature: "power" })';
+    const migrated = {
+      id: "formula-seed-sum-power",
+      name: "Sum of active power",
+      mode: "expression" as const,
+      code,
+    };
+    const choices = libraryChoices([migrated], "expression");
+    expect(choices.filter((entry) => entry.code === code)).toHaveLength(1);
+    expect(choices.find((entry) => entry.code === code)?.id).toBe(
+      "formula-seed-sum-power",
+    );
   });
 });
 
@@ -78,7 +92,6 @@ describe("plugin code templates", () => {
 
   it("adds plugin functions to statements with a composite key and label", () => {
     const choices = codeTemplateChoices(
-      [],
       [],
       "statements",
       [{ key: "plugin:ext:functions:fn", plugin, value: fn }],
@@ -97,10 +110,10 @@ describe("plugin code templates", () => {
 
   it("adds plugin formulas to expressions only", () => {
     const source = [{ key: "plugin:ext:formulas:f", plugin, value: formula }];
-    const expressions = codeTemplateChoices([], [], "expression", [], source);
+    const expressions = codeTemplateChoices([], "expression", [], source);
     expect(expressions.some((entry) => entry.id === source[0].key)).toBe(true);
     expect(
-      codeTemplateChoices([], [], "statements", [], source).some((entry) =>
+      codeTemplateChoices([], "statements", [], source).some((entry) =>
         entry.id.startsWith("plugin:ext:formulas:"),
       ),
     ).toBe(false);

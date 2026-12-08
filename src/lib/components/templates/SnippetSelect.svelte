@@ -1,7 +1,6 @@
 <script lang="ts">
   import { libraryChoices, type SnippetMode } from "#lib/config/snippets.ts";
   import { getFunctions } from "#lib/stores/functions.svelte.ts";
-  import { getFormulas } from "#lib/stores/formulas.svelte.ts";
   import {
     ensurePluginContributions,
     getPluginContributions,
@@ -33,7 +32,6 @@
   const choices = $derived(
     libraryChoices(
       getFunctions(),
-      getFormulas(),
       mode,
       pluginSet.functions,
       pluginSet.formulas,

@@ -23,7 +23,7 @@
     upsertFunction,
   } from "#lib/stores/functions.svelte.ts";
   import { saveFunctions } from "#lib/functions.svelte.js";
-  import type { FunctionTemplate } from "#lib/types/device.ts";
+  import type { FormulaTemplate, FunctionTemplate } from "#lib/types/device.ts";
 
   let selectedId = $state<string | null>(null);
   let editorRef = $state<{ save: () => void } | null>(null);
@@ -108,22 +108,34 @@
     return null;
   }
 
-  /** Import a snippet/function file as a new entry (never overwrite an id). */
-  function importEntry(file: TemplateFile, name: string): string | null {
-    if (file.kind !== "snippet") {
-      return "This is not a function or snippet file.";
-    }
-    if (!writable) {
-      return "Function templates could not be loaded — the import was not saved.";
-    }
-    const prepared = prepareTemplateImport(
-      "snippet",
-      file.definition,
-      all.map((fn) => fn.id),
-      name,
-    );
-    const candidate = prepared.definition as unknown as FunctionTemplate;
-    candidate.name = candidate.name.trim() || name.trim();
+  /** A migrated/imported formula becomes an expression snippet. */
+  function formulaCandidate(
+    formula: FormulaTemplate,
+    chosenName: string,
+  ): FunctionTemplate {
+    const meta = [
+      formula.precision !== undefined
+        ? `Precision ${formula.precision}.`
+        : undefined,
+      formula.unit ? `Unit ${formula.unit}.` : undefined,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const description = [formula.notes, meta, "Formula fields only."]
+      .filter(Boolean)
+      .join(" ");
+    let id = `formula-${formula.id}`;
+    if (all.some((fn) => fn.id === id)) id = newId();
+    return {
+      id,
+      name: chosenName.trim() || formula.name,
+      description,
+      mode: "expression",
+      code: formula.expr,
+    };
+  }
+
+  function saveImported(candidate: FunctionTemplate): string | null {
     const problem = functionTemplateProblem(candidate);
     if (problem) return problem;
     if (nameProblem(candidate.name)) {
@@ -134,6 +146,30 @@
     query = "";
     selectedId = candidate.id;
     return null;
+  }
+
+  /** Import a snippet/function or a legacy formula file (never overwrite an id). */
+  function importEntry(file: TemplateFile, name: string): string | null {
+    if (!writable) {
+      return "Function templates could not be loaded — the import was not saved.";
+    }
+    if (file.kind === "formula") {
+      return saveImported(
+        formulaCandidate(file.definition as FormulaTemplate, name),
+      );
+    }
+    if (file.kind !== "snippet") {
+      return "This is not a function, snippet or formula file.";
+    }
+    const prepared = prepareTemplateImport(
+      "snippet",
+      file.definition,
+      all.map((fn) => fn.id),
+      name,
+    );
+    const candidate = prepared.definition as unknown as FunctionTemplate;
+    candidate.name = candidate.name.trim() || name.trim();
+    return saveImported(candidate);
   }
 
   function startNew(name: string): void {

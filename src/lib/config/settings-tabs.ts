@@ -3,7 +3,6 @@
 export type SettingsTab =
   | "interface"
   | "pages"
-  | "code"
   | "templates"
   | "icons"
   | "connection"
@@ -27,12 +26,6 @@ export const SETTINGS_TABS: readonly {
     label: "Pages",
     hint: "Admin and plugin pages.",
     icon: "web",
-  },
-  {
-    id: "code",
-    label: "Code",
-    hint: "Formula and function snippets.",
-    icon: "code",
   },
   {
     id: "templates",

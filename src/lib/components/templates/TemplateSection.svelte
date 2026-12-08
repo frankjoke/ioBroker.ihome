@@ -1,6 +1,5 @@
 <script lang="ts">
   import IconButton from "#lib/components/common/IconButton.svelte";
-  import CodeTemplates from "#lib/components/templates/CodeTemplates.svelte";
   import TemplateBrowser from "#lib/components/templates/TemplateBrowser.svelte";
   import ImportTemplateModal from "#lib/components/templates/ImportTemplateModal.svelte";
   import IconPoolManager from "#lib/components/icons/IconPoolManager.svelte";
@@ -13,7 +12,7 @@
   import { installTemplateFile } from "#lib/template-import.ts";
   import { patchView } from "#lib/stores/page-view.ts";
 
-  type Group = "code" | "templates" | "icons";
+  type Group = "templates" | "icons";
   type Focus = { kind: TemplateKind; id: string } | null;
 
   let {
@@ -39,9 +38,6 @@
     search?: string;
     sortDir?: "asc" | "desc";
   } = $props();
-  let codeRef = $state<{
-    startNew: (kind: "formula" | "function") => void;
-  } | null>(null);
   let templateRef = $state<{
     startNew: (kind: "logic" | "api" | "both") => void;
   } | null>(null);
@@ -55,25 +51,11 @@
   });
 
   const description = $derived(
-    group === "code"
-      ? "Reusable formulas and functions for device-control and logic fields. Create one here or import a JSON template."
-      : group === "templates"
-        ? "Device, logic, both and API templates. Create one with the buttons or import a JSON file; export from an open template."
-        : "Default icons for roles and templates. Changes apply where an item has no icon of its own.",
+    group === "templates"
+      ? "Device, logic, both and API templates. Create one with the buttons or import a JSON file; export from an open template."
+      : "Default icons for roles and templates. Changes apply where an item has no icon of its own.",
   );
 
-  const codeFocus = $derived(
-    localFocus &&
-      (localFocus.kind === "formula" || localFocus.kind === "snippet")
-      ? {
-          kind:
-            localFocus.kind === "formula"
-              ? ("formula" as const)
-              : ("function" as const),
-          id: localFocus.id,
-        }
-      : null,
-  );
   const templateFocus = $derived(
     localFocus && localFocus.kind !== "formula" && localFocus.kind !== "snippet"
       ? { kind: localFocus.kind, id: localFocus.id }
@@ -92,6 +74,9 @@
   }
 
   function onImport(file: TemplateFile, name: string): string | null {
+    if (file.kind === "formula" || file.kind === "snippet") {
+      return "Import functions and formulas in States & Logic → Functions.";
+    }
     const result = installTemplateFile(file, name);
     if ("problem" in result) return result.problem;
     if (templateGroup(file.kind) === group) {
@@ -108,14 +93,6 @@
   }
 
   // The settings header row owns the actions when this section is headless.
-  export function startFormula(): void {
-    codeRef?.startNew("formula");
-  }
-
-  export function startFunction(): void {
-    codeRef?.startNew("function");
-  }
-
   export function startTemplate(kind: "logic" | "api" | "both"): void {
     templateRef?.startNew(kind);
   }
@@ -131,33 +108,7 @@
     <div class="section-head">
       <p class="hint text-muted section-description">{description}</p>
 
-      {#if group === "code"}
-        <div class="section-actions">
-          <button
-            type="button"
-            class="btn btn-primary btn-sm"
-            onclick={() => codeRef?.startNew("formula")}
-          >
-            + Formula
-          </button>
-          <button
-            type="button"
-            class="btn btn-outline btn-sm"
-            onclick={() => codeRef?.startNew("function")}
-          >
-            + Function
-          </button>
-          <IconButton
-            icon="upload"
-            label="Import template"
-            title="Import"
-            onclick={() => {
-              importError = "";
-              importOpen = true;
-            }}
-          />
-        </div>
-      {:else if group === "templates"}
+      {#if group === "templates"}
         <div class="section-actions">
           <button
             type="button"
@@ -206,9 +157,7 @@
         <span class="label-mono filter-label">Filters</span>
         <input
           type="search"
-          placeholder={group === "code"
-            ? "Search name, description or code…"
-            : "Search name or part…"}
+          placeholder="Search name or part…"
           bind:value={search}
         />
         <button
@@ -234,31 +183,18 @@
       </div>
     </div>
 
-    {#if group === "code"}
-      <CodeTemplates
-        embedded
-        bind:this={codeRef}
-        bind:dirty
-        bind:search
-        bind:sortDir
-        focus={codeFocus}
-        onFocusApplied={clearFocus}
-        onselect={rememberEntry}
-      />
-    {:else}
-      <TemplateBrowser
-        bind:this={templateRef}
-        bind:dirty
-        bind:search
-        bind:sortDir
-        bind:sourceFilter
-        showSourceFilter={false}
-        focus={templateFocus}
-        onFocusApplied={clearFocus}
-        onselect={rememberEntry}
-        {onNavigate}
-      />
-    {/if}
+    <TemplateBrowser
+      bind:this={templateRef}
+      bind:dirty
+      bind:search
+      bind:sortDir
+      bind:sourceFilter
+      showSourceFilter={false}
+      focus={templateFocus}
+      onFocusApplied={clearFocus}
+      onselect={rememberEntry}
+      {onNavigate}
+    />
   {/if}
 
   {#if importOpen}
