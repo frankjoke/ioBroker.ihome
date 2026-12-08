@@ -79,14 +79,18 @@
   {#if functions.length}
     <optgroup label="ƒ Functions">
       {#each functions as entry (entry.id)}
-        <option value={entry.id}>{entry.name}</option>
+        <option value={entry.id} title={entry.description ?? undefined}
+          >{entry.name}</option
+        >
       {/each}
     </optgroup>
   {/if}
   {#if snippets.length}
     <optgroup label="<> Snippets">
       {#each snippets as entry (entry.id)}
-        <option value={entry.id}>{entry.name}</option>
+        <option value={entry.id} title={entry.description ?? undefined}
+          >{entry.name}</option
+        >
       {/each}
     </optgroup>
   {/if}
