@@ -234,6 +234,7 @@
       onchange={(code) => patch({ code })}
       label={callable ? "Function body" : "Snippet code"}
       mode={draft.mode}
+      fnPicker
     />
   </div>
 

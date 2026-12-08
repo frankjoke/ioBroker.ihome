@@ -209,7 +209,7 @@
     remembered = view.hasFocus ? { from: main.from, to: main.to } : null;
   }
 
-  export function insert(text: string): void {
+  export function insert(text: string, cursorOffset?: number): void {
     if (!view) {
       onchange(code + text);
       return;
@@ -219,7 +219,7 @@
     remembered = null;
     view.dispatch({
       changes: { from: target.from, to: target.to, insert: text },
-      selection: { anchor: target.from + text.length },
+      selection: { anchor: target.from + (cursorOffset ?? text.length) },
     });
     view.focus();
   }

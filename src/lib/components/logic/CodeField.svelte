@@ -10,6 +10,7 @@
   import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
   import Icon from "#lib/components/common/Icon.svelte";
   import SnippetSelect from "#lib/components/templates/SnippetSelect.svelte";
+  import { getFunctions } from "#lib/stores/functions.svelte.ts";
   import {
     gotoInsertAt,
     insertAtCaret,
@@ -38,6 +39,7 @@
     examples = [],
     onfocus,
     allowConstants = true,
+    fnPicker = false,
   }: {
     code: string;
     onchange: (code: string) => void;
@@ -65,6 +67,8 @@
     allowConstants?: boolean;
     /** The field took focus (the caller may close another editor). */
     onfocus?: () => void;
+    /** Offer saved callable functions as `fn(name)` inserts. */
+    fnPicker?: boolean;
   } = $props();
 
   const STATEMENT_PLACEHOLDER =
@@ -91,6 +95,9 @@
   );
   const spans = $derived(highlightCode(code));
   const inputEntries = $derived(Object.entries(inputs));
+  const callableChoices = $derived(
+    fnPicker ? getFunctions().filter((entry) => entry.callable === true) : [],
+  );
   const errorId = $props.id();
   const hintId = `${errorId}-hint`;
 
@@ -142,10 +149,10 @@
     end = textarea.selectionEnd;
   }
 
-  async function insertText(text: string) {
+  async function insertText(text: string, cursorOffset?: number) {
     picking = false;
     if (cm) {
-      cm.insert(text);
+      cm.insert(text, cursorOffset);
       return;
     }
     // A button pressed without a focused field appends instead of inserting at 0.
@@ -153,10 +160,11 @@
     const next = insertAtCaret(code, from, to, text);
     onchange(next.text);
     await tick();
+    const caret = next.caret - (text.length - (cursorOffset ?? text.length));
     textarea?.focus();
-    textarea?.setSelectionRange(next.caret, next.caret);
-    start = next.caret;
-    end = next.caret;
+    textarea?.setSelectionRange(caret, caret);
+    start = caret;
+    end = caret;
     focusedBeforePress = true;
   }
 
@@ -253,9 +261,34 @@
     {:else}
       <SnippetSelect
         {mode}
+        hideCallables={fnPicker}
         onBeforeOpen={rememberSelection}
         onInsert={insertText}
       />
+    {/if}
+    {#if callableChoices.length > 0}
+      <select
+        class="function-picker"
+        aria-label="Insert a function call"
+        title="Insert a function call"
+        value=""
+        onmousedown={rememberSelection}
+        onchange={(event) => {
+          const select = event.currentTarget;
+          const entry = callableChoices.find(
+            (item) => item.id === select.value,
+          );
+          select.selectedIndex = 0;
+          if (!entry) return;
+          const text = `fn(${JSON.stringify(entry.name)})`;
+          void insertText(text, text.length - 1);
+        }}
+      >
+        <option value="">— function —</option>
+        {#each callableChoices as entry (entry.id)}
+          <option value={entry.id}>{entry.name}</option>
+        {/each}
+      </select>
     {/if}
     {#if inputEntries.length > 0}
       <div class="badges">

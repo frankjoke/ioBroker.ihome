@@ -22,12 +22,6 @@ export const WORKBENCH_TABS: readonly {
     icon: "calculate",
   },
   {
-    id: "functions",
-    label: "Functions",
-    hint: "Callable code for actions and logic",
-    icon: "functions",
-  },
-  {
     id: "logic",
     label: "Logic",
     hint: "Automations that react to events.",
@@ -44,6 +38,12 @@ export const WORKBENCH_TABS: readonly {
     label: "Constants",
     hint: "Fixed values that live only in iHome.",
     icon: "functions",
+  },
+  {
+    id: "functions",
+    label: "Functions",
+    hint: "Callable code for actions and logic",
+    icon: "code",
   },
 ];
 

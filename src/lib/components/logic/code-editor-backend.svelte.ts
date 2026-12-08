@@ -7,7 +7,7 @@ export interface CodeEditorHandle {
   /** Record the caret before a toolbar button takes focus. */
   rememberSelection: () => void;
   /** Insert at the remembered caret (or append when the field never had focus). */
-  insert: (text: string) => void;
+  insert: (text: string, cursorOffset?: number) => void;
   focusEditor: () => void;
   toggleCommentSelection: () => void;
   /** Re-indent the document (JSON and JS/statements). */

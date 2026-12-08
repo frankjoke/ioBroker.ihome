@@ -17,11 +17,14 @@
     onInsert,
     onBeforeOpen,
     label = "Insert a code template",
+    hideCallables = false,
   }: {
     mode?: SnippetMode;
     onInsert: (code: string) => void;
     onBeforeOpen?: () => void;
     label?: string;
+    /** A field with its own fn picker keeps callables out of the raw inserts. */
+    hideCallables?: boolean;
   } = $props();
 
   $effect(() => {
@@ -37,7 +40,7 @@
       mode,
       pluginSet.functions,
       pluginSet.formulas,
-    ),
+    ).filter((entry) => !hideCallables || entry.callable !== true),
   );
   const byId = $derived(new Map(choices.map((entry) => [entry.id, entry])));
 </script>
