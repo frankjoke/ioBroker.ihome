@@ -358,6 +358,7 @@
 
     .workbench :global(.states-page),
     .workbench :global(.logic-page),
+    .workbench :global(.functions-panel),
     .workbench :global(.variables-panel) {
       flex: 1 1 auto;
       min-height: 0;
@@ -382,7 +383,8 @@
   }
 
   .workbench :global(.states-page),
-  .workbench :global(.logic-page) {
+  .workbench :global(.logic-page),
+  .workbench :global(.functions-panel) {
     width: 100%;
     max-width: 100%;
     margin: 0;

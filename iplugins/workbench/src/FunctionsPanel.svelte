@@ -82,6 +82,11 @@
     selectedId = fn.id;
   }
 
+  function toggle(fn: FunctionTemplate): void {
+    if (selectedId === fn.id) close();
+    else select(fn);
+  }
+
   function close(): void {
     selectedId = null;
   }
@@ -325,7 +330,7 @@
               >{fn.callable === true ? "function" : "code"}</span
             >
           </span>
-          <button type="button" class="name" onclick={() => select(fn)}>
+          <button type="button" class="name" onclick={() => toggle(fn)}>
             {fn.name}
           </button>
           <span class="mode hint text-muted" title="Mode"
@@ -432,6 +437,12 @@
     flex-direction: column;
     gap: 0.5rem;
     min-width: 0;
+    min-height: 0;
+  }
+
+  .functions-panel > :global(.page-head),
+  .functions-panel > .filter-block {
+    flex: 0 0 auto;
   }
 
   .filter-bar {
@@ -447,8 +458,11 @@
 
   .function-list {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
     gap: 3px;
+    min-height: 0;
+    overflow-y: auto;
   }
 
   /* Keep the open line and its Save visible while its editor scrolls. */
