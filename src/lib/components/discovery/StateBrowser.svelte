@@ -32,6 +32,7 @@
   import { deleteTitle } from "#lib/utils/delete-title.ts";
   import { enumsOfState, enumLabelFromObject } from "#lib/config/rooms.ts";
   import { variableMatches, stateIdFor } from "#lib/config/variables.ts";
+  import { optionGroups, optionsRootId } from "#lib/config/options.ts";
   import {
     removeOverride,
     upsertOverride,
@@ -44,7 +45,7 @@
   import type { SourceOverride } from "#lib/types/overrides.ts";
   import type { LogicDef } from "#logic/types.ts";
 
-  type Tab = "states" | "variables" | "logic";
+  type Tab = "states" | "options" | "variables" | "logic";
 
   let {
     objects,
@@ -114,6 +115,13 @@
   const canManageOverrides = $derived(manageOverrides && !!onPick);
 
   const allStates = $derived(collectStates(objects));
+  const optionsRoot = $derived(optionsRootId(objects));
+  const optionStates = $derived.by(() => {
+    if (!optionsRoot) return [];
+    return optionGroups(objects, optionsRoot).flatMap((group) =>
+      group.options.map((option) => ({ id: option.id, obj: option.object })),
+    );
+  });
   const adapters = $derived(
     [...new SvelteSet(allStates.map((s) => adapterOf(s.id)))].sort(),
   );
@@ -184,6 +192,42 @@
     ),
   );
   const tree = $derived(buildStateTree(filtered));
+  const filteredOptions = $derived(
+    applyFilters(
+      optionStates,
+      pickerFilters,
+      roomsOf,
+      functionsOf,
+      (id) => overrideNamesById.get(id) ?? [],
+    ),
+  );
+  const optionTree = $derived.by(() => {
+    if (!optionsRoot) return [];
+    const query = (pickerFilters.search ?? "").trim().toLowerCase();
+    const matched = new SvelteSet(filteredOptions.map((state) => state.id));
+    return optionGroups(objects, optionsRoot)
+      .map((group) => {
+        const groupMatch =
+          !!query &&
+          (group.name.toLowerCase().includes(query) ||
+            group.id.toLowerCase().includes(query));
+        const children = group.options
+          .filter((option) => groupMatch || matched.has(option.id))
+          .map((option) => ({
+            id: option.id,
+            label: option.name,
+            kind: "state" as const,
+            obj: option.object,
+          }));
+        return {
+          id: group.id,
+          label: group.name,
+          kind: "folder" as const,
+          children,
+        };
+      })
+      .filter((group) => group.children.length > 0);
+  });
 
   /** Logic outputs: a trigger for events, the output state for a value. */
   const logicRows = $derived.by(() => {
@@ -366,6 +410,9 @@
       focus = takePickedState();
     }
     if (!focus) return;
+    if (optionsRoot && focus.startsWith(`${optionsRoot}.`)) {
+      tab = "options";
+    }
     const parents = parentIds(focus);
     for (const id of parents) pickerExpanded.add(id);
     // The item's own state: show its overrides too, not just its line.
@@ -377,9 +424,9 @@
 
   // A search unfolds the chain to its first match and scrolls that line in.
   $effect(() => {
-    if (tab !== "states") return;
+    if (tab !== "states" && tab !== "options") return;
     if (!(pickerFilters.search ?? "").trim()) return;
-    const found = firstState(tree);
+    const found = firstState(tab === "options" ? optionTree : tree);
     if (!found) return;
     for (const id of found.branches) pickerExpanded.add(id);
     void scrollTo(`[data-node="state:${found.leaf}"]`);
@@ -389,8 +436,12 @@
   // override's inputs: the alias target a formula reads is usually not a row
   // in this tree, and an unloaded input turns the value into NaN.
   $effect(() => {
-    if (tab !== "states") return;
-    const ids = collectVisibleLeaves(tree, pickerExpanded, 200);
+    if (tab !== "states" && tab !== "options") return;
+    const ids = collectVisibleLeaves(
+      tab === "options" ? optionTree : tree,
+      pickerExpanded,
+      200,
+    );
     for (const override of getOverrideRegistry().overrides) {
       if (override.kind === "derived") ids.push(...(override.inputs ?? []));
     }
@@ -409,6 +460,16 @@
     aria-selected={tab === "states"}
     onclick={() => (tab = "states")}>States</button
   >
+  {#if optionsRoot}
+    <button
+      type="button"
+      role="tab"
+      class="tab"
+      class:active={tab === "options"}
+      aria-selected={tab === "options"}
+      onclick={() => (tab = "options")}>Options</button
+    >
+  {/if}
   <button
     type="button"
     role="tab"
@@ -464,6 +525,62 @@
     {:else}
       <StateTree
         nodes={tree}
+        {selection}
+        currentId={currentState}
+        {currentOverride}
+        {onToggle}
+        onPick={onPick ? pickFromTree : undefined}
+        {enums}
+        {objects}
+        onAlias={goToAlias}
+        {onOpenState}
+        onHistory={canManageOverrides ? openHistory : undefined}
+        overridesOf={canManageOverrides ? overridesFor : undefined}
+        expandedOverrides={canManageOverrides ? expandedOverrides : undefined}
+        onToggleOverrides={canManageOverrides ? toggleOverrides : undefined}
+        onAddOverride={canManageOverrides ? addOverride : undefined}
+        onEditOverride={canManageOverrides ? editOverride : undefined}
+        onDeleteOverride={canManageOverrides
+          ? (_stateId, _object, override) => (pendingOverrideDelete = override)
+          : undefined}
+      />
+    {/if}
+  </div>
+{:else if tab === "options"}
+  <div class="filters">
+    <input
+      type="search"
+      placeholder="Search id or name…"
+      bind:value={pickerFilters.search}
+    />
+    <select bind:value={pickerFilters.adapter}>
+      <option value="">All adapters</option>
+      {#each adapters as a (a)}
+        <option value={a}>{a}</option>
+      {/each}
+    </select>
+    <MultiSelect
+      options={roomOptions}
+      selected={pickerFilters.room}
+      {enums}
+      placeholder="All rooms"
+      onChange={(v) => (pickerFilters.room = v)}
+    />
+    <MultiSelect
+      options={functionOptions}
+      selected={pickerFilters.functions}
+      {enums}
+      placeholder="All functions"
+      onChange={(v) => (pickerFilters.functions = v)}
+    />
+  </div>
+
+  <div class="results" bind:this={resultsEl}>
+    {#if optionTree.length === 0}
+      <p class="empty text-muted">No matching options.</p>
+    {:else}
+      <StateTree
+        nodes={optionTree}
         {selection}
         currentId={currentState}
         {currentOverride}
