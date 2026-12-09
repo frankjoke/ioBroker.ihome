@@ -112,12 +112,37 @@
     if (found && found !== rootId) rootId = found;
   });
 
+  /** Re-read the options subtree and drop cache rows that no longer exist. */
+  async function refreshOptionsTree(root: string): Promise<void> {
+    const range = { startkey: `${root}.`, endkey: `${root}.\u9999` };
+    const results = await Promise.all([
+      ioBroker.emitAsync("getObjectView", "object", "channel", range),
+      ioBroker.emitAsync("getObjectView", "object", "state", range),
+    ]);
+    const live = new Set<string>();
+    for (const result of results as {
+      rows?: { id?: string; value?: Record<string, any> }[];
+    }[]) {
+      for (const row of result?.rows ?? []) {
+        if (!row.id || !row.value) continue;
+        live.add(row.id);
+        (ioBroker.objects as any)?.update?.(row.id, row.value);
+      }
+    }
+    for (const id of [...objects.keys()]) {
+      if (id.startsWith(`${root}.`) && !live.has(id)) {
+        (ioBroker.objects as any)?.delete?.(id);
+      }
+    }
+  }
+
   async function loadRoot(): Promise<void> {
     loading = true;
     error = "";
     try {
       const ready = await ensureOptionsRoot(objects, browserOptionStoreIO);
       rootId = ready.id;
+      await refreshOptionsTree(ready.id).catch(() => undefined);
     } catch (failure) {
       error = failure instanceof Error ? failure.message : String(failure);
     } finally {
