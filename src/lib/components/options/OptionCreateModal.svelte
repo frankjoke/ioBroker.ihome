@@ -12,7 +12,6 @@
   import { stateRoles } from "#lib/config/state-settings.ts";
   import { normalizeStates } from "#lib/config/state-meta.ts";
   import { parseValueText, valueText } from "#lib/config/state-value.ts";
-  import { restrictName } from "#lib/config/variables.ts";
   import RoleSelect from "#lib/components/common/RoleSelect.svelte";
   import StateLabelsEditor from "#lib/components/states/StateLabelsEditor.svelte";
 
@@ -47,7 +46,7 @@
   );
   let name = $state("");
   let leaf = $state("");
-  let leafTouched = false;
+  let nameTouched = false;
   let type = $state("number");
   let role = $state("value");
   let unit = $state("");
@@ -65,7 +64,14 @@
 
   function setName(value: string): void {
     name = value;
-    if (!leafTouched) leaf = restrictName(value);
+    nameTouched = value.trim().length > 0;
+    error = "";
+  }
+
+  // The ID leads; the name is the readable label until the user edits it.
+  function setLeaf(value: string): void {
+    leaf = value;
+    if (!nameTouched) name = value.split(".").pop() ?? value;
     error = "";
   }
 
@@ -161,11 +167,7 @@
             <input
               type="text"
               value={leaf}
-              oninput={(event) => {
-                leafTouched = true;
-                leaf = event.currentTarget.value;
-                error = "";
-              }}
+              oninput={(event) => setLeaf(event.currentTarget.value)}
               placeholder="Solltemperatur"
               autocomplete="off"
             />

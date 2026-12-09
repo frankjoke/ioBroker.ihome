@@ -43,6 +43,7 @@
   let icon = $state("");
   let pickingIcon = $state(false);
   let name = $state("");
+  let nameTouched = false;
   let type = $state("number");
   let role = $state("value");
   let unit = $state("");
@@ -56,7 +57,7 @@
 
   function idChanged(value: string): void {
     id = value;
-    if (!name.trim()) {
+    if (!nameTouched) {
       const last = value.split(".").filter(Boolean).at(-1) ?? "";
       if (last && last !== "0") name = last;
     }
@@ -171,7 +172,14 @@
     <div class="grid">
       <label class="field">
         <span class="label-mono">Name</span>
-        <input bind:value={name} placeholder="My state" />
+        <input
+          value={name}
+          oninput={(event) => {
+            name = event.currentTarget.value;
+            nameTouched = name.trim().length > 0;
+          }}
+          placeholder="My state"
+        />
       </label>
       {#if mode === "folder"}
         {#if !lockObjectType}
