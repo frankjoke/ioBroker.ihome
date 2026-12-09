@@ -157,6 +157,7 @@
           <div
             class="row detail-row"
             class:half={detailSpan(r.slot) === "half" && !r.spark}
+            class:has-chart={!!r.spark}
             class:actionable={!!r.onPrimary}
             onclick={(event) => {
               if (!r.onPrimary) return;
@@ -374,6 +375,12 @@
     column-gap: 0.5rem;
   }
 
+  /* No chart: the control (a slider, switch, …) takes the freed middle and
+   * starts after the same fixed label, so every slider is the same length. */
+  .row.detail-row:not(.has-chart) {
+    grid-template-columns: 22px 5rem minmax(0, 1fr);
+  }
+
   .row.detail-row > .row-icon {
     grid-column: 1;
   }
@@ -398,12 +405,17 @@
     justify-content: flex-end;
   }
 
-  /* A half row shares its line with another; keep the compact flex row. */
-  .row.detail-row.half {
-    display: flex;
+  .row.detail-row:not(.has-chart) > .row-control {
+    grid-column: 3;
   }
 
-  /* A half row has no room for the full-line label column. */
+  /* A half row shares its line with another; the same three columns keep its
+   * slider, and the second half's, equally long. */
+  .row.detail-row.half {
+    grid-template-columns: 22px 5rem minmax(0, 1fr);
+    column-gap: 0.25rem;
+  }
+
   .row.half .row-label {
     min-width: 0;
     overflow: hidden;
