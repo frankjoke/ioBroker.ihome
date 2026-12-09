@@ -2,6 +2,8 @@
   import { formatValue, idWithName } from "#lib/config/format.ts";
   import type { OptionItem } from "#lib/config/options.ts";
   import IconButton from "#lib/components/common/IconButton.svelte";
+  import ContextMenu from "#lib/components/common/ContextMenu.svelte";
+  import { copyStateId } from "#lib/components/common/state-id-menu.svelte.ts";
   import StateGeneral from "#lib/components/states/StateGeneral.svelte";
 
   let {
@@ -33,8 +35,11 @@
     reset(): void;
   } | null>(null);
 
+  let menu = $state<{ x: number; y: number } | null>(null);
   const common = $derived((option.object?.common ?? {}) as Record<string, any>);
-  const label = $derived(idWithName(option.id, option.object));
+  // The shared store prefix is noise in the list; the rest stays the main label.
+  const shownId = $derived(option.id.replace(/^ihome\.meta\./, ""));
+  const label = $derived(idWithName(shownId, option.object));
   const reading = $derived(
     live
       ? formatValue(live.val, common.unit, common.role)
@@ -73,7 +78,16 @@
 <div class="item" class:open>
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="item-line" onclick={onLine}>
+  <div
+    class="item-line"
+    title="Right-click for id actions"
+    onclick={onLine}
+    oncontextmenu={(event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      menu = { x: event.clientX, y: event.clientY };
+    }}
+  >
     <span class="kind" aria-hidden="true">
       <span class="material-symbols-outlined">tune</span>
     </span>
@@ -127,6 +141,38 @@
         />
       {/key}
     </div>
+  {/if}
+
+  {#if menu}
+    <ContextMenu
+      x={menu.x}
+      y={menu.y}
+      heading={shownId}
+      label="Option id"
+      items={[
+        {
+          id: "copy",
+          label: "Copy id",
+          icon: "content_copy",
+          run: () => void copyStateId(option.id),
+        },
+        {
+          id: "rename",
+          label: "Rename id",
+          icon: "tag",
+          disabled: !onrenameid,
+          run: () => onrenameid?.(),
+        },
+        {
+          id: "delete",
+          label: "Delete option",
+          icon: "delete",
+          danger: true,
+          run: ondelete,
+        },
+      ]}
+      onclose={() => (menu = null)}
+    />
   {/if}
 </div>
 
