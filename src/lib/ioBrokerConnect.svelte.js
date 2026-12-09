@@ -438,7 +438,9 @@ async function connectIOBroker(options = {}) {
     // Keep the object cache current for every object — discovery and the
     // object info of used states both read from it.
     socket.on("objectChange", (objectId, obj) => {
+      // A deleted object arrives as null; the tree must lose the row too.
       if (obj) objects.update(objectId, obj);
+      else objects.delete(objectId);
     });
     // Only *used* states live in the state cache and only they are updated.
     socket.on("stateChange", (stateId, state) => {
