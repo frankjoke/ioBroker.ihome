@@ -138,7 +138,7 @@ describe("buildHistoryOptions", () => {
       count: 10,
     });
   });
-  it("raw when neither is set", () => {
+  it("asks for raw rows when neither is set", () => {
     expect(
       buildHistoryOptions({ duration: 1, durationUnit: "hours" }, now),
     ).toEqual({
@@ -146,6 +146,7 @@ describe("buildHistoryOptions", () => {
       end: now,
       ignoreNull: true,
       returnNewestEntries: true,
+      aggregate: "none",
     });
   });
 });

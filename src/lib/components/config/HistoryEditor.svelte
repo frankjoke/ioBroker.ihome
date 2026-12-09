@@ -75,6 +75,12 @@
     return Number.isFinite(n) ? n : undefined;
   }
 
+  // Without samples or an interval the request is raw, so say so instead of
+  // showing the adapters' average default.
+  const aggregate = $derived(
+    draft.aggregate ?? (draft.count || draft.step ? "average" : "none"),
+  );
+
   // The draft spec, so effects track the fields rather than the draft object.
   const draftSpec = $derived<HistorySpec>({
     source: draft.source,
@@ -224,7 +230,7 @@
     <label class="field"
       ><span class="label-mono">Aggregate</span>
       <select
-        value={draft.aggregate ?? "average"}
+        value={aggregate}
         onchange={(e) =>
           (draft.aggregate = e.currentTarget.value as HistoryAggregate)}
       >

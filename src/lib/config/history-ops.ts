@@ -62,6 +62,10 @@ export function buildHistoryOptions(
     if (step) {
       options.step = step;
       options.aggregate = spec.aggregate ?? "average";
+    } else {
+      // The adapters default to average; without an interval that would
+      // bucket the range instead of returning the raw values.
+      options.aggregate = "none";
     }
   }
   return options;
