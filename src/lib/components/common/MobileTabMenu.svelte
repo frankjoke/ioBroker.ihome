@@ -58,6 +58,7 @@
     if (target && root?.contains(target)) return;
     close();
   }}
+  onblur={() => (open = false)}
 />
 
 <div class="mobile-tab-menu" class:bar={variant === "bar"} bind:this={root}>

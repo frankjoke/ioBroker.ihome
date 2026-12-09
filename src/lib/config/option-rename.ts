@@ -154,15 +154,19 @@ export async function executeOptionRename(
   io: OptionStoreIO,
 ): Promise<OptionRenameResult> {
   const sources: Record<string, any>[] = [];
-  for (const entry of plan.entries) {
-    const object = await io.getObject(entry.oldId);
-    if (!object) return fail(`Source object disappeared: ${entry.oldId}`);
-    sources.push(object);
-  }
-  for (const entry of plan.entries) {
-    if (await io.getObject(entry.newId)) {
-      return fail(`Destination already exists: ${entry.newId}`);
+  try {
+    for (const entry of plan.entries) {
+      const object = await io.getObject(entry.oldId);
+      if (!object) return fail(`Source object disappeared: ${entry.oldId}`);
+      sources.push(object);
     }
+    for (const entry of plan.entries) {
+      if (await io.getObject(entry.newId)) {
+        return fail(`Destination already exists: ${entry.newId}`);
+      }
+    }
+  } catch (failure) {
+    return fail(message(failure));
   }
 
   const created: OptionTreeEntry[] = [];

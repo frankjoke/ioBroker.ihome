@@ -1,38 +1,60 @@
 import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import { optionStateSnapshot, type OptionStoreIO } from "./options.ts";
-import type { OptionReferenceIO } from "./option-references.ts";
+import type {
+  OptionReference,
+  OptionReferenceIO,
+} from "./option-references.ts";
 import { iHomeInstanceIds } from "./instance-options.ts";
 import { configId } from "./config-id.ts";
 import { listMetaDir, readMetaText } from "./meta-files.ts";
 import { TEMPLATE_KINDS } from "./template-file.ts";
 import { templateMetaFolder } from "./template-files.ts";
 
+function assertConnected(): void {
+  // The connect wrappers turn a socket failure into null/undefined; a managed
+  // rename must see the error instead of treating it as "missing".
+  if (!ioBroker.connected) throw new Error("Not connected to ioBroker");
+}
+
 /** The browser socket as the options store's object/state API. */
 export const browserOptionStoreIO: OptionStoreIO = {
   async getObject(id) {
-    return (await ioBroker.getObject(id, true)) as Record<string, any> | null;
+    assertConnected();
+    const object = (await ioBroker.emitAsync("getObject", id)) as
+      | Record<string, any>
+      | undefined;
+    if (object) (ioBroker.objects as any)?.update?.(id, object);
+    return object ?? null;
   },
 
   async setObject(id, object) {
+    assertConnected();
     await ioBroker.emitAsync("setObject", id, object);
     (ioBroker.objects as any)?.update?.(id, object);
   },
 
   async getState(id) {
-    const live = (await ioBroker.getState(id, true)) as any;
-    return optionStateSnapshot(live);
+    assertConnected();
+    const live = (await ioBroker.emitAsync("getState", id)) as
+      | Record<string, any>
+      | undefined;
+    if (live) (ioBroker.states as any)?.update?.(id, live);
+    return optionStateSnapshot(live ?? null);
   },
 
   async setState(id, state) {
+    assertConnected();
     await ioBroker.emitAsync("setState", id, state);
   },
 
   async delObject(id) {
+    assertConnected();
     await ioBroker.emitAsync("delObject", id);
     (ioBroker.objects as any)?.delete?.(id);
   },
 
   async delState(id) {
+    assertConnected();
     await ioBroker.emitAsync("delState", id).catch(() => undefined);
     (ioBroker.states as any)?.delete?.(id);
   },
@@ -51,10 +73,11 @@ export function browserOptionReferenceIO(): OptionReferenceIO {
     instances,
 
     async readConfig(instance, document) {
-      const state = await ioBroker.getState(
+      assertConnected();
+      const state = (await ioBroker.emitAsync(
+        "getState",
         configId(document, instance),
-        true,
-      );
+      )) as Record<string, any> | undefined;
       if (!state) return null;
       let value: unknown = state.val;
       if (typeof value === "string") {
@@ -67,7 +90,31 @@ export function browserOptionReferenceIO(): OptionReferenceIO {
       return value;
     },
 
+    async readEnums(ids) {
+      assertConnected();
+      const references: OptionReference[] = [];
+      const enums = ioBroker.enums as any;
+      for (const kind of ["rooms", "functions"] as const) {
+        for (const entry of enums?.getList?.(kind) ?? []) {
+          const members = Array.isArray(entry?.common?.members)
+            ? entry.common.members
+            : [];
+          for (const id of ids) {
+            if (!members.includes(id)) continue;
+            references.push({
+              instance: "",
+              document: `enum.${kind}`,
+              path: entry._id,
+              snippet: `${entry._id} contains ${id}`,
+            });
+          }
+        }
+      }
+      return references;
+    },
+
     async readTemplates() {
+      assertConnected();
       const files: { path: string; text: string }[] = [];
       for (const instance of instances) {
         for (const kind of TEMPLATE_KINDS) {

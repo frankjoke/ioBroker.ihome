@@ -242,6 +242,33 @@ describe("executeOptionRename", () => {
     expect(io.objects.has(`${ROOT}.Heizung`)).toBe(true);
   });
 
+  it("fails and keeps the old tree when a value read throws", async () => {
+    const io = fixture();
+    io.getState = async () => {
+      throw new Error("socket lost");
+    };
+    const result = await executeOptionRename(groupPlan(io.objects), io);
+    expect(result).toMatchObject({ ok: false });
+    if ("error" in result) expect(result.error).toContain("socket lost");
+    expect(io.objects.has(`${ROOT}.Heizung`)).toBe(true);
+    expect(io.objects.has(`${ROOT}.Heizung.Soll`)).toBe(true);
+    expect(io.objects.has(`${ROOT}.Klima`)).toBe(false);
+  });
+
+  it("fails before writing when a destination check throws", async () => {
+    const io = fixture();
+    const original = io.getObject;
+    io.getObject = async (id: string) => {
+      if (id === `${ROOT}.Klima`) throw new Error("socket lost");
+      return original(id);
+    };
+    const result = await executeOptionRename(groupPlan(io.objects), io);
+    expect(result).toMatchObject({ ok: false });
+    expect(io.events.filter((e: string) => e.startsWith("set"))).toEqual([]);
+    expect(io.objects.has(`${ROOT}.Heizung`)).toBe(true);
+    expect(io.objects.has(`${ROOT}.Klima`)).toBe(false);
+  });
+
   it("rolls back new copies when a value copy fails", async () => {
     const io = fixture();
     io.failSetState = `${ROOT}.Klima.Soll`;

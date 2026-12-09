@@ -76,6 +76,46 @@ describe("findOptionReferences", () => {
     );
   });
 
+  it("warns about room and function memberships", async () => {
+    const io: OptionReferenceIO = {
+      instances: [],
+      readConfig: async () => null,
+      readTemplates: async () => [],
+      readEnums: async (ids) =>
+        ids.includes(OLD)
+          ? [
+              {
+                instance: "",
+                document: "enum.rooms",
+                path: "enum.rooms.Heizraum",
+                snippet: `enum.rooms.Heizraum contains ${OLD}`,
+              },
+            ]
+          : [],
+    };
+    const result = await findOptionReferences([OLD], io);
+    expect(result.errors).toEqual([]);
+    expect(result.references).toEqual([
+      expect.objectContaining({
+        document: "enum.rooms",
+        path: "enum.rooms.Heizraum",
+      }),
+    ]);
+  });
+
+  it("reports an enum read error and still returns the other results", async () => {
+    const io: OptionReferenceIO = {
+      instances: [],
+      readConfig: async () => null,
+      readTemplates: async () => [],
+      readEnums: async () => {
+        throw new Error("enum socket lost");
+      },
+    };
+    const result = await findOptionReferences([OLD], io);
+    expect(result.errors).toEqual([expect.stringContaining("enum socket lost")]);
+  });
+
   it("reports a document read error and still searches the rest", async () => {
     const io: OptionReferenceIO = {
       instances: ["ihome.0"],

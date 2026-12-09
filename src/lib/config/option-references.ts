@@ -11,6 +11,8 @@ export interface OptionReferenceIO {
   instances: readonly string[];
   readConfig(instance: string, document: string): Promise<unknown>;
   readTemplates(): Promise<{ path: string; text: string }[]>;
+  /** Room/function memberships are enum references, warned not rewritten. */
+  readEnums?(ids: readonly string[]): Promise<OptionReference[]>;
 }
 
 export interface OptionReferenceSearch {
@@ -172,6 +174,14 @@ export async function findOptionReferences(
     }
   } catch (failure) {
     errors.push(`templates: ${message(failure)}`);
+  }
+
+  if (io.readEnums) {
+    try {
+      append(await io.readEnums(ids));
+    } catch (failure) {
+      errors.push(`rooms/functions: ${message(failure)}`);
+    }
   }
 
   return { references, errors };
