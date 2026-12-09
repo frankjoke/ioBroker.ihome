@@ -3,6 +3,7 @@
   import {
     buildOptionRenamePlan,
     executeOptionRename,
+    type OptionRenamePlan,
     type OptionRenameScope,
   } from "#lib/config/option-rename.ts";
   import { optionSubtreeIds } from "#lib/config/options.ts";
@@ -35,6 +36,7 @@
   let input = $state(currentInput);
   let confirmed = $state(false);
   let busy = $state(false);
+  let activePlan = $state<OptionRenamePlan | null>(null);
   let error = $state("");
   let leftovers = $state<string[]>([]);
 
@@ -49,8 +51,15 @@
   const plan = $derived(
     !unchanged && "plan" in result ? result.plan : null,
   );
+  // Once the move starts, the live object map changes; keep showing the plan
+  // the user confirmed instead of its reactive "destination exists" error.
+  const previewPlan = $derived(activePlan ?? plan);
   const problem = $derived(
-    unchanged ? "" : "error" in result ? result.error : "",
+    unchanged || activePlan
+      ? ""
+      : "error" in result
+        ? result.error
+        : "",
   );
   const oldIds = $derived(optionSubtreeIds(objects, scope.id));
   const parentId = $derived(
@@ -58,13 +67,15 @@
   );
 
   const optionsCount = $derived(
-    plan?.entries.filter((entry) => entry.object.type === "state").length ?? 0,
+    previewPlan?.entries.filter((entry) => entry.object.type === "state")
+      .length ?? 0,
   );
   const groupsCount = $derived(
-    plan?.entries.filter((entry) => entry.object.type === "channel").length ?? 0,
+    previewPlan?.entries.filter((entry) => entry.object.type === "channel")
+      .length ?? 0,
   );
   const confirmLabel = $derived.by(() => {
-    if (!plan) return "Rename";
+    if (!previewPlan) return "Rename";
     if (scope.kind === "option") return "Rename 1 option";
     if (scope.kind === "group") {
       return `Rename group + ${optionsCount} ${optionsCount === 1 ? "option" : "options"}`;
@@ -108,6 +119,7 @@
     // reactive plan would become null before the success callback needs it.
     const target = plan;
     if (!target || !canConfirm) return;
+    activePlan = target;
     busy = true;
     error = "";
     leftovers = [];
@@ -154,6 +166,12 @@
           bind:value={input}
           placeholder={scope.id}
           autocomplete="off"
+          oninput={() => {
+            if (busy) return;
+            activePlan = null;
+            error = "";
+            leftovers = [];
+          }}
         />
       {:else}
         <span class="prefix-row">
@@ -163,6 +181,12 @@
             bind:value={input}
             placeholder={currentLeaf}
             autocomplete="off"
+            oninput={() => {
+              if (busy) return;
+              activePlan = null;
+              error = "";
+              leftovers = [];
+            }}
           />
         </span>
       {/if}
@@ -174,11 +198,11 @@
       <p class="hint text-danger">{problem}</p>
     {/if}
 
-    {#if plan}
+    {#if previewPlan}
       <div class="preview">
         <p class="label-mono">Preview</p>
         <ul>
-          {#each plan.entries as entry (entry.oldId)}
+          {#each previewPlan.entries as entry (entry.oldId)}
             <li>
               <code>{entry.oldId}</code>
               <span aria-hidden="true">→</span>

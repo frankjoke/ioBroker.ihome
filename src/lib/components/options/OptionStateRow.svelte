@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatValue } from "#lib/config/format.ts";
+  import { formatValue, idWithName } from "#lib/config/format.ts";
   import type { OptionItem } from "#lib/config/options.ts";
   import IconButton from "#lib/components/common/IconButton.svelte";
   import StateGeneral from "#lib/components/states/StateGeneral.svelte";
@@ -34,6 +34,7 @@
   } | null>(null);
 
   const common = $derived((option.object?.common ?? {}) as Record<string, any>);
+  const label = $derived(idWithName(option.id, option.object));
   const reading = $derived(
     live
       ? formatValue(live.val, common.unit, common.role)
@@ -77,15 +78,12 @@
       <span class="material-symbols-outlined">tune</span>
     </span>
     {#if open}
-      <span class="name">{option.name}</span>
+      <span class="name">{label}</span>
     {:else}
       <button type="button" class="name" aria-expanded={open} onclick={onopen}>
-        {option.name}
+        {label}
       </button>
     {/if}
-    <span class="hint text-muted mono option-id" title={option.id}
-      >{option.id}</span
-    >
     <span class="reading mono">{reading}</span>
     <span class="item-actions">
       {#if open}
@@ -143,20 +141,11 @@
     font-size: 18px;
   }
 
-  .option-id {
-    max-width: 26rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .name {
+    overflow-wrap: anywhere;
   }
 
   .reading {
     white-space: nowrap;
-  }
-
-  @media (max-width: 640px) {
-    .option-id {
-      display: none;
-    }
   }
 </style>
