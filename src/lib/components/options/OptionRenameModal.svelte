@@ -104,18 +104,21 @@
   });
 
   async function rename(): Promise<void> {
-    if (!plan || !canConfirm) return;
+    // Capture the plan: the object map changes while the move runs, so the
+    // reactive plan would become null before the success callback needs it.
+    const target = plan;
+    if (!target || !canConfirm) return;
     busy = true;
     error = "";
     leftovers = [];
     try {
-      const outcome = await executeOptionRename(plan, browserOptionStoreIO);
+      const outcome = await executeOptionRename(target, browserOptionStoreIO);
       if ("error" in outcome) {
         error = outcome.error;
         leftovers = outcome.leftovers;
         return;
       }
-      onrenamed(plan.newRootId);
+      onrenamed(target.newRootId);
     } catch (failure) {
       error = failure instanceof Error ? failure.message : String(failure);
     } finally {

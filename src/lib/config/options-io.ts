@@ -1,5 +1,5 @@
 import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
-import type { OptionStoreIO } from "./options.ts";
+import { optionStateSnapshot, type OptionStoreIO } from "./options.ts";
 import type { OptionReferenceIO } from "./option-references.ts";
 import { iHomeInstanceIds } from "./instance-options.ts";
 import { configId } from "./config-id.ts";
@@ -19,7 +19,8 @@ export const browserOptionStoreIO: OptionStoreIO = {
   },
 
   async getState(id) {
-    return (await ioBroker.getState(id, true)) as Record<string, any> | null;
+    const live = (await ioBroker.getState(id, true)) as any;
+    return optionStateSnapshot(live);
   },
 
   async setState(id, state) {

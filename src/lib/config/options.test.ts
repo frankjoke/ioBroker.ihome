@@ -8,6 +8,7 @@ import {
   optionGroups,
   optionObject,
   optionStateObject,
+  optionStateSnapshot,
   optionsRootId,
   optionSubtree,
   validOptionLeaf,
@@ -33,7 +34,7 @@ describe("options root", () => {
       common: {},
       native: { ihomeOptions: true },
     };
-    const objects = new Map([
+    const objects = new Map<string, any>([
       [OPTIONS_ROOT_ID, { type: "device", common: {}, native: {} }],
       ["ihome.meta.SharedOptions", marked],
     ]);
@@ -123,6 +124,21 @@ describe("option ids and values", () => {
       common: { name: "Soll", type: "number", write: true },
       native: {},
     });
+  });
+
+  it("keeps ack from a live StateClass snapshot", () => {
+    expect(
+      optionStateSnapshot({
+        val: 9,
+        ts: 1,
+        from: "x",
+        state: { ack: true },
+      }),
+    ).toEqual({ val: 9, ack: true, ts: 1, from: "x" });
+    expect(optionStateSnapshot({ val: 1, ack: true })).toMatchObject({
+      ack: true,
+    });
+    expect(optionStateSnapshot(null)).toBeNull();
   });
 
   it("merges common without dropping the object", () => {

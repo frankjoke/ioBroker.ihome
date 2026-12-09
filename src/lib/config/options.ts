@@ -184,6 +184,19 @@ export function mergedCommon(
   };
 }
 
+/** A plain state snapshot from a live StateClass or a raw state record. */
+export function optionStateSnapshot(
+  live: Record<string, any> | null | undefined,
+): Record<string, any> | null {
+  if (!live) return null;
+  return {
+    val: live.val,
+    ack: live.state?.ack ?? live.ack ?? false,
+    ts: live.ts,
+    from: live.from ?? "",
+  };
+}
+
 /**
  * Find or create the shared root. Adopting writes the marker so a renamed root
  * stays discoverable; an unmarked default is never assumed adopted.
