@@ -1,5 +1,6 @@
 <script lang="ts" generics="T extends string">
   import type { Snippet } from "svelte";
+  import MobileTabMenu from "./MobileTabMenu.svelte";
 
   /** Tabbed options (UI-DESIGN §6): menu-bar tabs over a body, one group open at
    *  a time, and a hover hint on every tab. The caller supplies the groups and
@@ -10,6 +11,7 @@
     label,
     collapsible = true,
     showHint = true,
+    mobileMenu = false,
     children,
     actions,
     trailing,
@@ -32,6 +34,8 @@
     /** Print the open tab's hint under the strip on touch. Off when the host
      *  already explains the page (page headers). */
     showHint?: boolean;
+    /** Collapse a tool's >3 page tabs into the phone pages menu. */
+    mobileMenu?: boolean;
     /** The open group's body, called with the open id. */
     children?: Snippet<[T | null]>;
     /** Create actions on the right side of the tab line. */
@@ -44,10 +48,22 @@
 
   /** The open tab's hint, also readable on touch where a tooltip cannot open. */
   const openHint = $derived(tabs.find((t) => t.id === value)?.hint);
+  const mobile = $derived(mobileMenu && tabs.length > 3);
 </script>
 
 <div class="option-tabs-shell">
-  <div class="option-tabs" aria-label={label}>
+  <div class="option-tabs" class:mobile-tabs={mobile} aria-label={label}>
+    {#if mobile}
+      <MobileTabMenu
+        {tabs}
+        current={value}
+        {label}
+        onselect={(id) => {
+          value = id as T;
+          onchange?.(value);
+        }}
+      />
+    {/if}
     {#each tabs as t (t.id)}
       <button
         type="button"
@@ -118,5 +134,11 @@
     align-items: center;
     gap: 0.25rem;
     padding-bottom: 2px;
+  }
+
+  @media (max-width: 640px) {
+    .option-tabs.mobile-tabs .option-tab {
+      display: none;
+    }
   }
 </style>

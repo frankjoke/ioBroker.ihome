@@ -246,6 +246,7 @@
         label="Workbench section"
         collapsible={false}
         showHint={false}
+        mobileMenu
       />
     </div>
     <span class="tool-status hint text-muted">{instance}</span>
