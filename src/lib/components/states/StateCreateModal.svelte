@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import { stateRoles } from "#lib/config/state-settings.ts";
   import RoleSelect from "#lib/components/common/RoleSelect.svelte";
@@ -20,15 +21,25 @@
     oncreated,
     onclose,
     mode = "state",
+    initialId = "0_userdata.0.",
+    initialObjectType = "channel",
+    lockObjectType = false,
+    validate,
   }: {
     oncreated: (id: string) => void;
     onclose: () => void;
     /** "folder" creates a grouping object (channel/device/folder), not a state. */
     mode?: "state" | "folder";
+    initialId?: string;
+    initialObjectType?: "channel" | "device" | "folder";
+    lockObjectType?: boolean;
+    validate?: (id: string) => string | undefined;
   } = $props();
 
-  let id = $state("0_userdata.0.");
-  let objectType = $state<"channel" | "device" | "folder">("channel");
+  let id = $state(untrack(() => initialId));
+  let objectType = $state<"channel" | "device" | "folder">(
+    untrack(() => initialObjectType),
+  );
   let icon = $state("");
   let pickingIcon = $state(false);
   let name = $state("");
@@ -62,18 +73,25 @@
         mode === "folder" ? "Enter the folder name." : "Enter a state name.";
       return;
     }
+    const problem = validate?.(stateId);
+    if (problem) {
+      error = problem;
+      return;
+    }
     if (mode === "folder") {
       busy = true;
       error = "";
       try {
-        await ioBroker.emitAsync("setObject", stateId, {
+        const object = {
           type: objectType,
           common: {
             name: name.trim(),
             ...(icon.trim() ? { icon: objectIconStoreValue(icon) } : {}),
           },
           native: {},
-        });
+        };
+        await ioBroker.emitAsync("setObject", stateId, object);
+        (ioBroker.objects as any)?.update?.(stateId, object);
         oncreated(stateId);
       } catch (failure) {
         error = failure instanceof Error ? failure.message : String(failure);
@@ -156,14 +174,16 @@
         <input bind:value={name} placeholder="My state" />
       </label>
       {#if mode === "folder"}
-        <label class="field">
-          <span class="label-mono">Object type</span>
-          <select bind:value={objectType}>
-            <option value="channel">Channel</option>
-            <option value="device">Device</option>
-            <option value="folder">Folder</option>
-          </select>
-        </label>
+        {#if !lockObjectType}
+          <label class="field">
+            <span class="label-mono">Object type</span>
+            <select bind:value={objectType}>
+              <option value="channel">Channel</option>
+              <option value="device">Device</option>
+              <option value="folder">Folder</option>
+            </select>
+          </label>
+        {/if}
         <div class="field">
           <span class="label-mono">Icon</span>
           <div class="icon-line">

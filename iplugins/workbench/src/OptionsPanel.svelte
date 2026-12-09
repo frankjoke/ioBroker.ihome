@@ -2,14 +2,22 @@
   import { onMount } from "svelte";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import {
+    availabilityProblems,
     ensureOptionsRoot,
     mergedCommon,
     optionGroups,
     optionsRootId,
+    optionSubtree,
   } from "#lib/config/options.ts";
+  import { deleteOptionSubtree } from "#lib/config/option-rename.ts";
   import { browserOptionStoreIO } from "#lib/config/options-io.ts";
   import { localizeName } from "#lib/config/format.ts";
   import OptionsHeader from "#lib/components/options/OptionsHeader.svelte";
+  import OptionsGroupRow from "#lib/components/options/OptionsGroupRow.svelte";
+  import StateCreateModal from "#lib/components/states/StateCreateModal.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
+  import { toast } from "#lib/stores/toasts.svelte.ts";
 
   const objects = $derived(ioBroker.objects as unknown as Map<string, any>);
   let rootId = $state<string | null>(null);
@@ -26,6 +34,46 @@
   const rootName = $derived(
     localizeName(rootObject?.common?.name) || "iHome.Options",
   );
+
+  let search = $state("");
+  let sortDir = $state<"asc" | "desc">("asc");
+  let openGroup = $state<string | null>(null);
+  let groupDirty = $state(false);
+  let headerDirty = $state(false);
+  let createGroupOpen = $state(false);
+  let pendingDelete = $state<{
+    kind: "group" | "root";
+    id: string;
+    name: string;
+    count: number;
+  } | null>(null);
+  let deleting = $state(false);
+  let deleteError = $state("");
+  let pendingAction = $state<(() => void) | null>(null);
+  let askDiscard = $state(false);
+
+  const shownGroups = $derived.by(() => {
+    const query = search.trim().toLowerCase();
+    const matches = (text: string) => text.toLowerCase().includes(query);
+    const dir = sortDir === "asc" ? 1 : -1;
+    const rows = groups
+      .map((group) => {
+        const groupMatch =
+          !query || matches(group.name) || matches(group.id);
+        const options = groupMatch
+          ? group.options
+          : group.options.filter(
+              (option) => matches(option.name) || matches(option.id),
+            );
+        return { ...group, options };
+      })
+      .filter((group) => !query || group.options.length > 0)
+      .sort((a, b) => dir * a.name.localeCompare(b.name));
+    for (const group of rows) {
+      group.options.sort((a, b) => dir * a.name.localeCompare(b.name));
+    }
+    return rows;
+  });
 
   // A rename changes the root id; the copied marker makes it discoverable.
   $effect(() => {
@@ -54,6 +102,115 @@
     );
   }
 
+  async function saveGroupName(
+    groupId: string,
+    object: Record<string, any>,
+    name: string,
+  ): Promise<void> {
+    await browserOptionStoreIO.setObject(
+      groupId,
+      mergedCommon(object, { name }),
+    );
+  }
+
+  function groupProblem(id: string): string | undefined {
+    if (!rootId) return "The options store is missing.";
+    if (id.split(".").slice(0, -1).join(".") !== rootId) {
+      return `The group must be directly under ${rootId}.`;
+    }
+    return availabilityProblems(objects, [id], new Set())[0];
+  }
+
+  function onGroupCreated(id: string): void {
+    createGroupOpen = false;
+    openGroup = id;
+    void ioBroker.getObject(id, true);
+  }
+
+  function groupCount(id: string): number {
+    return optionSubtree(objects, id).filter(
+      (entry) => entry.object.type === "state",
+    ).length;
+  }
+
+  function requestRootDelete(): void {
+    if (!rootId) return;
+    pendingDelete = {
+      kind: "root",
+      id: rootId,
+      name: rootName,
+      count: groupCount(rootId),
+    };
+  }
+
+  function requestGroupDelete(group: { id: string; name: string }): void {
+    pendingDelete = {
+      kind: "group",
+      id: group.id,
+      name: group.name,
+      count: groupCount(group.id),
+    };
+  }
+
+  async function confirmDelete(): Promise<void> {
+    if (!pendingDelete || deleting) return;
+    const target = pendingDelete;
+    deleting = true;
+    deleteError = "";
+    try {
+      const result = await deleteOptionSubtree(
+        optionSubtree(objects, target.id),
+        browserOptionStoreIO,
+      );
+      if (!result.ok) {
+        deleteError = `${result.error}${
+          result.leftovers.length
+            ? ` Remaining: ${result.leftovers.join(", ")}`
+            : ""
+        }`;
+        return;
+      }
+      if (target.kind === "root") {
+        rootId = null;
+        openGroup = null;
+      } else if (openGroup === target.id) {
+        openGroup = null;
+      }
+      pendingDelete = null;
+      toast.success(
+        `${target.kind === "root" ? "Options store" : `Group “${target.name}”`} deleted.`,
+      );
+    } catch (failure) {
+      deleteError =
+        failure instanceof Error ? failure.message : String(failure);
+    } finally {
+      deleting = false;
+    }
+  }
+
+  function runOrDiscard(action: () => void): void {
+    if (groupDirty || headerDirty) {
+      pendingAction = action;
+      askDiscard = true;
+      return;
+    }
+    action();
+  }
+
+  function toggleGroup(id: string): void {
+    if (openGroup === id) {
+      runOrDiscard(() => {
+        groupDirty = false;
+        openGroup = null;
+      });
+    } else {
+      runOrDiscard(() => {
+        groupDirty = false;
+        openGroup = id;
+      });
+    }
+  }
+
   onMount(() => {
     void loadRoot();
   });
@@ -80,10 +237,59 @@
       groupCount={groups.length}
       {optionCount}
       onsave={saveRootName}
+      onaddgroup={() => (createGroupOpen = true)}
+      ondelete={requestRootDelete}
+      ondirty={(dirty) => (headerDirty = dirty)}
     />
+
+    {#if groups.length > 0}
+      <div class="filter-block">
+        <span class="label-mono">Filters</span>
+        <div class="filter-bar">
+          <input
+            type="search"
+            placeholder="Search groups and options…"
+            bind:value={search}
+          />
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            title="Sort by name"
+            aria-label={`Sort by name ${sortDir === "asc" ? "descending" : "ascending"}`}
+            onclick={() => (sortDir = sortDir === "asc" ? "desc" : "asc")}
+          >
+            Sort {sortDir === "asc" ? "↑" : "↓"}
+          </button>
+        </div>
+      </div>
+    {/if}
+
     {#if groups.length === 0}
       <div class="card empty-state">
         <p class="text-muted">No groups yet — add one.</p>
+      </div>
+    {:else if shownGroups.length === 0}
+      <div class="card empty-state">
+        <p class="text-muted">No options match the search.</p>
+      </div>
+    {:else}
+      <div class="options-list">
+        {#each shownGroups as group (group.id)}
+          <OptionsGroupRow
+            {group}
+            open={openGroup === group.id}
+            onopen={() => toggleGroup(group.id)}
+            onclose={() => toggleGroup(group.id)}
+            onrename={(name) => saveGroupName(group.id, group.object, name)}
+            onadd={() => toast.info("Option creation is added in the next step.")}
+            ondelete={() => requestGroupDelete(group)}
+            ondirty={(dirty) => {
+              if (openGroup === group.id) groupDirty = dirty;
+            }}
+          >
+            <p class="hint text-muted">No options yet — use +.</p>
+          </OptionsGroupRow>
+        {/each}
       </div>
     {/if}
   {:else}
@@ -101,6 +307,64 @@
   {/if}
 </div>
 
+{#if createGroupOpen && rootId}
+  <StateCreateModal
+    mode="folder"
+    initialId={`${rootId}.`}
+    initialObjectType="channel"
+    lockObjectType
+    validate={groupProblem}
+    oncreated={onGroupCreated}
+    onclose={() => (createGroupOpen = false)}
+  />
+{/if}
+
+{#if pendingDelete}
+  <ConfirmModal
+    title={deleteTitle(
+      pendingDelete.kind === "root" ? "options store" : "group",
+      pendingDelete.name,
+    )}
+    confirmLabel="Delete"
+    onConfirm={() => void confirmDelete()}
+    onCancel={() => {
+      pendingDelete = null;
+      deleteError = "";
+    }}
+  >
+    <p class="text-muted">
+      {#if pendingDelete.kind === "root"}
+        This removes {pendingDelete.count}
+        {pendingDelete.count === 1 ? " option" : " options"} and every group
+        below it.
+      {:else}
+        This removes {pendingDelete.count}
+        {pendingDelete.count === 1 ? " option" : " options"} in this group.
+      {/if}
+      Broker history stays with the old ids.
+    </p>
+    {#if deleteError}<p class="text-danger">{deleteError}</p>{/if}
+  </ConfirmModal>
+{/if}
+
+{#if askDiscard}
+  <ConfirmModal
+    title="Discard unsaved changes?"
+    confirmLabel="Discard"
+    cancelLabel="Keep editing"
+    onConfirm={() => {
+      askDiscard = false;
+      const action = pendingAction;
+      pendingAction = null;
+      action?.();
+    }}
+    onCancel={() => {
+      askDiscard = false;
+      pendingAction = null;
+    }}
+  />
+{/if}
+
 <style>
   .options-panel {
     display: flex;
@@ -108,5 +372,19 @@
     gap: 0.75rem;
     width: 100%;
     min-height: 0;
+  }
+
+  .options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-height: 0;
+  }
+
+  @media (min-width: 821px) {
+    .options-list {
+      flex: 1 1 auto;
+      overflow-y: auto;
+    }
   }
 </style>
