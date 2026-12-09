@@ -91,11 +91,20 @@ function fixture() {
   return io;
 }
 
+function mustPlan(
+  result: ReturnType<typeof buildOptionRenamePlan>,
+) {
+  if (!("plan" in result)) throw new Error(result.error);
+  return result.plan;
+}
+
 const groupPlan = (objects: Map<string, any>) =>
-  buildOptionRenamePlan(
-    objects,
-    { kind: "group", id: `${ROOT}.Heizung` },
-    "Klima",
+  mustPlan(
+    buildOptionRenamePlan(
+      objects,
+      { kind: "group", id: `${ROOT}.Heizung` },
+      "Klima",
+    ),
   );
 
 describe("buildOptionRenamePlan", () => {
@@ -103,14 +112,12 @@ describe("buildOptionRenamePlan", () => {
     const io = fixture();
     const result = groupPlan(io.objects);
     expect(result).toMatchObject({
-      plan: {
-        newRootId: ROOT,
-        entries: [
-          { oldId: `${ROOT}.Heizung`, newId: `${ROOT}.Klima` },
-          { oldId: `${ROOT}.Heizung.Nacht`, newId: `${ROOT}.Klima.Nacht` },
-          { oldId: `${ROOT}.Heizung.Soll`, newId: `${ROOT}.Klima.Soll` },
-        ],
-      },
+      newRootId: ROOT,
+      entries: [
+        { oldId: `${ROOT}.Heizung`, newId: `${ROOT}.Klima` },
+        { oldId: `${ROOT}.Heizung.Nacht`, newId: `${ROOT}.Klima.Nacht` },
+        { oldId: `${ROOT}.Heizung.Soll`, newId: `${ROOT}.Klima.Soll` },
+      ],
     });
   });
 
@@ -136,22 +143,30 @@ describe("buildOptionRenamePlan", () => {
 
   it("moves the root and keeps its marker", () => {
     const io = fixture();
-    const result = buildOptionRenamePlan(
-      io.objects,
-      { kind: "root", id: ROOT },
-      "ihome.meta.Shared",
+    const result = mustPlan(
+      buildOptionRenamePlan(
+        io.objects,
+        { kind: "root", id: ROOT },
+        "ihome.meta.Shared",
+      ),
     );
-    expect(result.plan?.entries[0]).toMatchObject({
+    expect(result.entries[0]).toMatchObject({
       newId: "ihome.meta.Shared",
       object: { type: "device", native: { ihomeOptions: true } },
     });
-    expect(result.plan?.newRootId).toBe("ihome.meta.Shared");
+    expect(result.newRootId).toBe("ihome.meta.Shared");
   });
 
   it("rejects an occupied destination", () => {
     const io = fixture();
     io.objects.set(`${ROOT}.Klima`, { type: "channel" });
-    expect(groupPlan(io.objects)).toEqual({
+    expect(
+      buildOptionRenamePlan(
+        io.objects,
+        { kind: "group", id: `${ROOT}.Heizung` },
+        "Klima",
+      ),
+    ).toEqual({
       error: expect.stringContaining("already exists"),
     });
   });
@@ -182,7 +197,7 @@ describe("buildOptionRenamePlan", () => {
 describe("executeOptionRename", () => {
   it("copies objects and values, then deletes the old tree bottom-up", async () => {
     const io = fixture();
-    const result = await executeOptionRename(groupPlan(io.objects).plan!, io);
+    const result = await executeOptionRename(groupPlan(io.objects), io);
     expect(result).toEqual({ ok: true });
     expect(io.events).toEqual([
       `getObject:${ROOT}.Heizung`,
@@ -218,7 +233,7 @@ describe("executeOptionRename", () => {
 
   it("aborts without writes when a destination appeared after the preview", async () => {
     const io = fixture();
-    const plan = groupPlan(io.objects).plan!;
+    const plan = groupPlan(io.objects);
     io.objects.set(`${ROOT}.Klima`, { type: "channel" });
     const result = await executeOptionRename(plan, io);
     expect(result).toMatchObject({ ok: false });
@@ -230,7 +245,7 @@ describe("executeOptionRename", () => {
   it("rolls back new copies when a value copy fails", async () => {
     const io = fixture();
     io.failSetState = `${ROOT}.Klima.Soll`;
-    const result = await executeOptionRename(groupPlan(io.objects).plan!, io);
+    const result = await executeOptionRename(groupPlan(io.objects), io);
     expect(result).toMatchObject({ ok: false });
     expect(
       io.events.filter((e: string) => e.startsWith("delObject")),
@@ -245,11 +260,13 @@ describe("executeOptionRename", () => {
 
   it("finds the renamed root by its copied marker", async () => {
     const io = fixture();
-    const plan = buildOptionRenamePlan(
-      io.objects,
-      { kind: "root", id: ROOT },
-      "ihome.meta.Shared",
-    ).plan!;
+    const plan = mustPlan(
+      buildOptionRenamePlan(
+        io.objects,
+        { kind: "root", id: ROOT },
+        "ihome.meta.Shared",
+      ),
+    );
     expect(await executeOptionRename(plan, io)).toEqual({ ok: true });
     expect(optionsRootId(io.objects)).toBe("ihome.meta.Shared");
   });
