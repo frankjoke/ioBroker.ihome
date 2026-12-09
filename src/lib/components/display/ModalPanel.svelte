@@ -370,7 +370,7 @@
    * and the sparkline ends therefore line up on PC and mobile alike. */
   .row.detail-row {
     display: grid;
-    grid-template-columns: 22px 6rem minmax(0, 1fr) 5.5rem;
+    grid-template-columns: 22px 5.5rem minmax(0, 1fr) 5rem;
     column-gap: 0.5rem;
   }
 
