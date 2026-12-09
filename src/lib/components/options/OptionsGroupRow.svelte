@@ -137,7 +137,7 @@
         onclick={onadd}
       />
       <IconButton
-        icon="tag"
+        icon="fingerprint"
         label="Rename group id"
         disabled={!onrenameid}
         onclick={() => onrenameid?.()}
