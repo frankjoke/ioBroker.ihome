@@ -37,9 +37,9 @@
 
   let menu = $state<{ x: number; y: number } | null>(null);
   const common = $derived((option.object?.common ?? {}) as Record<string, any>);
-  // The shared store prefix is noise in the list; the rest stays the main label.
+  // The shared store prefix is noise in the list; the rest stays the full hint.
   const shownId = $derived(option.id.replace(/^ihome\.meta\./, ""));
-  const label = $derived(idWithName(shownId, option.object));
+  const fullLabel = $derived(idWithName(shownId, option.object));
   const reading = $derived(
     live
       ? formatValue(live.val, common.unit, common.role)
@@ -92,12 +92,13 @@
       <span class="material-symbols-outlined">tune</span>
     </span>
     {#if open}
-      <span class="name">{label}</span>
+      <span class="name">{option.leaf}</span>
     {:else}
       <button type="button" class="name" aria-expanded={open} onclick={onopen}>
-        {label}
+        {option.leaf}
       </button>
     {/if}
+    <span class="option-id" title={option.id}>{fullLabel}</span>
     <span class="reading mono">{reading}</span>
     <span class="item-actions">
       {#if open}
@@ -188,6 +189,13 @@
   }
 
   .name {
+    overflow-wrap: anywhere;
+  }
+
+  .option-id {
+    min-width: 0;
+    font-size: var(--body-sm);
+    color: var(--text-muted);
     overflow-wrap: anywhere;
   }
 
