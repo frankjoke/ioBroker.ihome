@@ -8,12 +8,15 @@
     optionGroups,
     optionsRootId,
     optionSubtree,
+    type OptionItem,
   } from "#lib/config/options.ts";
   import { deleteOptionSubtree } from "#lib/config/option-rename.ts";
   import { browserOptionStoreIO } from "#lib/config/options-io.ts";
   import { localizeName } from "#lib/config/format.ts";
   import OptionsHeader from "#lib/components/options/OptionsHeader.svelte";
   import OptionsGroupRow from "#lib/components/options/OptionsGroupRow.svelte";
+  import OptionCreateModal from "#lib/components/options/OptionCreateModal.svelte";
+  import OptionStateRow from "#lib/components/options/OptionStateRow.svelte";
   import StateCreateModal from "#lib/components/states/StateCreateModal.svelte";
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import { deleteTitle } from "#lib/utils/delete-title.ts";
@@ -38,9 +41,16 @@
   let search = $state("");
   let sortDir = $state<"asc" | "desc">("asc");
   let openGroup = $state<string | null>(null);
+  let openOption = $state<string | null>(null);
   let groupDirty = $state(false);
+  let optionDirty = $state(false);
   let headerDirty = $state(false);
   let createGroupOpen = $state(false);
+  let createOptionGroup = $state<string | null>(null);
+  let pendingOptionDelete = $state<OptionItem | null>(null);
+  let deletingOption = $state(false);
+  let optionDeleteError = $state("");
+  const requestedValues = new Set<string>();
   let pendingDelete = $state<{
     kind: "group" | "root";
     id: string;
@@ -133,6 +143,86 @@
     ).length;
   }
 
+  function parentOf(id: string): string {
+    return id.split(".").slice(0, -1).join(".");
+  }
+
+  function createOption(groupId: string): void {
+    createOptionGroup = groupId;
+  }
+
+  function onOptionCreated(id: string): void {
+    createOptionGroup = null;
+    openGroup = parentOf(id);
+    openOption = id;
+    optionDirty = false;
+    void ioBroker.getObject(id, true);
+    void ioBroker.getState(id, true);
+  }
+
+  function toggleOption(option: OptionItem): void {
+    if (openOption === option.id) {
+      runOrDiscard(() => {
+        optionDirty = false;
+        openOption = null;
+      });
+      return;
+    }
+    runOrDiscard(() => {
+      optionDirty = false;
+      openGroup = parentOf(option.id);
+      openOption = option.id;
+    });
+  }
+
+  function requestOptionDelete(option: OptionItem): void {
+    pendingOptionDelete = option;
+    optionDeleteError = "";
+  }
+
+  async function confirmOptionDelete(): Promise<void> {
+    if (!pendingOptionDelete || deletingOption) return;
+    const target = pendingOptionDelete;
+    deletingOption = true;
+    optionDeleteError = "";
+    try {
+      const result = await deleteOptionSubtree(
+        optionSubtree(objects, target.id),
+        browserOptionStoreIO,
+      );
+      if (!result.ok) {
+        optionDeleteError = `${result.error}${
+          result.leftovers.length
+            ? ` Remaining: ${result.leftovers.join(", ")}`
+            : ""
+        }`;
+        return;
+      }
+      if (openOption === target.id) {
+        openOption = null;
+        optionDirty = false;
+      }
+      pendingOptionDelete = null;
+      toast.success(`Option “${target.name}” deleted.`);
+    } catch (failure) {
+      optionDeleteError =
+        failure instanceof Error ? failure.message : String(failure);
+    } finally {
+      deletingOption = false;
+    }
+  }
+
+  // Fetch a value once per visible option; the state editor subscribes on open.
+  $effect(() => {
+    for (const group of groups) {
+      for (const option of group.options) {
+        if (requestedValues.has(option.id)) continue;
+        requestedValues.add(option.id);
+        void ioBroker.getState(option.id, true);
+      }
+    }
+  });
+
   function requestRootDelete(): void {
     if (!rootId) return;
     pendingDelete = {
@@ -173,8 +263,14 @@
       if (target.kind === "root") {
         rootId = null;
         openGroup = null;
+        openOption = null;
+        groupDirty = false;
+        optionDirty = false;
       } else if (openGroup === target.id) {
         openGroup = null;
+        openOption = null;
+        groupDirty = false;
+        optionDirty = false;
       }
       pendingDelete = null;
       toast.success(
@@ -189,7 +285,7 @@
   }
 
   function runOrDiscard(action: () => void): void {
-    if (groupDirty || headerDirty) {
+    if (groupDirty || optionDirty || headerDirty) {
       pendingAction = action;
       askDiscard = true;
       return;
@@ -201,11 +297,15 @@
     if (openGroup === id) {
       runOrDiscard(() => {
         groupDirty = false;
+        optionDirty = false;
+        openOption = null;
         openGroup = null;
       });
     } else {
       runOrDiscard(() => {
         groupDirty = false;
+        optionDirty = false;
+        openOption = null;
         openGroup = id;
       });
     }
@@ -281,13 +381,48 @@
             onopen={() => toggleGroup(group.id)}
             onclose={() => toggleGroup(group.id)}
             onrename={(name) => saveGroupName(group.id, group.object, name)}
-            onadd={() => toast.info("Option creation is added in the next step.")}
+            onadd={() => createOption(group.id)}
             ondelete={() => requestGroupDelete(group)}
             ondirty={(dirty) => {
               if (openGroup === group.id) groupDirty = dirty;
             }}
           >
-            <p class="hint text-muted">No options yet — use +.</p>
+            <div class="section-panel options">
+              {#if group.options.length === 0}
+                <p class="hint text-muted">
+                  No options yet — use + Option.
+                </p>
+              {/if}
+              {#each group.options as option (option.id)}
+                <OptionStateRow
+                  {option}
+                  live={ioBroker.states.get(option.id)}
+                  open={openOption === option.id}
+                  onopen={() => toggleOption(option)}
+                  onclose={() => toggleOption(option)}
+                  ondelete={() => requestOptionDelete(option)}
+                  onchanged={(name) =>
+                    toast.success(
+                      `Option “${name || option.name}” saved.`,
+                    )}
+                  ondirty={(dirty) => {
+                    if (openOption === option.id) optionDirty = dirty;
+                  }}
+                />
+              {/each}
+              <div class="add-option">
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  onclick={() => createOption(group.id)}
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true"
+                    >add</span
+                  >
+                  Option
+                </button>
+              </div>
+            </div>
           </OptionsGroupRow>
         {/each}
       </div>
@@ -317,6 +452,34 @@
     oncreated={onGroupCreated}
     onclose={() => (createGroupOpen = false)}
   />
+{/if}
+
+{#if createOptionGroup && rootId}
+  <OptionCreateModal
+    {rootId}
+    groups={groups}
+    initialGroupId={createOptionGroup}
+    oncreated={onOptionCreated}
+    onclose={() => (createOptionGroup = null)}
+  />
+{/if}
+
+{#if pendingOptionDelete}
+  <ConfirmModal
+    title={deleteTitle("option", pendingOptionDelete.name)}
+    confirmLabel="Delete"
+    onConfirm={() => void confirmOptionDelete()}
+    onCancel={() => {
+      pendingOptionDelete = null;
+      optionDeleteError = "";
+    }}
+  >
+    <p class="text-muted">
+      <span class="mono">{pendingOptionDelete.id}</span> is removed from the
+      broker; its history stays with the old id.
+    </p>
+    {#if optionDeleteError}<p class="text-danger">{optionDeleteError}</p>{/if}
+  </ConfirmModal>
 {/if}
 
 {#if pendingDelete}
@@ -379,6 +542,17 @@
     flex-direction: column;
     gap: 0.25rem;
     min-height: 0;
+  }
+
+  .section-panel.options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .add-option {
+    display: flex;
+    padding-top: 0.25rem;
   }
 
   @media (min-width: 821px) {
