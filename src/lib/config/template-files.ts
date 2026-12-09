@@ -32,7 +32,10 @@ export function isTemplateKind(value: unknown): value is TemplateKind {
   return typeof value === "string" && KINDS.has(value);
 }
 
-function templateFolder(kind: TemplateKind, instance: string): string {
+export function templateMetaFolder(
+  kind: TemplateKind,
+  instance = DEFAULT_INSTANCE,
+): string {
   return instance === DEFAULT_INSTANCE
     ? `${DIR}/${kind}`
     : `${DIR}/${instance}/${kind}`;
@@ -43,7 +46,7 @@ export function templateMetaPath(
   id: string,
   instance = DEFAULT_INSTANCE,
 ): string {
-  return `${templateFolder(kind, instance)}/${id}.json`;
+  return `${templateMetaFolder(kind, instance)}/${id}.json`;
 }
 
 /** `templates/device/a.json` → `{kind: "device", id: "a"}`. */
@@ -121,7 +124,10 @@ export async function listTemplates(
   kind: TemplateKind,
   instance = DEFAULT_INSTANCE,
 ): Promise<{ id: string; file: TemplateFile | null; error?: string }[]> {
-  const entries = await listMetaDir(ADAPTER, templateFolder(kind, instance));
+  const entries = await listMetaDir(
+    ADAPTER,
+    templateMetaFolder(kind, instance),
+  );
   const out: { id: string; file: TemplateFile | null; error?: string }[] = [];
   for (const entry of entries) {
     if (entry.isDir) continue;

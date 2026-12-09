@@ -72,6 +72,11 @@
     draft = saved;
     error = "";
   }
+
+  export function reset(): void {
+    draft = saved;
+    error = "";
+  }
 </script>
 
 <div class="item page-head" class:open={helpOpen}>

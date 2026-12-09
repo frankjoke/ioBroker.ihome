@@ -49,6 +49,16 @@
     ondirty?.(dirty);
   });
 
+  // Closing discards the name draft; reopening starts from the saved name.
+  $effect(() => {
+    if (!open) {
+      untrack(() => {
+        draft = saved;
+        error = "";
+      });
+    }
+  });
+
   function onLine(event: MouseEvent): void {
     const target = event.target as HTMLElement | null;
     if (

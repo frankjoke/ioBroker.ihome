@@ -10,13 +10,25 @@
     optionSubtree,
     type OptionItem,
   } from "#lib/config/options.ts";
-  import { deleteOptionSubtree } from "#lib/config/option-rename.ts";
-  import { browserOptionStoreIO } from "#lib/config/options-io.ts";
+  import {
+    deleteOptionSubtree,
+    type OptionRenameScope,
+  } from "#lib/config/option-rename.ts";
+  import {
+    findOptionReferences,
+    type OptionReference,
+  } from "#lib/config/option-references.ts";
+  import {
+    browserOptionReferenceIO,
+    browserOptionStoreIO,
+  } from "#lib/config/options-io.ts";
   import { localizeName } from "#lib/config/format.ts";
   import OptionsHeader from "#lib/components/options/OptionsHeader.svelte";
   import OptionsGroupRow from "#lib/components/options/OptionsGroupRow.svelte";
   import OptionCreateModal from "#lib/components/options/OptionCreateModal.svelte";
   import OptionStateRow from "#lib/components/options/OptionStateRow.svelte";
+  import OptionRenameModal from "#lib/components/options/OptionRenameModal.svelte";
+  import OptionReferences from "#lib/components/options/OptionReferences.svelte";
   import StateCreateModal from "#lib/components/states/StateCreateModal.svelte";
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import { deleteTitle } from "#lib/utils/delete-title.ts";
@@ -50,6 +62,10 @@
   let pendingOptionDelete = $state<OptionItem | null>(null);
   let deletingOption = $state(false);
   let optionDeleteError = $state("");
+  let renameScope = $state<OptionRenameScope | null>(null);
+  let deleteRefs = $state<OptionReference[]>([]);
+  let deleteRefErrors = $state<string[]>([]);
+  let deleteRefsBusy = $state(false);
   const requestedValues = new Set<string>();
   let pendingDelete = $state<{
     kind: "group" | "root";
@@ -61,6 +77,11 @@
   let deleteError = $state("");
   let pendingAction = $state<(() => void) | null>(null);
   let askDiscard = $state(false);
+  let headerRef = $state<{ reset(): void } | null>(null);
+
+  const deleteBlocked = $derived(
+    deleteRefsBusy || deleteRefErrors.length > 0,
+  );
 
   const shownGroups = $derived.by(() => {
     const query = search.trim().toLowerCase();
@@ -178,10 +199,11 @@
   function requestOptionDelete(option: OptionItem): void {
     pendingOptionDelete = option;
     optionDeleteError = "";
+    void loadDeleteReferences(option.id);
   }
 
   async function confirmOptionDelete(): Promise<void> {
-    if (!pendingOptionDelete || deletingOption) return;
+    if (!pendingOptionDelete || deletingOption || deleteBlocked) return;
     const target = pendingOptionDelete;
     deletingOption = true;
     optionDeleteError = "";
@@ -223,6 +245,63 @@
     }
   });
 
+  function closeEditorsFor(id: string): void {
+    if (
+      openOption &&
+      (openOption === id || openOption.startsWith(`${id}.`))
+    ) {
+      openOption = null;
+      optionDirty = false;
+    }
+    if (
+      openGroup &&
+      (id === rootId ||
+        openGroup === id ||
+        openGroup.startsWith(`${id}.`))
+    ) {
+      openGroup = null;
+      groupDirty = false;
+    }
+  }
+
+  function requestRename(scope: OptionRenameScope): void {
+    runOrDiscard(() => {
+      closeEditorsFor(scope.id);
+      renameScope = scope;
+    });
+  }
+
+  function onRenamed(newRootId: string): void {
+    renameScope = null;
+    rootId = newRootId;
+    openGroup = null;
+    openOption = null;
+    groupDirty = false;
+    optionDirty = false;
+    headerDirty = false;
+    void ioBroker.getObject(newRootId, true);
+  }
+
+  async function loadDeleteReferences(id: string): Promise<void> {
+    deleteRefs = [];
+    deleteRefErrors = [];
+    deleteRefsBusy = true;
+    try {
+      const found = await findOptionReferences(
+        optionSubtree(objects, id).map((entry) => entry.id),
+        browserOptionReferenceIO(),
+      );
+      deleteRefs = found.references;
+      deleteRefErrors = found.errors;
+    } catch (failure) {
+      deleteRefErrors = [
+        failure instanceof Error ? failure.message : String(failure),
+      ];
+    } finally {
+      deleteRefsBusy = false;
+    }
+  }
+
   function requestRootDelete(): void {
     if (!rootId) return;
     pendingDelete = {
@@ -231,6 +310,7 @@
       name: rootName,
       count: groupCount(rootId),
     };
+    void loadDeleteReferences(rootId);
   }
 
   function requestGroupDelete(group: { id: string; name: string }): void {
@@ -240,10 +320,16 @@
       name: group.name,
       count: groupCount(group.id),
     };
+    void loadDeleteReferences(group.id);
+  }
+
+  function retryDeleteReferences(): void {
+    const id = pendingDelete?.id ?? pendingOptionDelete?.id;
+    if (id) void loadDeleteReferences(id);
   }
 
   async function confirmDelete(): Promise<void> {
-    if (!pendingDelete || deleting) return;
+    if (!pendingDelete || deleting || deleteBlocked) return;
     const target = pendingDelete;
     deleting = true;
     deleteError = "";
@@ -290,6 +376,8 @@
       askDiscard = true;
       return;
     }
+    headerRef?.reset();
+    headerDirty = false;
     action();
   }
 
@@ -332,12 +420,14 @@
     </div>
   {:else if rootId && rootObject}
     <OptionsHeader
+      bind:this={headerRef}
       {rootId}
       name={rootName}
       groupCount={groups.length}
       {optionCount}
       onsave={saveRootName}
       onaddgroup={() => (createGroupOpen = true)}
+      onrenameid={() => requestRename({ kind: "root", id: rootId })}
       ondelete={requestRootDelete}
       ondirty={(dirty) => (headerDirty = dirty)}
     />
@@ -382,6 +472,8 @@
             onclose={() => toggleGroup(group.id)}
             onrename={(name) => saveGroupName(group.id, group.object, name)}
             onadd={() => createOption(group.id)}
+            onrenameid={() =>
+              requestRename({ kind: "group", id: group.id })}
             ondelete={() => requestGroupDelete(group)}
             ondirty={(dirty) => {
               if (openGroup === group.id) groupDirty = dirty;
@@ -400,6 +492,8 @@
                   open={openOption === option.id}
                   onopen={() => toggleOption(option)}
                   onclose={() => toggleOption(option)}
+                  onrenameid={() =>
+                    requestRename({ kind: "option", id: option.id })}
                   ondelete={() => requestOptionDelete(option)}
                   onchanged={(name) =>
                     toast.success(
@@ -468,16 +562,31 @@
   <ConfirmModal
     title={deleteTitle("option", pendingOptionDelete.name)}
     confirmLabel="Delete"
+    confirmDisabled={deleteBlocked}
     onConfirm={() => void confirmOptionDelete()}
     onCancel={() => {
       pendingOptionDelete = null;
       optionDeleteError = "";
+      deleteRefs = [];
+      deleteRefErrors = [];
     }}
   >
     <p class="text-muted">
       <span class="mono">{pendingOptionDelete.id}</span> is removed from the
       broker; its history stays with the old id.
     </p>
+    <OptionReferences
+      references={deleteRefs}
+      errors={deleteRefErrors}
+      busy={deleteRefsBusy}
+    />
+    {#if deleteRefErrors.length}
+      <button
+        type="button"
+        class="btn btn-sm"
+        onclick={retryDeleteReferences}>Retry reference check</button
+      >
+    {/if}
     {#if optionDeleteError}<p class="text-danger">{optionDeleteError}</p>{/if}
   </ConfirmModal>
 {/if}
@@ -489,10 +598,13 @@
       pendingDelete.name,
     )}
     confirmLabel="Delete"
+    confirmDisabled={deleteBlocked}
     onConfirm={() => void confirmDelete()}
     onCancel={() => {
       pendingDelete = null;
       deleteError = "";
+      deleteRefs = [];
+      deleteRefErrors = [];
     }}
   >
     <p class="text-muted">
@@ -506,8 +618,31 @@
       {/if}
       Broker history stays with the old ids.
     </p>
+    <OptionReferences
+      references={deleteRefs}
+      errors={deleteRefErrors}
+      busy={deleteRefsBusy}
+    />
+    {#if deleteRefErrors.length}
+      <button
+        type="button"
+        class="btn btn-sm"
+        onclick={retryDeleteReferences}>Retry reference check</button
+      >
+    {/if}
     {#if deleteError}<p class="text-danger">{deleteError}</p>{/if}
   </ConfirmModal>
+{/if}
+
+{#if renameScope}
+  {#key `${renameScope.kind}:${renameScope.id}`}
+    <OptionRenameModal
+      {objects}
+      scope={renameScope}
+      onrenamed={onRenamed}
+      onclose={() => (renameScope = null)}
+    />
+  {/key}
 {/if}
 
 {#if askDiscard}
@@ -517,6 +652,8 @@
     cancelLabel="Keep editing"
     onConfirm={() => {
       askDiscard = false;
+      headerRef?.reset();
+      headerDirty = false;
       const action = pendingAction;
       pendingAction = null;
       action?.();

@@ -11,6 +11,7 @@ import {
   parseTemplateMetaPath,
   readTemplate,
   templateIdFromFile,
+  templateMetaFolder,
   templateMetaPath,
   writeTemplate,
 } from "#lib/config/template-files.ts";
@@ -67,6 +68,10 @@ function files(initial: Record<string, string>) {
 beforeEach(() => setMetaTransport(null));
 
 it("builds and parses paths", () => {
+  expect(templateMetaFolder("device")).toBe("templates/device");
+  expect(templateMetaFolder("device", "ihome.42")).toBe(
+    "templates/ihome.42/device",
+  );
   expect(templateMetaPath("device", "lamp-1")).toBe(
     "templates/device/lamp-1.json",
   );

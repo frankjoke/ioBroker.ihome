@@ -6,6 +6,7 @@
     confirmLabel = "Confirm",
     cancelLabel = "Cancel",
     danger = true,
+    confirmDisabled = false,
     onConfirm,
     onCancel,
     children,
@@ -15,6 +16,8 @@
     cancelLabel?: string;
     /** A destructive action (red confirm); false for a plain choice. */
     danger?: boolean;
+    /** Blocks the confirm while a prerequisite (say a reference check) runs. */
+    confirmDisabled?: boolean;
     onConfirm: () => void;
     onCancel: () => void;
     children?: Snippet;
@@ -42,6 +45,7 @@
         type="button"
         class="btn btn-sm"
         class:btn-danger={danger}
+        disabled={confirmDisabled}
         onclick={onConfirm}
       >
         <span class="material-symbols-outlined" aria-hidden="true">check</span>
