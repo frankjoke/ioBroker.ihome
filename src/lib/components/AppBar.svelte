@@ -27,6 +27,7 @@
   import Icon from "#lib/components/common/Icon.svelte";
   import { adapterIcon, pluginPageIcon } from "#lib/config/icon-ops.ts";
   import PinModal from "#lib/components/common/PinModal.svelte";
+  import MobileTabMenu from "#lib/components/common/MobileTabMenu.svelte";
   import { contrastColor } from "#lib/config/format.ts";
   import { inspectGradient, isHexColor } from "#lib/config/appearance.ts";
   import { pluginPageHref } from "#lib/config/plugin-pages.ts";
@@ -348,6 +349,7 @@
     {:else if activeTool}
       <div
         class="config-tabs tool-tabs"
+        class:mobile-tool-tabs={activeTool.tabs.length > 3}
         role="navigation"
         aria-label={activeTool.title}
       >
@@ -406,6 +408,16 @@
       </div>
     {/if}
   </nav>
+
+  {#if activeTool && activeTool.tabs.length > 3}
+    <MobileTabMenu
+      tabs={activeTool.tabs}
+      current={activeTool.current}
+      label={activeTool.title}
+      variant="bar"
+      onselect={(id) => activeTool.select(id)}
+    />
+  {/if}
 
   {#if isDisplay && treePages.length > 3}
     <div class="config-menu">
@@ -874,6 +886,13 @@
 
   .config-tabs.tool-tabs::-webkit-scrollbar {
     display: none;
+  }
+
+  /* A tool with >3 tabs uses the shared phone menu instead of this strip. */
+  @media (max-width: 640px) {
+    .config-tabs.tool-tabs.mobile-tool-tabs {
+      display: none;
+    }
   }
 
   @media (min-width: 768px) {
