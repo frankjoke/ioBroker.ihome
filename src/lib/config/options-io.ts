@@ -49,25 +49,25 @@ export const browserOptionStoreIO: OptionStoreIO = {
 
   async delObject(id) {
     assertConnected();
-    try {
-      await ioBroker.emitAsync("delObject", id);
-    } catch (failure) {
-      // A slow/lost callback does not prove the object is still there. Check
-      // first, then retry once; only a confirmed failure reaches the page.
-      let still: unknown;
-      try {
-        still = await ioBroker.emitAsync("getObject", id);
-      } catch {
-        throw failure;
+    // delObject is fire-and-forget on some brokers: waiting for an ack can
+    // time out although the object is already gone. Send it, then verify.
+    ioBroker.emitOnly("delObject", id);
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, attempt === 0 ? 100 : 300),
+      );
+      if (!(await ioBroker.emitAsync("getObject", id))) {
+        (ioBroker.objects as any)?.delete?.(id);
+        return;
       }
-      if (still) await ioBroker.emitAsync("delObject", id);
     }
-    (ioBroker.objects as any)?.delete?.(id);
+    throw new Error(`Object still exists after delete: ${id}`);
   },
 
   async delState(id) {
     assertConnected();
-    await ioBroker.emitAsync("delState", id).catch(() => undefined);
+    // The value is best-effort after its object is gone; do not wait for an ack.
+    ioBroker.emitOnly("delState", id);
     (ioBroker.states as any)?.delete?.(id);
   },
 };
