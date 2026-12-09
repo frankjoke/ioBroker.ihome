@@ -49,7 +49,19 @@ export const browserOptionStoreIO: OptionStoreIO = {
 
   async delObject(id) {
     assertConnected();
-    await ioBroker.emitAsync("delObject", id);
+    try {
+      await ioBroker.emitAsync("delObject", id);
+    } catch (failure) {
+      // A slow/lost callback does not prove the object is still there. Check
+      // first, then retry once; only a confirmed failure reaches the page.
+      let still: unknown;
+      try {
+        still = await ioBroker.emitAsync("getObject", id);
+      } catch {
+        throw failure;
+      }
+      if (still) await ioBroker.emitAsync("delObject", id);
+    }
     (ioBroker.objects as any)?.delete?.(id);
   },
 
