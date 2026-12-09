@@ -189,6 +189,8 @@ export interface LogicBase {
   /** Stable and unique: [a-z0-9-]. */
   id: string;
   name: string;
+  /** Free-text one-line note; the list shows its start after the readings. */
+  description?: string;
   /** Default true. */
   enabled?: boolean;
   inputs?: Record<string, Input>;

@@ -178,6 +178,18 @@
 </script>
 
 <div class="editor-body">
+  <div class="block">
+    <label class="field">
+      <span class="label-mono">Description</span>
+      <input
+        type="text"
+        value={draft.description ?? ""}
+        oninput={(e) =>
+          patch({ description: e.currentTarget.value || undefined })}
+      />
+    </label>
+  </div>
+
   <div class="block section-panel">
     <OutputEditor
       {output}

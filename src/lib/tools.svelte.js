@@ -87,6 +87,10 @@ export let visibilityState = $state(getVisibility());
  *  slept usually comes back with a dead socket that never reconnects. */
 export const RELOAD_AFTER_HIDDEN_MS = 5 * 60_000;
 
+/** After an hour away even an editor or an open dialog reloads: changes made
+ *  elsewhere outweigh the unsaved draft. */
+export const RELOAD_AFTER_LONG_HIDDEN_MS = 60 * 60_000;
+
 /**
  * Whether coming back to the page should reload it instead of reusing the
  * likely dead connection.
@@ -95,6 +99,16 @@ export const RELOAD_AFTER_HIDDEN_MS = 5 * 60_000;
  */
 export function reloadOnReturn(lastVisible, now = Date.now()) {
   return now - lastVisible > RELOAD_AFTER_HIDDEN_MS;
+}
+
+/**
+ * The long-absence override: reload even pages that normally keep their
+ * in-memory state (editors, dialogs, the layout sheet).
+ * @param {number} lastVisible when the page was last on screen
+ * @param {number} [now]
+ */
+export function reloadOnLongReturn(lastVisible, now = Date.now()) {
+  return now - lastVisible > RELOAD_AFTER_LONG_HIDDEN_MS;
 }
 
 /** Pages whose editors live in memory until Save. */

@@ -753,6 +753,8 @@
         {@const reading = readingText(logic)}
         {@const multiline = readingIsText(logic, reading)}
         {@const ago = agoText(logic)}
+        {@const description =
+          open && draft ? draft.description : logic.description}
         <div class="item" class:open>
           <!-- The free line area is a mouse convenience: keyboard users open/close
                with the name button and close with the ×. -->
@@ -802,6 +804,11 @@
                 <span class="material-symbols-outlined" aria-hidden="true"
                   >schedule</span
                 >{ago}</span
+              >
+            {/if}
+            {#if description}
+              <span class="description text-muted" title={description}
+                >{description}</span
               >
             {/if}
             <span class="item-actions">
@@ -1067,6 +1074,16 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* The description starts after the row's readings and stays one clipped line. */
+  .description {
+    flex: 0 1 14rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--body-sm);
   }
 
   /* The opened logic keeps the same value selectable and scrollable. */

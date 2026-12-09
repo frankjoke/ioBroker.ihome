@@ -7,9 +7,11 @@ vi.stubGlobal("document", {
 });
 const {
   RELOAD_AFTER_HIDDEN_MS,
+  RELOAD_AFTER_LONG_HIDDEN_MS,
   canReload,
   onDisplayRoute,
   onEditorPage,
+  reloadOnLongReturn,
   reloadOnReturn,
   routePath,
 } = await import("#lib/tools.svelte.js");
@@ -46,4 +48,9 @@ it("keeps the page for a short look away", () => {
 
 it("reloads after more than five minutes out of sight", () => {
   expect(reloadOnReturn(0, RELOAD_AFTER_HIDDEN_MS + 1)).toBe(true);
+});
+
+it("reloads editors and dialogs after an hour away", () => {
+  expect(reloadOnLongReturn(0, RELOAD_AFTER_LONG_HIDDEN_MS)).toBe(false);
+  expect(reloadOnLongReturn(0, RELOAD_AFTER_LONG_HIDDEN_MS + 1)).toBe(true);
 });

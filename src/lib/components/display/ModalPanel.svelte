@@ -155,7 +155,7 @@
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <!-- svelte-ignore a11y_no_static_element_interactions -->
           <div
-            class="row"
+            class="row detail-row"
             class:half={detailSpan(r.slot) === "half" && !r.spark}
             class:actionable={!!r.onPrimary}
             onclick={(event) => {
@@ -260,7 +260,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 0.85rem 1rem;
+    padding: 0.6rem 0.75rem;
     border-bottom: 1px solid var(--border-color);
   }
 
@@ -329,7 +329,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     gap: 0.5rem 0.75rem;
-    padding: 0.85rem 1rem;
+    padding: 0.6rem 0.75rem;
     overflow-y: auto;
   }
 
@@ -358,11 +358,49 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 0.5rem;
   }
 
   .row.half {
-    gap: 0.5rem;
+    gap: 0.25rem;
+  }
+
+  /* Same columns on every normal detail row: the icon slot stays reserved, the
+   * label and value columns are fixed, and only the chart flexes. The starts
+   * and the sparkline ends therefore line up on PC and mobile alike. */
+  .row.detail-row {
+    display: grid;
+    grid-template-columns: 22px 6rem minmax(0, 1fr) 5.5rem;
+    column-gap: 0.5rem;
+  }
+
+  .row.detail-row > .row-icon {
+    grid-column: 1;
+  }
+
+  .row.detail-row > .row-label {
+    grid-column: 2;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    /* Keep the distinguishing end of a long label visible. */
+    direction: rtl;
+    text-align: left;
+  }
+
+  .row.detail-row > .row-chart {
+    grid-column: 3;
+  }
+
+  .row.detail-row > .row-control {
+    grid-column: 4;
+    justify-content: flex-end;
+  }
+
+  /* A half row shares its line with another; keep the compact flex row. */
+  .row.detail-row.half {
+    display: flex;
   }
 
   /* A half row has no room for the full-line label column. */
@@ -386,7 +424,7 @@
   .row-label {
     font-size: var(--body-md);
     font-weight: 600;
-    min-width: 6rem;
+    min-width: 0;
   }
 
   .row-control {

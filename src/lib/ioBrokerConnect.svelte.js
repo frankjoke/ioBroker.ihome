@@ -6,9 +6,11 @@ import { resolveConnection } from "./transport";
 import { subscriptionPlan } from "./subscriptions";
 import { customs, enums, states, objects } from "./StateClass.svelte.js";
 import {
+  RELOAD_AFTER_HIDDEN_MS,
   getVisibility,
   canReload,
   reloadOnReturn,
+  reloadOnLongReturn,
   typeOfP,
 } from "./tools.svelte";
 import { setContext, getContext } from "svelte";
@@ -291,9 +293,39 @@ function scheduleReconnect() {
   }, RECONNECT_AFTER_MS);
 }
 
+/** A forced fresh socket for a tab that was away long enough to be stale, even
+ *  when the client still reports connected. The next connect re-reads the used
+ *  states, so an open editor/dialog keeps its draft but gets live values. */
+async function forceReconnect() {
+  if (reconnectBusy) return;
+  reconnectBusy = true;
+  try {
+    await connectIOBroker({
+      ...(ioBroker.connectOptions ?? {}),
+      rectreateSocket: true,
+    });
+  } catch {
+    /* connectIOBroker logs and keeps connected at 0 */
+  } finally {
+    reconnectBusy = false;
+    if (!ioBroker.connected) scheduleReconnect();
+  }
+}
+
 document.onvisibilitychange = () => {
   Object.assign(ioBroker.visibilityState, getVisibility());
-  if (document.visibilityState !== "visible") return;
+  if (document.visibilityState !== "visible") {
+    // Measure the absence from when the page actually left the screen.
+    lastVisible = Date.now();
+    return;
+  }
+  // An hour away refreshes even an editor or an open dialog: changes made
+  // elsewhere outweigh the unsaved draft.
+  if (reloadOnLongReturn(lastVisible)) {
+    location.reload();
+    return;
+  }
+  const hiddenFor = Date.now() - lastVisible;
   // A tab that slept comes back with a dead socket that never reconnects, so
   // reload instead of waiting. Editor forms only live in memory until Save, so
   // an open config page is left alone.
@@ -302,6 +334,12 @@ document.onvisibilitychange = () => {
     return;
   }
   lastVisible = Date.now();
+  // An editor/dialog cannot reload without losing its draft, but its socket may
+  // be dead while still claiming connected. Recreate it and re-read the states.
+  if (hiddenFor > RELOAD_AFTER_HIDDEN_MS) {
+    void forceReconnect();
+    return;
+  }
   if (!ioBroker.connected) scheduleReconnect();
   // console.log('onVisibilityChange', ioBroker.visibilityState);
 };
