@@ -1,7 +1,13 @@
 /** The Workbench tabs: the old States page and Logic page combined. */
 
 export type WorkbenchTab =
-  "states" | "variables" | "constants" | "logic" | "actions" | "functions";
+  | "states"
+  | "variables"
+  | "constants"
+  | "options"
+  | "logic"
+  | "actions"
+  | "functions";
 
 export const WORKBENCH_TABS: readonly {
   id: WorkbenchTab;
@@ -38,6 +44,12 @@ export const WORKBENCH_TABS: readonly {
     label: "Constants",
     hint: "Fixed values that live only in iHome.",
     icon: "functions",
+  },
+  {
+    id: "options",
+    label: "Options",
+    hint: "Shared settings for every iHome instance.",
+    icon: "tune",
   },
   {
     id: "functions",

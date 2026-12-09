@@ -36,6 +36,7 @@
     sparkListId,
   } from "#lib/stores/sparklines.svelte.ts";
   import StatesPanel from "./StatesPanel.svelte";
+  import OptionsPanel from "./OptionsPanel.svelte";
   import FunctionsPanel from "./FunctionsPanel.svelte";
   import LogicPanel from "./LogicPanel.svelte";
   import CodeMirrorEditor from "./CodeMirrorEditor.svelte";
@@ -216,6 +217,8 @@
         {sortDir}
         onopenstate={openState}
       />
+    {:else if tab === "options"}
+      <OptionsPanel />
     {:else if tab === "functions"}
       <FunctionsPanel />
     {:else if tab === "logic"}
@@ -363,7 +366,8 @@
     .workbench :global(.states-page),
     .workbench :global(.logic-page),
     .workbench :global(.functions-panel),
-    .workbench :global(.variables-panel) {
+    .workbench :global(.variables-panel),
+    .workbench :global(.options-panel) {
       flex: 1 1 auto;
       min-height: 0;
     }
@@ -388,7 +392,8 @@
 
   .workbench :global(.states-page),
   .workbench :global(.logic-page),
-  .workbench :global(.functions-panel) {
+  .workbench :global(.functions-panel),
+  .workbench :global(.options-panel) {
     width: 100%;
     max-width: 100%;
     margin: 0;

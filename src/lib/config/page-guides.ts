@@ -151,3 +151,27 @@ A callable function is named code with parameters, defined once and used everywh
 **Usages**
 
 Conversions (cToF, dew point), schedule checks, repeated calculations and small helpers shared by several actions or logics.`;
+
+export const OPTIONS_GUIDE = `## What this page is for
+
+Options are shared settings and values for every iHome instance, kept as real
+ioBroker states under \`ihome.meta.Options\`.
+
+**How the store is shaped**
+
+- A **group** is a channel; an **option** is a state directly under it.
+- Logic, tiles and settings reference the full state id, for example
+  \`ihome.meta.Options.Heizung.Solltemperatur\`.
+- \`common.name\` is only the display name; the id changes only through the
+  managed **Rename id** action.
+- A read-only option (\`common.write = false\`) is still writable from here with
+  **Ack** checked; that records a confirmed reading instead of a command.
+
+**Renaming and deleting**
+
+- A rename moves the option, group or the whole store, previews every new id and
+  refuses an occupied destination.
+- References in logic, pages, variables, history, overrides and templates are
+  listed as a warning; they are **not** rewritten.
+- Broker/InfluxDB history stays under the old ids after a rename or delete.
+- Deleting a group or the store removes every option object and value below it.`;
