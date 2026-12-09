@@ -274,6 +274,11 @@
   const duplicateTileTitle = $derived(
     !!tile?.title?.trim() && tileTitleTaken(section, tile.title, tile.id),
   );
+  // The source picker's StateBrowser keeps its own search/filter/tree. An
+  // override saved in another tab must remount an open picker, or it opens
+  // empty until the editor is left and reopened.
+  const overrideVersion = $derived(getOverrideRegistry().updatedAt);
+
   const sourceLook = $derived<SourceLook>({
     states: (ioBroker.states ?? new Map()) as Map<string, any>,
     objects: (ioBroker.objects ?? new Map()) as Map<string, any>,
@@ -3207,32 +3212,36 @@
   {/if}
 
   {#if activePicker}
-    <SourcePicker
-      mode="source"
-      title="Choose a source"
-      slots={shownSlots}
-      currentState={sourceStateId(activeCond?.source)}
-      currentSource={activeCond?.source}
-      onSource={setActiveSource}
-      onClose={() => (activePicker = false)}
-    />
+    {#key overrideVersion}
+      <SourcePicker
+        mode="source"
+        title="Choose a source"
+        slots={shownSlots}
+        currentState={sourceStateId(activeCond?.source)}
+        currentSource={activeCond?.source}
+        onSource={setActiveSource}
+        onClose={() => (activePicker = false)}
+      />
+    {/key}
   {/if}
 
   {#if sourcePickerFor !== null}
-    <SourcePicker
-      mode="source"
-      title="Choose a source"
-      slots={shownSlots}
-      currentState={sourceStateId(shownSlots[sourcePickerFor]?.source)}
-      currentSource={shownSlots[sourcePickerFor]?.source}
-      onSource={(source) => {
-        const slotIndex = sourcePickerFor;
-        sourcePickerFor = null;
-        if (slotIndex === null) return;
-        edit((t) => setMainSlotSource(t, slotIndex, source));
-      }}
-      onClose={() => (sourcePickerFor = null)}
-    />
+    {#key overrideVersion}
+      <SourcePicker
+        mode="source"
+        title="Choose a source"
+        slots={shownSlots}
+        currentState={sourceStateId(shownSlots[sourcePickerFor]?.source)}
+        currentSource={shownSlots[sourcePickerFor]?.source}
+        onSource={(source) => {
+          const slotIndex = sourcePickerFor;
+          sourcePickerFor = null;
+          if (slotIndex === null) return;
+          edit((t) => setMainSlotSource(t, slotIndex, source));
+        }}
+        onClose={() => (sourcePickerFor = null)}
+      />
+    {/key}
   {/if}
 
   {#if htmlSourceFor !== null}
