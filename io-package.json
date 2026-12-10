@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.25",
+    "version": "0.6.26",
     "news": {
+      "0.6.26": {
+        "en": "Options: the shared ihome.meta.Options store is now a workbench tab after Constants, with group/option CRUD, managed ID renames, reference warnings, guarded deletes and an Options tab in the shared state picker. The settings and states+Logic tool tabs collapse into the mobile pages menu at phone width. Option rows show the id leaf with the display-only path and offer copy/rename/delete on right-click. Deleted objects leave the live tree immediately, and the Options tree reconciles when the tab opens.",
+        "de": "Optionen: Der gemeinsame Speicher ihome.meta.Options ist jetzt ein Workbench-Reiter nach Konstanten mit Gruppen-/Options-Verwaltung, verwalteten ID-Umbenennungen, Referenzwarnungen, geschützten Löschvorgängen und einem Options-Reiter im gemeinsamen State-Picker. Die Werkzeug-Reiter von Einstellungen und States+Logic klappen auf Telefonbreite in das mobile Seitenmenü. Options-Zeilen zeigen das ID-Ende mit dem reinen Anzeigepfad und bieten Kopieren/Umbenennen/Löschen per Rechtsklick. Gelöschte Objekte verschwinden sofort aus dem Live-Baum; der Options-Baum gleicht sich beim Öffnen des Reiters ab."
+      },
       "0.6.25": {
         "en": "Functions and snippets share one insert picker: Functions insert fn(name, …args), snippets insert their code. Formula templates were migrated into expression snippets (marked Formula fields only), the old Settings Code page is removed, and every function/snippet can be exported and imported as JSON. The Functions page uses the function icon; row actions and machine code also offer functions; picker options show their descriptions on hover; optional parameters and defaults remain. The Functions list scrolls with a fixed header and filters, clicking a name toggles its editor, and the open row header scrolls with the editor instead of overlaying it.",
         "de": "Funktionen und Snippets teilen sich einen Einfüge-Picker: Funktionen fügen fn(name, …args) ein, Snippets ihren Code. Formelvorlagen wurden in Ausdrucks-Snippets migriert (gekennzeichnet mit „Formula fields only“), die alte Code-Seite in den Einstellungen entfällt, und jede Funktion/jedes Snippet lässt sich als JSON exportieren und importieren. Die Functions-Seite nutzt das Funktions-Icon; Zeilenaktionen und Maschinen-Code bieten ebenfalls Funktionen; Picker-Einträge zeigen ihre Beschreibung beim Hover; optionale Parameter und Standardwerte bleiben. Die Funktionsliste scrollt mit festem Kopf und Filtern, ein Klick auf den Namen klappt den Editor auf oder zu, und die Kopfzeile der offenen Zeile scrollt mit dem Editor statt ihn zu überlagern."
