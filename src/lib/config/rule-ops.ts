@@ -146,7 +146,7 @@ export interface TimeSource {
 
 export interface ResolvedBadge {
   source: string;
-  icon: string;
+  icon?: string;
   tone: BadgeTone;
   label: string;
   title?: string;
@@ -294,7 +294,6 @@ export function agoBadge(
   if (typeof ts !== "number" || !ts) return undefined;
   return {
     source: "ago",
-    icon: "schedule",
     tone: now - ts > AGO_WARN_MS ? "warn" : "info",
     label: formatAge(ts, now),
     title: new Date(ts).toLocaleString(),
@@ -557,6 +556,7 @@ export function resolveBadges(
       if (slot.options?.badgeLabel === false && !detail) {
         badge.labelHidden = true;
       }
+      if (slot.options?.hideIcon === true) badge.icon = undefined;
       if (slot.options?.bold === true) badge.bold = true;
       out.push(badge);
     }

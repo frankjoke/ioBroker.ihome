@@ -89,7 +89,6 @@ it("reads raw state ids through the pool helper", () => {
 it("builds an ago badge and warns after 24h", () => {
   expect(agoBadge(NOW - 1000, NOW)).toEqual({
     source: "ago",
-    icon: "schedule",
     tone: "info",
     label: "now",
     title: new Date(NOW - 1000).toLocaleString(),
@@ -148,6 +147,23 @@ it("renders a value slot promoted to a badge", () => {
   )[0];
   expect(badge.icon).toBe("thermostat");
   expect(badge.label).toBe("21.5 °C");
+});
+
+it("hides a badge icon when the slot asks", () => {
+  const badge = resolveBadges(
+    [
+      {
+        kind: "value",
+        source: { kind: "control", device: "d", control: "temp" },
+        icon: { glyph: "thermostat" },
+        options: { hideIcon: true },
+      },
+    ],
+    { controls: [{ id: "temp", liveValue: 21.5 }] } as any,
+    undefined,
+    NOW,
+  )[0];
+  expect(badge.icon).toBeUndefined();
 });
 
 it("honours a promoted value slot's decimals in its badge", () => {
