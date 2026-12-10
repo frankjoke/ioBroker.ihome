@@ -14,6 +14,7 @@ export const UI_DEFAULTS = {
   reloadMinutes: 0,
   textFont: "inter" as FontId,
   valueFont: "inter" as FontId,
+  ageHalf: true,
 };
 
 /** The faces a tile may wear. The text face dresses names, labels and badges;
@@ -92,6 +93,8 @@ export interface UiDefaults {
   textFont: FontId;
   /** The tile's reading face (values, units). */
   valueFont: FontId;
+  /** Show the ½ step in minute/hour/day ages; off keeps the width steady. */
+  ageHalf: boolean;
 }
 
 function font(value: unknown, fallback: FontId): FontId {
@@ -143,6 +146,7 @@ export function effectiveUi(settings: Settings): UiDefaults {
     ),
     textFont: font(settings["ui.textFont"], UI_DEFAULTS.textFont),
     valueFont: font(settings["ui.valueFont"], UI_DEFAULTS.valueFont),
+    ageHalf: settings["ui.ageHalf"] !== false,
   };
 }
 

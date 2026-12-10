@@ -15,6 +15,7 @@ it("effectiveUi returns the shipped defaults for an empty document", () => {
     reloadMinutes: 0,
     textFont: "inter",
     valueFont: "inter",
+    ageHalf: true,
   });
   expect(UI_DEFAULTS).toEqual({
     primary: 0.99,
@@ -23,7 +24,14 @@ it("effectiveUi returns the shipped defaults for an empty document", () => {
     reloadMinutes: 0,
     textFont: "inter",
     valueFont: "inter",
+    ageHalf: true,
   });
+});
+
+it("reads the age half-step switch, defaulting to on", () => {
+  expect(effectiveUi({ "ui.ageHalf": false }).ageHalf).toBe(false);
+  expect(effectiveUi({ "ui.ageHalf": true }).ageHalf).toBe(true);
+  expect(effectiveUi({ "ui.ageHalf": "no" }).ageHalf).toBe(true);
 });
 
 it("accepts only known font ids", () => {

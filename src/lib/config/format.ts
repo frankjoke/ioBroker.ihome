@@ -1,9 +1,16 @@
 /** Short relative age, e.g. "now", "5s", "3m", "2h", "4d". */
 /** Minutes, hours and days keep the whole unit and add ½ once the rest has
  *  reached half of it: 11m29s → 11m, 11m30s → 11½m, 1h45m → 1½h. */
+let ageHalf = true;
+
+/** The UI setting behind the ½ step: off keeps the reading's width steady. */
+export function setAgeHalf(show: boolean): void {
+  ageHalf = show;
+}
+
 function ageWholeAndHalf(age: number, unit: number, suffix: string): string {
   const whole = Math.floor(age / unit);
-  const half = age % unit >= unit / 2 ? "½" : "";
+  const half = ageHalf && age % unit >= unit / 2 ? "½" : "";
   return `${whole}${half}${suffix}`;
 }
 

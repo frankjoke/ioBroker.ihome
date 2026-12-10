@@ -58,6 +58,7 @@
     unlock,
   } from "#lib/config/pin.svelte.ts";
   import { effectiveUi, uiCss } from "#lib/config/ui-settings.ts";
+  import { setAgeHalf } from "#lib/config/format.ts";
   import {
     getSettings,
     initSettings,
@@ -352,6 +353,8 @@
       pinDisabled: s.pinDisabled === true,
       ...(isValidPin(s.pin) ? { pin: s.pin } : {}),
     });
+    // Also a display rule, so it applies before the next redraw.
+    setAgeHalf(s["ui.ageHalf"] !== false);
   }
 
   // The used set grows while the app loads (the registry and the pages arrive

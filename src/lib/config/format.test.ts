@@ -7,6 +7,7 @@ import {
   formatTimestamp,
   formatValue,
   idWithName,
+  setAgeHalf,
   splitReading,
   splitValueUnit,
 } from "#lib/config/format.ts";
@@ -52,6 +53,12 @@ it("adds a half step to minutes, hours and days", () => {
   expect(formatAge(now - (2 * 3_600_000 + 30 * 60_000), now)).toBe("2½h");
   expect(formatAge(now - (2 * 86_400_000 + 11 * 3_600_000), now)).toBe("2d");
   expect(formatAge(now - (2 * 86_400_000 + 12 * 3_600_000), now)).toBe("2½d");
+});
+it("drops the half step when the UI setting is off", () => {
+  setAgeHalf(false);
+  expect(formatAge(now - (3 * 60_000 + 30_000), now)).toBe("3m");
+  expect(formatAge(now - (2 * 3_600_000 + 30 * 60_000), now)).toBe("2h");
+  setAgeHalf(true);
 });
 it("returns empty for a missing timestamp", () =>
   expect(formatAge(0, now)).toBe(""));

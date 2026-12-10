@@ -386,6 +386,20 @@
             The configuration pages keep the UI face.
           </p>
           <div class="ui-row">
+            <span class="label-mono row-label">Half steps in ages</span>
+            <label class="check" title="11½m → 11m: the badge keeps its width">
+              <input
+                type="checkbox"
+                checked={ui.ageHalf}
+                onchange={(e) =>
+                  e.currentTarget.checked
+                    ? reset("ui.ageHalf")
+                    : set("ui.ageHalf", false)}
+              />
+              <span>Show ½</span>
+            </label>
+          </div>
+          <div class="ui-row">
             <span class="label-mono row-label">Primary text</span>
             <input
               type="range"
