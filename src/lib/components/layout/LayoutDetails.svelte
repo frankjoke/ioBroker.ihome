@@ -2677,24 +2677,22 @@
                         </select>
                       </label>
                     {/if}
-                    {#if badgeShows(slot) !== "ago"}
-                      <label
-                        class="check"
-                        title="Show the badge icon; off keeps only the reading"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={slot.options?.hideIcon !== true}
-                          onchange={(e) =>
-                            patchOptions(i, {
-                              hideIcon: e.currentTarget.checked
-                                ? undefined
-                                : true,
-                            })}
-                        />
-                        <span>icon</span>
-                      </label>
-                    {/if}
+                    <label
+                      class="check"
+                      title="Show the badge icon; off keeps only the reading"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={slot.options?.hideIcon !== true}
+                        onchange={(e) =>
+                          patchOptions(i, {
+                            hideIcon: e.currentTarget.checked
+                              ? undefined
+                              : true,
+                          })}
+                      />
+                      <span>icon</span>
+                    </label>
                     <label
                       class="check"
                       title="Show the reading next to the icon; off keeps a compact icon-only badge"

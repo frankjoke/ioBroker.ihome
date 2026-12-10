@@ -294,6 +294,7 @@ export function agoBadge(
   if (typeof ts !== "number" || !ts) return undefined;
   return {
     source: "ago",
+    icon: "schedule",
     tone: now - ts > AGO_WARN_MS ? "warn" : "info",
     label: formatAge(ts, now),
     title: new Date(ts).toLocaleString(),
