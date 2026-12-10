@@ -435,6 +435,15 @@
 
   const chart = $derived(tileSeries(parts.rows));
   const bodySlots = $derived(parts.body);
+  /** A tile whose only slot is a link: it has no headline face, so the tile's
+   *  own icon dresses the link row and stays clickable there. */
+  const loneLinkIcon = $derived.by(() => {
+    if (bodySlots.length !== 1 || bodySlots[0].slot.kind !== "link") {
+      return undefined;
+    }
+    const glyph = tileIcon ?? autoTileIcon;
+    return glyph ? { glyph, size: 46 } : bodyIcon(bodySlots[0]);
+  });
   /** The face icon sits above the name; its reading stays with the other rows. */
   const headlineRow = $derived(bodySlots.find((r) => r.slot === headline));
   /** A detail-only headline still dresses the face; only its control is hidden.
@@ -860,7 +869,11 @@
         {device}
         control={r.control}
         style={r.style}
-        icon={r === headlineRow ? undefined : bodyIcon(r)}
+        icon={r.slot.kind === "link" && bodySlots.length === 1
+          ? loneLinkIcon
+          : r === headlineRow
+            ? undefined
+            : bodyIcon(r)}
         single={surfaceOnly}
         onPrimary={actionFor(r.control)}
         emphasis={r === mainValueRow ? "primary" : "secondary"}
