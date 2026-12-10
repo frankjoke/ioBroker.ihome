@@ -783,7 +783,7 @@
   data-span-h={span.h}
   style="grid-column: {newLine
     ? '1'
-    : 'auto'} / span {columns}; grid-row: span {span.h}; min-height: calc(var(--tile-h) * {span.h} + {(span.h - 1) * 6}px); height: {height
+    : 'auto'} / span {columns}; grid-row: auto; min-height: calc(var(--tile-h) * {span.h} + {(span.h - 1) * 6}px); height: {height
     ? `${height}px`
     : 'auto'}; {tileVars}; {badgePadVars}"
   class:interactive={hasModal || !!tileAction}
