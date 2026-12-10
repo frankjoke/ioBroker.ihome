@@ -773,12 +773,13 @@
   class:no-border={workingTile?.border === false}
   class:no-padding={workingTile?.padding === false}
   class:editing-selected={editingTarget}
+  class:tall={span.h > 1}
   data-page-id={anchor?.pageId}
   data-section-id={anchor?.sectionId}
   data-placement-id={anchor?.placementId}
   style="grid-column: {newLine
     ? '1'
-    : 'auto'} / span {columns}; grid-row: span {span.h}; {tileVars}; {badgePadVars}"
+    : 'auto'} / span {columns}; grid-row: span {span.h}; min-height: calc(var(--tile-h) * {span.h} + {(span.h - 1) * 6}px); {tileVars}; {badgePadVars}"
   class:interactive={hasModal || !!tileAction}
   bind:this={tileEl}
   role={tileAction ? "button" : undefined}
@@ -930,6 +931,9 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+    /* A tall tile keeps its own content height instead of stretching with a
+       grown neighbour row; a 1-row tile still stretches to the row height. */
+    align-self: stretch;
     /* The tile's text face is the user's choice; editors keep the UI face. */
     font-family: var(--ui-font-text, var(--font-family));
     /* Top-aligned, not centred: side-by-side tiles in a row then share their
@@ -952,6 +956,11 @@
 
   .tile.interactive {
     cursor: pointer;
+  }
+
+  /* A multi-row card must not stretch when a 1-row neighbour grows its row. */
+  .tile.tall {
+    align-self: start;
   }
 
   .tile.interactive:hover {
