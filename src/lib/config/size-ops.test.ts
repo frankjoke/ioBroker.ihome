@@ -55,19 +55,21 @@ it("keeps the values the stylesheet needs", () => {
   expect(
     BREAKPOINTS.map((b) => [b.name, b.tileW, b.tileH, b.maxW, b.maxH]),
   ).toEqual([
-    ["phone", 30.5, 55, SIZE_MAX_W, SIZE_MAX_H],
-    ["tablet", 23.5, 55, SIZE_MAX_W, SIZE_MAX_H],
-    ["desktop", 26.5, 55, SIZE_MAX_W, SIZE_MAX_H],
+    ["phone", 30.5, 50.6, SIZE_MAX_W, SIZE_MAX_H],
+    ["tablet", 23.5, 39.4, SIZE_MAX_W, SIZE_MAX_H],
+    ["desktop", 26.5, 44.2, SIZE_MAX_W, SIZE_MAX_H],
   ]);
 });
 
-it("renders a 2×2 from its modules plus one grid gap", () => {
-  // A 2-span tile adds one 6px grid gap: 116px, the basic face's height.
-  expect(BREAKPOINTS.map((b) => [2 * b.tileW + 6, 2 * b.tileH + 6])).toEqual([
-    [67, 116],
-    [53, 116],
-    [59, 116],
-  ]);
+it("renders a 2×2 at a 1.6 ratio", () => {
+  // A 2-span tile adds one 6px grid gap; its floor is 1.6 × its width.
+  expect(BREAKPOINTS.map((b) => 2 * b.tileH + 6)).toEqual([107.2, 84.8, 94.4]);
+  expect(BREAKPOINTS.map((b) => 2 * b.tileW + 6)).toEqual([67, 53, 59]);
+  for (const b of BREAKPOINTS) {
+    const width = 2 * b.tileW + 6;
+    const height = 2 * b.tileH + 6;
+    expect(height / width).toBeCloseTo(1.6, 10);
+  }
 });
 
 it("covers every width exactly once", () => {
