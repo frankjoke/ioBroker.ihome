@@ -783,7 +783,7 @@
   onkeydown={onKey}
 >
   {#if editingTarget}
-    <EditingOutline inset={surfaceOnly} />
+    <EditingOutline inset={surfaceOnly} grips />
   {/if}
   {#if sheet.open && !preview}
     <span class="drag-handle" data-touch-handle="" aria-hidden="true">

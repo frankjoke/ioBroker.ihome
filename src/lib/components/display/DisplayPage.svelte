@@ -28,9 +28,11 @@
     type LayoutSelection,
     type PlacementAnchor,
   } from "#lib/config/layout-ops.ts";
+  import { editTile } from "#lib/config/tile-ops.ts";
+  import { DEFAULT_SPAN, resizeSpan } from "#lib/config/size-ops.ts";
   import { createLongPress } from "#lib/utils/long-press.ts";
   import { toast } from "#lib/stores/toasts.svelte.ts";
-  import type { Page, PageRegistry } from "#lib/types/display.ts";
+  import type { Page, PageRegistry, Size } from "#lib/types/display.ts";
 
   /** The display as one page shows it — at "/" (the page the wall left behind)
    *  and at "/p/<id>" alike, so the editor is a mode of both and not just of
@@ -69,6 +71,24 @@
     target: DropTarget | null;
   }
 
+  /** A drag on the selected tile's dotted right/bottom edge. */
+  interface ResizeState {
+    anchor: PlacementAnchor;
+    startX: number;
+    startY: number;
+    startW: number;
+    startH: number;
+    moduleW: number;
+    moduleH: number;
+    w: number;
+    h: number;
+    x: number;
+    y: number;
+  }
+
+  let resizing = $state<ResizeState | null>(null);
+  /** Which outline edge the cursor is on: changes the pick layer's cursor. */
+  let resizeEdge = $state<"w" | "h" | "wh" | null>(null);
   /** Pointer drag in edit mode: mouse/pen moves immediately; touch arms after
    *  a short hold so a normal swipe still scrolls the page. */
   let drag = $state<DragState | null>(null);
@@ -136,18 +156,122 @@
     touchDrag = null;
   }
 
+  function tileElementFor(
+    hit: Extract<LayoutSelection, { kind: "tile" }>,
+  ): HTMLElement | null {
+    return (
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          ".stage [data-placement-id]",
+        ),
+      ].find(
+        (element) =>
+          element.dataset.pageId === hit.pageId &&
+          element.dataset.sectionId === hit.sectionId &&
+          element.dataset.placementId === hit.placementId,
+      ) ?? null
+    );
+  }
+
   function tileRectFor(
     hit: Extract<LayoutSelection, { kind: "tile" }>,
   ): DOMRect | null {
-    const tile = [
-      ...document.querySelectorAll<HTMLElement>(".stage [data-placement-id]"),
-    ].find(
-      (element) =>
-        element.dataset.pageId === hit.pageId &&
-        element.dataset.sectionId === hit.sectionId &&
-        element.dataset.placementId === hit.placementId,
+    return tileElementFor(hit)?.getBoundingClientRect() ?? null;
+  }
+
+  const RESIZE_EDGE = 10;
+
+  interface ResizeTarget {
+    anchor: PlacementAnchor;
+    rect: DOMRect;
+    size: { w: number; h: number };
+    moduleW: number;
+    moduleH: number;
+  }
+
+  /** The selected tile as a resize target: its rect, stored hint and modules. */
+  function selectedResizeTarget(): ResizeTarget | null {
+    const selection = sheet.selection;
+    if (!sheet.open || selection?.kind !== "tile") return null;
+    const element = tileElementFor(selection);
+    const rect = element?.getBoundingClientRect();
+    if (!element || !rect) return null;
+    const placement = getPageRegistry()
+      .pages.find((p) => p.id === selection.pageId)
+      ?.groups?.find((g) => g.id === selection.sectionId)
+      ?.tiles?.find((t) => t.id === selection.placementId);
+    const size = placement?.tile?.size ?? DEFAULT_SPAN;
+    const page = element.closest<HTMLElement>(".page");
+    const style = page ? getComputedStyle(page) : null;
+    return {
+      anchor: {
+        pageId: selection.pageId,
+        sectionId: selection.sectionId,
+        placementId: selection.placementId,
+      },
+      rect,
+      size: { w: size.w, h: size.h },
+      moduleW:
+        Number.parseFloat(style?.getPropertyValue("--tile-w") ?? "") ||
+        rect.width / Math.max(1, size.w),
+      moduleH:
+        Number.parseFloat(style?.getPropertyValue("--tile-h") ?? "") ||
+        rect.height / Math.max(1, size.h),
+    };
+  }
+
+  /** The dotted outline sits 3px outside the tile; its right/bottom edges bite. */
+  function resizeEdgeAt(
+    x: number,
+    y: number,
+  ): "w" | "h" | "wh" | null {
+    const target = selectedResizeTarget();
+    if (!target) return null;
+    const right = target.rect.right + 3;
+    const bottom = target.rect.bottom + 3;
+    const nearX = Math.abs(x - right) <= RESIZE_EDGE;
+    const nearY = Math.abs(y - bottom) <= RESIZE_EDGE;
+    const insideX =
+      x >= target.rect.left - RESIZE_EDGE && x <= right + RESIZE_EDGE;
+    const insideY =
+      y >= target.rect.top - RESIZE_EDGE && y <= bottom + RESIZE_EDGE;
+    if (!insideX || !insideY || (!nearX && !nearY)) return null;
+    return nearX && nearY ? "wh" : nearX ? "w" : "h";
+  }
+
+  function startResize(event: PointerEvent): void {
+    const target = selectedResizeTarget();
+    if (!target) return;
+    resizing = {
+      anchor: target.anchor,
+      startX: event.clientX,
+      startY: event.clientY,
+      startW: target.size.w,
+      startH: target.size.h,
+      moduleW: target.moduleW,
+      moduleH: target.moduleH,
+      w: target.size.w,
+      h: target.size.h,
+      x: event.clientX,
+      y: event.clientY,
+    };
+    resizeEdge = resizeEdgeAt(event.clientX, event.clientY);
+    event.preventDefault();
+    try {
+      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    } catch {
+      /* the layer still receives moves without capture */
+    }
+  }
+
+  /** Write the module step live; the store's own save debounce coalesces it. */
+  function applyResize(anchor: PlacementAnchor, w: number, h: number): void {
+    commitLayout(
+      editTile(getPageRegistry(), anchor, (tile) => ({
+        ...tile,
+        size: { w: w as Size["w"], h: h as Size["h"] },
+      })),
     );
-    return tile?.getBoundingClientRect() ?? null;
   }
 
   /** While a touch drag runs, do not let the page scroll under the finger. */
@@ -333,6 +457,11 @@
       return;
     }
     if (!sheet.open) return;
+    const edge = resizeEdgeAt(event.clientX, event.clientY);
+    if (edge) {
+      startResize(event);
+      return;
+    }
     const hit = hitAt(event.clientX, event.clientY);
     if (hit?.kind !== "tile") return;
     dragStart = {
@@ -354,6 +483,25 @@
   }
 
   function onPointerMove(event: PointerEvent): void {
+    if (resizing) {
+      event.preventDefault();
+      const next = resizeSpan(
+        { w: resizing.startW, h: resizing.startH },
+        event.clientX - resizing.startX,
+        event.clientY - resizing.startY,
+        resizing.moduleW,
+        resizing.moduleH,
+      );
+      const changed = next.w !== resizing.w || next.h !== resizing.h;
+      resizing = {
+        ...resizing,
+        ...next,
+        x: event.clientX,
+        y: event.clientY,
+      };
+      if (changed) applyResize(resizing.anchor, next.w, next.h);
+      return;
+    }
     if (drag) {
       event.preventDefault();
       drag = {
@@ -414,10 +562,24 @@
       longPress.cancel();
       return;
     }
+    if (event.pointerType !== "touch") {
+      const edge = resizeEdgeAt(event.clientX, event.clientY);
+      if (edge !== resizeEdge) resizeEdge = edge;
+    }
     longPress.move(event.clientX, event.clientY);
   }
 
   function onPointerUp(): void {
+    if (resizing) {
+      resizing = null;
+      resizeEdge = null;
+      // The click that follows a resize is not a pick.
+      suppressClick = true;
+      window.setTimeout(() => {
+        suppressClick = false;
+      }, 300);
+      return;
+    }
     if (drag) {
       const current = drag;
       drag = null;
@@ -437,6 +599,8 @@
   }
 
   function onPointerCancel(): void {
+    resizing = null;
+    resizeEdge = null;
     drag = null;
     dragStart = null;
     clearTouchDrag();
@@ -444,7 +608,8 @@
   }
 
   function onPointerLeave(): void {
-    if (!drag) {
+    resizeEdge = null;
+    if (!drag && !resizing) {
       clearTouchDrag();
       longPress.cancel();
     }
@@ -489,7 +654,11 @@
   // old tile, and a stale pick must not clobber a handoff that arrives with a
   // fresh sheet (the bug 3911929 fixed).
   $effect(() => {
-    if (!sheet.open) picked = null;
+    if (!sheet.open) {
+      picked = null;
+      resizing = null;
+      resizeEdge = null;
+    }
   });
 
   // The eye-view menu belongs to view mode; opening the editor retires it.
@@ -568,11 +737,14 @@
     <button
       type="button"
       class="pick-layer"
-      class:dragging={!!drag}
+      class:dragging={!!drag || !!resizing}
+      class:edge-w={resizeEdge === "w"}
+      class:edge-h={resizeEdge === "h"}
+      class:edge-wh={resizeEdge === "wh"}
       use:stopDragScroll
       tabindex="-1"
       aria-hidden="true"
-      title="Click to select, drag to move (hold first on touch), right-click for actions"
+      title="Click to select, drag to move (hold first on touch); drag the dotted right/bottom edge to resize; right-click for actions"
       onclick={pick}
       oncontextmenu={onContextMenu}
       onpointerdown={onPointerDown}
@@ -581,6 +753,15 @@
       onpointercancel={onPointerCancel}
       onpointerleave={onPointerLeave}
     ></button>
+  {/if}
+
+  {#if resizing}
+    <div
+      class="resize-badge"
+      style="left: {resizing.x + 14}px; top: {resizing.y + 14}px"
+    >
+      {resizing.w} × {resizing.h}
+    </div>
   {/if}
 
   {#if drag}
@@ -655,6 +836,32 @@
 
   .pick-layer.dragging {
     cursor: grabbing;
+  }
+
+  .pick-layer.edge-w {
+    cursor: ew-resize;
+  }
+
+  .pick-layer.edge-h {
+    cursor: ns-resize;
+  }
+
+  .pick-layer.edge-wh {
+    cursor: nwse-resize;
+  }
+
+  .resize-badge {
+    position: fixed;
+    z-index: 60;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--primary-color);
+    border-radius: var(--border-radius);
+    background-color: var(--surface-color);
+    color: var(--text-color);
+    font-family: var(--font-code);
+    font-size: var(--body-sm);
+    box-shadow: var(--shadow-small);
+    pointer-events: none;
   }
 
   .drag-ghost {

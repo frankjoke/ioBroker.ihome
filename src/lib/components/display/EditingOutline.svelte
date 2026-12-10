@@ -1,5 +1,6 @@
 <script lang="ts">
-  let { inset = false }: { inset?: boolean } = $props();
+  let { inset = false, grips = false }: { inset?: boolean; grips?: boolean } =
+    $props();
 </script>
 
 <svg class="editing-outline" class:inset aria-hidden="true">
@@ -13,6 +14,16 @@
     fill="none"
   />
 </svg>
+
+<!-- The selected tile's resize affordances: mouse/pen only. The pick layer
+     above the display owns the gesture; these marks only show where it bites. -->
+{#if grips}
+  <div class="grips" class:inset aria-hidden="true">
+    <span class="grip right"></span>
+    <span class="grip bottom"></span>
+    <span class="grip corner"></span>
+  </div>
+{/if}
 
 <style>
   /* Scoped to the overlay on purpose: an unstyled SVG would paint a black
@@ -45,6 +56,66 @@
     left: 2px;
     width: calc(100% - 4px);
     height: calc(100% - 4px);
+  }
+
+  .grips {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .grip {
+    position: absolute;
+    display: block;
+    background: var(--primary-color);
+    border: 1px solid var(--surface-color);
+    border-radius: 999px;
+    box-shadow: var(--shadow-small);
+  }
+
+  /* Sit on the dotted line, not on the tile border. */
+  .grip.right {
+    right: -7px;
+    top: 50%;
+    width: 7px;
+    height: 26px;
+    transform: translateY(-50%);
+  }
+
+  .grip.bottom {
+    bottom: -7px;
+    left: 50%;
+    width: 26px;
+    height: 7px;
+    transform: translateX(-50%);
+  }
+
+  .grip.corner {
+    right: -8px;
+    bottom: -8px;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+  }
+
+  /* The inset outline cannot draw outside a clipping tile. */
+  .grips.inset .grip.right {
+    right: 1px;
+  }
+  .grips.inset .grip.bottom {
+    bottom: 1px;
+  }
+  .grips.inset .grip.corner {
+    right: 1px;
+    bottom: 1px;
+  }
+
+  /* Touch has no hover and keeps the drag handle; resizing is a mouse gesture. */
+  @media (pointer: coarse) {
+    .grips {
+      display: none;
+    }
   }
 
   @keyframes editing-march {
