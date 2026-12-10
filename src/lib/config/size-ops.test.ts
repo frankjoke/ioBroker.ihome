@@ -6,6 +6,7 @@ import {
   SIZE_MAX_W,
   breakpointFor,
   clampSpan,
+  resizeSpan,
   tileColumns,
 } from "#lib/config/size-ops.ts";
 
@@ -54,21 +55,45 @@ it("keeps the values the stylesheet needs", () => {
   expect(
     BREAKPOINTS.map((b) => [b.name, b.tileW, b.tileH, b.maxW, b.maxH]),
   ).toEqual([
-    ["phone", 30.5, 54, SIZE_MAX_W, SIZE_MAX_H],
-    ["tablet", 23.5, 48, SIZE_MAX_W, SIZE_MAX_H],
-    ["desktop", 26.5, 54, SIZE_MAX_W, SIZE_MAX_H],
+    ["phone", 30.5, 27, SIZE_MAX_W, SIZE_MAX_H],
+    ["tablet", 23.5, 24, SIZE_MAX_W, SIZE_MAX_H],
+    ["desktop", 26.5, 27, SIZE_MAX_W, SIZE_MAX_H],
   ]);
 });
 
 it("renders a 2×2 from its modules plus one grid gap", () => {
-  // A 2-span tile adds one 6px grid gap. The phone tile is 67×114 (was 63×122).
+  // A 2-span tile adds one 6px grid gap. The phone tile is 67×60 (was 67×114).
   expect(BREAKPOINTS.map((b) => [2 * b.tileW + 6, 2 * b.tileH + 6])).toEqual([
-    [67, 114],
-    [53, 102],
-    [59, 114],
+    [67, 60],
+    [53, 54],
+    [59, 60],
   ]);
 });
 
 it("covers every width exactly once", () => {
   expect(BREAKPOINTS.map((b) => b.minWidth)).toEqual([0, 600, 1025]);
+});
+
+it("turns an outline drag into whole modules", () => {
+  // One step is a module plus the shared grid gap.
+  expect(resizeSpan({ w: 2, h: 1 }, 30.5 + 6, 0, 30.5, 27)).toEqual({
+    w: 3,
+    h: 1,
+  });
+  expect(resizeSpan({ w: 2, h: 1 }, 0, 27 + 6, 30.5, 27)).toEqual({
+    w: 2,
+    h: 2,
+  });
+  // Less than half a step changes nothing; half a step or more moves one.
+  expect(resizeSpan({ w: 2, h: 1 }, 17, 16, 30.5, 27)).toEqual({ w: 2, h: 1 });
+  expect(resizeSpan({ w: 2, h: 1 }, 19, 16, 30.5, 27)).toEqual({ w: 3, h: 1 });
+  // Never below one module, never beyond the document caps.
+  expect(resizeSpan({ w: 1, h: 1 }, -500, -500, 30.5, 27)).toEqual({
+    w: 1,
+    h: 1,
+  });
+  expect(resizeSpan({ w: 40, h: 20 }, 500, 500, 30.5, 27)).toEqual({
+    w: SIZE_MAX_W,
+    h: SIZE_MAX_H,
+  });
 });

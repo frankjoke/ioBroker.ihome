@@ -76,7 +76,7 @@ const FONT_IDS = new Set<string>(FONTS.map((f) => f.id));
 export const UI_LIMITS = {
   primary: { min: 0.7, max: 1.6, step: 0.02 },
   secondary: { min: 0.6, max: 1.4, step: 0.02 },
-  tileScale: { min: 1, max: 2, step: 0.05 },
+  tileScale: { min: 0.7, max: 1.5, step: 0.05 },
   reloadMinutes: { min: 0, max: 1440, step: 1 },
 };
 

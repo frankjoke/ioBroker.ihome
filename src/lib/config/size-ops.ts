@@ -45,9 +45,11 @@ export interface BreakpointDef {
    * Column module (`--tile-w`) and row module (`--tile-h`).
    *
    * A module is half of the old one, so a 2×2 tile is the card an old document
-   * called 1×1. It is `(old − 6px gap) / 2 + 1`: the gap is part of every span,
-   * so absorbing it keeps a 2-span within 2px of the old card instead of 6px
-   * wider (the approved +2px width; height stays exact).
+   * called 1×1. Width follows the old card's split (`(old − 6px gap) / 2 + 1`:
+   * the gap is part of every span, so absorbing it keeps a 2-span within 2px of
+   * the old card instead of 6px wider — the approved +2px width). The height
+   * module is half of the former height: the default 2×2 card stays about
+   * square and no taller than a 2×1 was on a phone (the mobile finding).
    *
    * These are *minimums*: the row track is `minmax(--tile-h, auto)`, so a tile
    * with more content grows instead of clipping its values. Font and icon sizes
@@ -75,7 +77,7 @@ export const BREAKPOINTS: BreakpointDef[] = [
     name: "phone",
     minWidth: 0,
     tileW: 30.5,
-    tileH: 54,
+    tileH: 27,
     maxW: SIZE_MAX_W,
     maxH: SIZE_MAX_H,
   },
@@ -83,7 +85,7 @@ export const BREAKPOINTS: BreakpointDef[] = [
     name: "tablet",
     minWidth: 600,
     tileW: 23.5,
-    tileH: 48,
+    tileH: 24,
     maxW: SIZE_MAX_W,
     maxH: SIZE_MAX_H,
   },
@@ -91,7 +93,7 @@ export const BREAKPOINTS: BreakpointDef[] = [
     name: "desktop",
     minWidth: 1025,
     tileW: 26.5,
-    tileH: 54,
+    tileH: 27,
     maxW: SIZE_MAX_W,
     maxH: SIZE_MAX_H,
   },
@@ -127,4 +129,25 @@ export function clampSpan(size: Size | undefined, bp: Breakpoint): TileSpan {
  */
 export function tileColumns(spanW: number, modules: number): number {
   return modules > 0 ? Math.min(spanW, modules) : spanW;
+}
+
+/**
+ * The size a drag on the selected tile's outline asks for: whole modules from
+ * the pointer delta, never below 1 and never beyond the document caps. The gap
+ * belongs to every span, so it is part of one step.
+ */
+export function resizeSpan(
+  start: TileSpan,
+  dx: number,
+  dy: number,
+  moduleW: number,
+  moduleH: number,
+  gap = 6,
+): TileSpan {
+  const steps = (delta: number, module: number): number =>
+    Math.round(delta / Math.max(1, module + gap));
+  return {
+    w: Math.min(SIZE_MAX_W, Math.max(1, start.w + steps(dx, moduleW))),
+    h: Math.min(SIZE_MAX_H, Math.max(1, start.h + steps(dy, moduleH))),
+  };
 }

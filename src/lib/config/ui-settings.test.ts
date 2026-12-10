@@ -73,8 +73,8 @@ it("effectiveUi clamps the numbers and ignores non-numbers", () => {
   expect(effectiveUi({ "ui.primaryText": 3 }).primary).toBe(1.6);
   expect(effectiveUi({ "ui.secondaryText": 0.1 }).secondary).toBe(0.6);
   expect(effectiveUi({ "ui.secondaryText": 9 }).secondary).toBe(1.4);
-  expect(effectiveUi({ "ui.tileScale": 0.5 }).tileScale).toBe(1);
-  expect(effectiveUi({ "ui.tileScale": 3 }).tileScale).toBe(2);
+  expect(effectiveUi({ "ui.tileScale": 0.5 }).tileScale).toBe(0.7);
+  expect(effectiveUi({ "ui.tileScale": 3 }).tileScale).toBe(1.5);
   expect(effectiveUi({ "ui.primaryText": "1.2" }).primary).toBe(0.99); // a string is not a number
   expect(effectiveUi({ "ui.primaryText": Number.NaN }).primary).toBe(0.99);
   expect(effectiveUi({ "ui.reloadMinutes": -5 }).reloadMinutes).toBe(0);
@@ -108,7 +108,7 @@ it("uiCss emits colours only when set and always the sizes", () => {
 
 it("scaledTile scales the fine module and rounds to 0.1 px", () => {
   const desktop = BREAKPOINTS.find((b) => b.name === "desktop")!;
-  expect(scaledTile(desktop, 1)).toEqual({ w: 26.5, h: 54 });
-  expect(scaledTile(desktop, 2)).toEqual({ w: 53, h: 108 });
-  expect(scaledTile(desktop, 1.05)).toEqual({ w: 27.8, h: 56.7 });
+  expect(scaledTile(desktop, 1)).toEqual({ w: 26.5, h: 27 });
+  expect(scaledTile(desktop, 1.5)).toEqual({ w: 39.8, h: 40.5 });
+  expect(scaledTile(desktop, 1.05)).toEqual({ w: 27.8, h: 28.4 });
 });
