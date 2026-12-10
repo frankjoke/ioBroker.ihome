@@ -139,7 +139,7 @@
 {/snippet}
 
 {#if slot.kind === "link"}
-  <LinkSlot {slot} {icon} />
+  <LinkSlot {slot} {icon} showLabel={labelShown(slot, home)} />
 {:else if face}
   <div class="slot-face">
     {@render slotIcon()}

@@ -21,9 +21,12 @@
   let {
     slot,
     icon,
+    showLabel = true,
   }: {
     slot: Slot;
     icon?: { glyph: string; color?: string; disabled?: boolean; size?: number };
+    /** The label's own home: the tile may show the link icon alone. */
+    showLabel?: boolean;
   } = $props();
 
   const stateId = $derived(
@@ -84,14 +87,14 @@
         data={{ $color: icon?.color }}
       />
     {/if}
-    <span>{label}</span>
+    {#if showLabel}<span>{label}</span>{/if}
   </a>
 {:else}
   <span class="slot-link empty" title="No link URL set">
     {#if shownIcon}
       <Icon value={shownIcon} size={18} />
     {/if}
-    <span>{label}</span>
+    {#if showLabel}<span>{label}</span>{/if}
   </span>
 {/if}
 
