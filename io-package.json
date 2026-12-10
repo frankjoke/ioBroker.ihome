@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.26",
+    "version": "0.6.27",
     "news": {
+      "0.6.27": {
+        "en": "Tile layout: the default 2×2 is now a 1.6 ratio floor, the tile-size ruler runs 70–150%, and the selected tile's dotted right/bottom outline can be dragged to resize it. Badge settings are grouped, badges have their own icon switch, and the age ½ step can be turned off for a steady width. A tile name can be hidden without losing it, heights are shared per row and target height, and tiles sit in one grid row so they no longer jump by a two-row block. Widths stay fixed and the editor sheet keeps the window breakpoint, so opening it no longer squeezes tiles. New manual tiles default to 2×2, and a lone-link tile shows its tile icon in the link row and honors the link label's home.",
+        "de": "Tile-Layout: Das Standard-2×2 hat jetzt eine 1,6-Seitenverhältnis-Untergrenze, der Größenregler reicht von 70–150 %, und die gepunktete rechte/untere Kante des ausgewählten Tiles lässt sich zum Vergrößern ziehen. Badge-Einstellungen sind gruppiert, Badges haben einen eigenen Icon-Schalter, und der ½-Schritt der Altersanzeige lässt sich für eine stabile Breite abschalten. Ein Tile-Name lässt sich ausblenden, ohne ihn zu verlieren, Höhen werden je Zeile und Zielhöhe geteilt, und Tiles liegen in einer Grid-Zeile, sodass sie nicht mehr um einen Zwei-Zeilen-Block springen. Breiten bleiben fest und das Editor-Sheet behält den Fenster-Breakpoint, sodass das Öffnen Tiles nicht mehr quetscht. Neue manuelle Tiles sind standardmäßig 2×2, und ein Tile mit nur einem Link zeigt sein Tile-Icon in der Link-Zeile und beachtet den Anzeigeort des Link-Labels."
+      },
       "0.6.26": {
         "en": "Options: the shared ihome.meta.Options store is now a workbench tab after Constants, with group/option CRUD, managed ID renames, reference warnings, guarded deletes and an Options tab in the shared state picker. The settings and states+Logic tool tabs collapse into the mobile pages menu at phone width. Option rows show the id leaf with the display-only path and offer copy/rename/delete on right-click. Deleted objects leave the live tree immediately, and the Options tree reconciles when the tab opens.",
         "de": "Optionen: Der gemeinsame Speicher ihome.meta.Options ist jetzt ein Workbench-Reiter nach Konstanten mit Gruppen-/Options-Verwaltung, verwalteten ID-Umbenennungen, Referenzwarnungen, geschützten Löschvorgängen und einem Options-Reiter im gemeinsamen State-Picker. Die Werkzeug-Reiter von Einstellungen und States+Logic klappen auf Telefonbreite in das mobile Seitenmenü. Options-Zeilen zeigen das ID-Ende mit dem reinen Anzeigepfad und bieten Kopieren/Umbenennen/Löschen per Rechtsklick. Gelöschte Objekte verschwinden sofort aus dem Live-Baum; der Options-Baum gleicht sich beim Öffnen des Reiters ab."
@@ -78,14 +82,6 @@
       "0.6.8": {
         "en": "Normalizes the Plugins hub: Plugins is the primary entry, optional diagnostics and the Templates test are grouped under Optional, the old /iplugin URL uses the Plugins title, and a cog-menu separator keeps Setup after the plugin-page group.",
         "de": "Der Plugins-Hub ist aufgeräumt: Plugins ist der Haupteintrag, optionale Diagnose und der Templates-Test stehen unter Optional, die alte /iplugin-URL trägt den Titel Plugins, und ein Trenner im Zahnradmenü hält Setup hinter der Plugin-Seiten-Gruppe."
-      },
-      "0.6.7": {
-        "en": "User Interface and Server & Security are merged into one Setup page with tabs Interface, Connection, Security, Phone and About, remembered per browser tab. The Plugins tab now hosts the iPlugins hub and the adapter-plugin manager; the separate iPlugins, User Interface and Server & Security menu entries are gone, while the old /ui and /server URLs still work. The plugin-page shortcut stays on the Plugins tab.",
-        "de": "User Interface und Server & Security sind zu einer Setup-Seite mit den Tabs Interface, Connection, Security, Phone und About zusammengeführt; der aktive Tab wird pro Browser-Tab gemerkt. Der Plugins-Tab ist jetzt der iPlugins-Hub und enthält die Adapter-Plugin-Verwaltung; die separaten iPlugins-, User-Interface- und Server-&-Security-Menüeinträge entfallen, die alten URLs /ui und /server funktionieren weiter. Die Plugin-Seiten-Verknüpfung bleibt am Plugins-Tab."
-      },
-      "0.6.6": {
-        "en": "Adds the first-party iPlugin platform: a cog-level iPlugins hub runs static Svelte pages beside the main UI, with a diagnostics reference plus optional Plugins and Templates test pages. Templates gained a built-in W → kW formula and a visible formula-syntax hint, and multistate states are now written as numbers with their common.states labels, avoiding ioBroker type warnings. Small buttons use 14 px icons so their height matches the compact controls. The toolchain is updated to Svelte 5.59, SvelteKit 3, Vite 8, TypeScript 6 and Vitest 5; the service worker was migrated and still keeps iPlugins out of the precache.",
-        "de": "Erste iPlugin-Plattform: Ein iPlugins-Hub im Zahnradmenü führt statische Svelte-Seiten neben der Hauptoberfläche aus, mit einer Diagnoseseite sowie optionalen Plugins- und Templates-Testseiten. Templates erhalten eine eingebaute W→kW-Formel und einen sichtbaren Hinweis zur Formelsyntax; Multistate-Zustände werden jetzt als Zahl mit common.states-Labels geschrieben und vermeiden ioBroker-Typwarnungen. Kleine Buttons nutzen 14-px-Icons und passen damit zur Höhe der kompakten Bedienelemente. Toolchain auf Svelte 5.59, SvelteKit 3, Vite 8, TypeScript 6 und Vitest 5 aktualisiert; der Service Worker wurde migriert und hält iPlugins weiterhin aus dem Precache."
       }
     },
     "titleLang": {
