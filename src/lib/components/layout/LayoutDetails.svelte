@@ -2640,9 +2640,11 @@
                   </div>
                 {/if}
                 {#if slot.kind === "badge" || slotTileMode(slot) === "badge"}
-                  <div class="row">
-                    <label class="small">
-                      <span class="label-mono">shows</span>
+                  <div class="slot-group">
+                    <span class="label-mono group-label">Badge</span>
+                    <div class="row">
+                      <label class="small">
+                        <span class="label-mono">shows</span>
                       <select
                         value={badgeShows(slot)}
                         onchange={(e) =>
@@ -2782,6 +2784,7 @@
                       />
                       <span>Bold</span>
                     </label>
+                  </div>
                   </div>
                 {/if}
                 {#if ICON_KINDS.includes(slot.kind)}
@@ -3456,6 +3459,20 @@
      fenced off, so a home button clearly belongs to its own switch. */
   .slot-settings {
     flex-wrap: wrap;
+  }
+
+  /* The badge's own settings get a caption and a hairline, so the reading's
+     sparkline and the slot's Icon/Value switches never read as badge rows. */
+  .slot-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .group-label {
+    color: var(--text-muted);
   }
 
   .setting-group {
