@@ -412,9 +412,9 @@ export function appendTile(
     const tiles = [...(section.tiles ?? [])];
     tiles.splice(at ?? tiles.length, 0, {
       id: newId(),
-      // New manual tiles start as a compact 2×1 button; a template's own
+      // New manual tiles start at the default 2×2 card; a template's own
       // size still wins in LayoutSheet.
-      tile: { size: { w: 2, h: 1 }, slots: [slot] },
+      tile: { size: { w: 2, h: 2 }, slots: [slot] },
     });
     return { ...section, tiles };
   });
