@@ -24,6 +24,7 @@ it("maps a tile selection to the tile actions", () => {
   expect(items.map((item) => item.id)).toEqual([
     "edit",
     "duplicate",
+    "add-tile",
     "move",
     "delete",
   ]);
@@ -33,7 +34,7 @@ it("maps a tile selection to the tile actions", () => {
 it("keeps edit available but locks the writes when the layout is not writable", () => {
   const items = layoutMenuItems("tile", readOnly);
   expect(items.find((item) => item.id === "edit")?.disabled).not.toBe(true);
-  for (const id of ["duplicate", "move", "delete"] as const) {
+  for (const id of ["duplicate", "add-tile", "move", "delete"] as const) {
     expect(items.find((item) => item.id === id)?.disabled).toBe(true);
   }
 });

@@ -137,6 +137,12 @@ export function layoutMenuItems(
         disabled: locked,
       },
       {
+        id: "add-tile",
+        label: "Add tile",
+        icon: "add",
+        disabled: locked,
+      },
+      {
         id: "move",
         label: "Move to another section",
         icon: "drive_file_move",
