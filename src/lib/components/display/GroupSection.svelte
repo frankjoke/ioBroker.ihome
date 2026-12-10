@@ -19,7 +19,7 @@
     preview = false,
   }: {
     group: Group;
-    tiles: ResolvedTile[];
+    tiles: (ResolvedTile & { row?: number })[];
     /** The section's width in tile modules from the layout pass; 0 → fluid. */
     modules?: number;
     bp: Breakpoint;
@@ -38,6 +38,93 @@
       sheet.selection.pageId === pageId &&
       sheet.selection.sectionId === group.id,
   );
+
+  /** Same target height in the same row shares the tallest content height. */
+  let gridEl = $state<HTMLElement | null>(null);
+  let tileHeights = $state<Record<string, number>>({});
+  let measured: Record<string, number> = {};
+
+  function measure(): void {
+    const grid = gridEl;
+    if (!grid) return;
+    const rowById = new Map(
+      tiles.map((t) => [t.placement.id, t.row ?? 0] as const),
+    );
+    const elements = [
+      ...grid.querySelectorAll<HTMLElement>(":scope > .tile"),
+    ];
+    const prior = elements.map((el) => ({
+      height: el.style.height,
+      align: el.style.alignSelf,
+    }));
+    // A stretched body (flex: 1) would report the neighbour-grown row height as
+    // its own content. Let each tile take its content height while measuring.
+    for (const el of elements) {
+      el.style.height = "auto";
+      el.style.alignSelf = "start";
+    }
+    const naturals = elements.map((el) => el.offsetHeight);
+    const maxima = new Map<string, number>();
+    const entries: { id: string; key: string; value: number }[] = [];
+    elements.forEach((el, index) => {
+      const id = el.dataset.placementId;
+      if (!id) return;
+      const row = rowById.get(id) ?? 0;
+      const key = `${row}:${el.dataset.spanH ?? "1"}`;
+      const value = naturals[index];
+      entries.push({ id, key, value });
+      maxima.set(key, Math.max(maxima.get(key) ?? 0, value));
+    });
+    elements.forEach((el, index) => {
+      el.style.height = prior[index].height;
+      el.style.alignSelf = prior[index].align;
+    });
+    const next: Record<string, number> = {};
+    for (const entry of entries) next[entry.id] = maxima.get(entry.key)!;
+    const keys = Object.keys(next);
+    if (
+      keys.length !== Object.keys(measured).length ||
+      keys.some((key) => measured[key] !== next[key])
+    ) {
+      measured = next;
+      tileHeights = next;
+    }
+  }
+
+  $effect(() => {
+    const grid = gridEl;
+    if (!grid || typeof ResizeObserver === "undefined") return;
+    let raf = 0;
+    let parts: ResizeObserver | null = null;
+    let mutations: MutationObserver | null = null;
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(measure);
+    };
+    const watch = () => {
+      parts?.disconnect();
+      parts = new ResizeObserver(schedule);
+      for (const part of grid.querySelectorAll<HTMLElement>(
+        ".tile-head, .tile-body > *:not(iframe):not(video):not(object):not(svg):not(canvas)",
+      )) {
+        parts.observe(part);
+      }
+    };
+    measure();
+    watch();
+    mutations = new MutationObserver(() => {
+      watch();
+      schedule();
+    });
+    mutations.observe(grid, { childList: true, subtree: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(raf);
+      parts?.disconnect();
+      mutations?.disconnect();
+      window.removeEventListener("resize", schedule);
+    };
+  });
 
   /**
    * The section is exactly as wide as its tiles need (the pass decided), plus
@@ -106,6 +193,7 @@
 
   <div
     class="grid"
+    bind:this={gridEl}
     style={!bare && modules > 0
       ? `grid-template-columns: repeat(${modules}, var(--tile-w, 57px));`
       : ""}
@@ -118,6 +206,7 @@
         newLine={t.placement.newLine === true}
         anchor={{ pageId, sectionId: group.id, placementId: t.placement.id }}
         {preview}
+        height={tileHeights[t.placement.id]}
       />
     {/each}
   </div>

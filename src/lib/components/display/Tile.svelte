@@ -98,6 +98,7 @@
     onDetail,
     /** The layout editor's own preview: no editing outline. */
     preview = false,
+    height,
   }: {
     /** The placement this tile is: its title and own config. */
     placement?: Placement;
@@ -123,6 +124,8 @@
     onDetail?: (hasModal: boolean) => void;
     /** Preview only: never paints the editor's selection outline. */
     preview?: boolean;
+    /** A measured row-group height: same target height in a row shares it. */
+    height?: number;
   } = $props();
 
   /** The layout editor's selected tile: `app.css` paints the marching outline. */
@@ -777,9 +780,12 @@
   data-page-id={anchor?.pageId}
   data-section-id={anchor?.sectionId}
   data-placement-id={anchor?.placementId}
+  data-span-h={span.h}
   style="grid-column: {newLine
     ? '1'
-    : 'auto'} / span {columns}; grid-row: span {span.h}; min-height: calc(var(--tile-h) * {span.h} + {(span.h - 1) * 6}px); {tileVars}; {badgePadVars}"
+    : 'auto'} / span {columns}; grid-row: span {span.h}; min-height: calc(var(--tile-h) * {span.h} + {(span.h - 1) * 6}px); height: {height
+    ? `${height}px`
+    : 'auto'}; {tileVars}; {badgePadVars}"
   class:interactive={hasModal || !!tileAction}
   bind:this={tileEl}
   role={tileAction ? "button" : undefined}
