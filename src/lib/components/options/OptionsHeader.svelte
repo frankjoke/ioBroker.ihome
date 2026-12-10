@@ -126,7 +126,7 @@
         onclick={() => (helpOpen = !helpOpen)}
       />
       <IconButton
-        icon="fingerprint"
+        icon="note_alt"
         label="Rename options id"
         disabled={!onrenameid}
         onclick={() => onrenameid?.()}

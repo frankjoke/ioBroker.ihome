@@ -137,7 +137,7 @@
         onclick={onadd}
       />
       <IconButton
-        icon="fingerprint"
+        icon="note_alt"
         label="Rename group id"
         disabled={!onrenameid}
         onclick={() => onrenameid?.()}

@@ -117,7 +117,7 @@
         >
       {/if}
       <IconButton
-        icon="fingerprint"
+        icon="note_alt"
         label="Rename option id"
         disabled={!onrenameid}
         onclick={() => onrenameid?.()}
@@ -160,7 +160,7 @@
         {
           id: "rename",
           label: "Rename id",
-          icon: "fingerprint",
+          icon: "note_alt",
           disabled: !onrenameid,
           run: () => onrenameid?.(),
         },
