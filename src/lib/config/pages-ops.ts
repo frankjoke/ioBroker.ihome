@@ -381,6 +381,9 @@ function isPlacement(v: unknown): boolean {
     return false;
   }
   if (t.title !== undefined && typeof t.title !== "string") return false;
+  if (t.hideTitle !== undefined && typeof t.hideTitle !== "boolean") {
+    return false;
+  }
   if (t.newLine !== undefined && typeof t.newLine !== "boolean") return false;
   if (t.tile !== undefined && (!t.tile || typeof t.tile !== "object")) {
     return false;

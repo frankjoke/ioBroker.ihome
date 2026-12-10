@@ -188,9 +188,12 @@ export interface Placement {
   /** Legacy v1 only: the device a placement was built from. Never read by the
    *  v2 renderer; the migration removes it. */
   device?: string;
-  /** This placement's own name. Absent → the device's name; `""` → no name at
-   * all (the tile shows nothing where its name would be, A41). */
+  /** This placement's own name. Absent → the device's name; `""` is the
+   *  legacy "no name" form (A41), still read as hidden. */
   title?: string;
+  /** Hide the name on the tile face only; `title` and the sheet/modal names
+   *  stay. Absent → shown. */
+  hideTitle?: boolean;
   /** Start a new line before this tile even if it would still fit. */
   newLine?: boolean;
   tile?: TileConfig;

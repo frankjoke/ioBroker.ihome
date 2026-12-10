@@ -608,6 +608,26 @@
     onChange(patchPlacement(registry, page.id, section.id, tile.id, patch));
   }
 
+  /** The title stays stored while the face hides it: typing converts the legacy
+   *  empty-name form to `hideTitle` so a later unhide can bring the text back. */
+  function setDisplayTitle(value: string): void {
+    if (!tile) return;
+    const hidden = tile.hideTitle === true || tile.title === "";
+    setTile({
+      title: value.trim() || undefined,
+      ...(hidden ? { hideTitle: true } : {}),
+    });
+  }
+
+  function setHideTitle(hidden: boolean): void {
+    if (!tile) return;
+    setTile({
+      hideTitle: hidden ? true : undefined,
+      // A legacy `""` has no text to restore; unhiding it shows the device name.
+      ...(hidden || tile.title !== "" ? {} : { title: undefined }),
+    });
+  }
+
   /** The pane's one way to edit the tile's own config: materialise, then `fn`. */
   function edit(fn: (tile: TileConfig) => TileConfig): void {
     if (!page || !section || !tile) return;
@@ -1538,19 +1558,16 @@
           class="tile-title"
           value={tile.title ?? ""}
           placeholder={device?.name ?? "defaults to the device name"}
-          disabled={tile.title === ""}
-          oninput={(e) =>
-            setTile({ title: e.currentTarget.value.trim() || undefined })}
+          oninput={(e) => setDisplayTitle(e.currentTarget.value)}
         />
         <label
           class="check"
-          title="Show no name on the tile — for a tile that is all chart. The sheet and the modal still name it."
+          title="Hide the name on the tile face only — the stored title still names the sheet and the detail page."
         >
           <input
             type="checkbox"
-            checked={tile.title === ""}
-            onchange={(e) =>
-              setTile({ title: e.currentTarget.checked ? "" : undefined })}
+            checked={tile.hideTitle === true || tile.title === ""}
+            onchange={(e) => setHideTitle(e.currentTarget.checked)}
           />
           <span>no name</span>
         </label>

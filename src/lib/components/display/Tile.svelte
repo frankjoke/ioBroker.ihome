@@ -175,8 +175,13 @@
   /** What the grid actually gives it — never more columns than the section has. */
   const columns = $derived(tileColumns(span.w, limit ?? 0));
   // The name the tile shows: its own, else the placement's — and nothing at all
-  // when the placement says `""` (A41).
-  const tileName = $derived(title ?? placement?.title ?? "");
+  // when the placement hides it or carries the legacy empty name (A41). The
+  // stored name still labels the tile non-visually and names the detail page.
+  const accessibleName = $derived(title ?? placement?.title ?? "");
+  const nameHidden = $derived(
+    placement?.hideTitle === true || placement?.title === "",
+  );
+  const tileName = $derived(nameHidden ? "" : accessibleName);
   const primary = $derived(primaryControl(shownControls));
   /** What a body tap acts on when the tile has no detail page. */
   const actionControl = $derived(tileActionControl(shownControls));
@@ -863,7 +868,7 @@
 {#if modalOpen}
   <TileModal
     {device}
-    title={tileName}
+    title={accessibleName}
     background={workingTile?.background}
     rows={modalRows}
     badges={modalBadges}
@@ -881,7 +886,7 @@
      page asks again. -->
 {#if askPin}
   <PinModal
-    title={`Enter PIN for ${tileName}`}
+    title={`Enter PIN for ${accessibleName}`}
     expected={workingTile?.pin}
     onSubmit={() => {
       askPin = false;

@@ -365,6 +365,38 @@ it('keeps a placement\'s empty title — `""` is a name of its own (A41)', () =>
   expect(reg!.pages[0].groups[0].tiles?.[0].title).toBe("");
 });
 
+it("keeps a hidden title's text", () => {
+  const reg = parsePageRegistry({
+    version: 2,
+    updatedAt: 1,
+    pages: [
+      {
+        id: "p",
+        title: "P",
+        groups: [
+          {
+            id: "g",
+            title: "G",
+            tiles: [
+              {
+                id: "t1",
+                title: "WZ TV",
+                hideTitle: true,
+                tile: { slots: [] },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  expect(reg).not.toBeNull();
+  expect(reg!.pages[0].groups[0].tiles?.[0]).toMatchObject({
+    title: "WZ TV",
+    hideTitle: true,
+  });
+});
+
 // ------------------------------------------------------------- the migration
 // Task 2: a stored document carries member-based sections; the display wants
 // explicit placements. The migration is the one-time bridge between them.
