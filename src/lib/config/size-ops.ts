@@ -48,8 +48,9 @@ export interface BreakpointDef {
    * called 1×1. Width follows the old card's split (`(old − 6px gap) / 2 + 1`:
    * the gap is part of every span, so absorbing it keeps a 2-span within 2px of
    * the old card instead of 6px wider — the approved +2px width). The height
-   * module is half of the former height: the default 2×2 card stays about
-   * square and no taller than a 2×1 was on a phone (the mobile finding).
+   * module is sized from the content: a 2×2 with a 46px face icon, one name
+   * line and a value/button needs ~116px, so a phone 2×2 is ~1:1.7 (golden-ish)
+   * and the tile does not grow for that basic face.
    *
    * These are *minimums*: the row track is `minmax(--tile-h, auto)`, so a tile
    * with more content grows instead of clipping its values. Font and icon sizes
@@ -77,7 +78,7 @@ export const BREAKPOINTS: BreakpointDef[] = [
     name: "phone",
     minWidth: 0,
     tileW: 30.5,
-    tileH: 27,
+    tileH: 55,
     maxW: SIZE_MAX_W,
     maxH: SIZE_MAX_H,
   },
@@ -85,7 +86,7 @@ export const BREAKPOINTS: BreakpointDef[] = [
     name: "tablet",
     minWidth: 600,
     tileW: 23.5,
-    tileH: 24,
+    tileH: 55,
     maxW: SIZE_MAX_W,
     maxH: SIZE_MAX_H,
   },
@@ -93,7 +94,7 @@ export const BREAKPOINTS: BreakpointDef[] = [
     name: "desktop",
     minWidth: 1025,
     tileW: 26.5,
-    tileH: 27,
+    tileH: 55,
     maxW: SIZE_MAX_W,
     maxH: SIZE_MAX_H,
   },

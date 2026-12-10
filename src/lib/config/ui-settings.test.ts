@@ -108,7 +108,7 @@ it("uiCss emits colours only when set and always the sizes", () => {
 
 it("scaledTile scales the fine module and rounds to 0.1 px", () => {
   const desktop = BREAKPOINTS.find((b) => b.name === "desktop")!;
-  expect(scaledTile(desktop, 1)).toEqual({ w: 26.5, h: 27 });
-  expect(scaledTile(desktop, 1.5)).toEqual({ w: 39.8, h: 40.5 });
-  expect(scaledTile(desktop, 1.05)).toEqual({ w: 27.8, h: 28.4 });
+  expect(scaledTile(desktop, 1)).toEqual({ w: 26.5, h: 55 });
+  expect(scaledTile(desktop, 1.5)).toEqual({ w: 39.8, h: 82.5 });
+  expect(scaledTile(desktop, 1.05)).toEqual({ w: 27.8, h: 57.8 });
 });

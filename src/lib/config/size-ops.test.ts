@@ -55,18 +55,18 @@ it("keeps the values the stylesheet needs", () => {
   expect(
     BREAKPOINTS.map((b) => [b.name, b.tileW, b.tileH, b.maxW, b.maxH]),
   ).toEqual([
-    ["phone", 30.5, 27, SIZE_MAX_W, SIZE_MAX_H],
-    ["tablet", 23.5, 24, SIZE_MAX_W, SIZE_MAX_H],
-    ["desktop", 26.5, 27, SIZE_MAX_W, SIZE_MAX_H],
+    ["phone", 30.5, 55, SIZE_MAX_W, SIZE_MAX_H],
+    ["tablet", 23.5, 55, SIZE_MAX_W, SIZE_MAX_H],
+    ["desktop", 26.5, 55, SIZE_MAX_W, SIZE_MAX_H],
   ]);
 });
 
 it("renders a 2×2 from its modules plus one grid gap", () => {
-  // A 2-span tile adds one 6px grid gap. The phone tile is 67×60 (was 67×114).
+  // A 2-span tile adds one 6px grid gap: 116px, the basic face's height.
   expect(BREAKPOINTS.map((b) => [2 * b.tileW + 6, 2 * b.tileH + 6])).toEqual([
-    [67, 60],
-    [53, 54],
-    [59, 60],
+    [67, 116],
+    [53, 116],
+    [59, 116],
   ]);
 });
 
