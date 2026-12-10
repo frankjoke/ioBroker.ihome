@@ -19,7 +19,7 @@
     preview = false,
   }: {
     group: Group;
-    tiles: (ResolvedTile & { row?: number })[];
+    tiles: ResolvedTile[];
     /** The section's width in tile modules from the layout pass; 0 → fluid. */
     modules?: number;
     bp: Breakpoint;
@@ -39,7 +39,7 @@
       sheet.selection.sectionId === group.id,
   );
 
-  /** Same target height in the same row shares the tallest content height. */
+  /** Same target height in a section shares the tallest content height. */
   let gridEl = $state<HTMLElement | null>(null);
   let tileHeights = $state<Record<string, number>>({});
   let measured: Record<string, number> = {};
@@ -47,9 +47,6 @@
   function measure(): void {
     const grid = gridEl;
     if (!grid) return;
-    const rowById = new Map(
-      tiles.map((t) => [t.placement.id, t.row ?? 0] as const),
-    );
     const elements = [
       ...grid.querySelectorAll<HTMLElement>(":scope > .tile"),
     ];
@@ -69,8 +66,7 @@
     elements.forEach((el, index) => {
       const id = el.dataset.placementId;
       if (!id) return;
-      const row = rowById.get(id) ?? 0;
-      const key = `${row}:${el.dataset.spanH ?? "1"}`;
+      const key = el.dataset.spanH ?? "1";
       const value = naturals[index];
       entries.push({ id, key, value });
       maxima.set(key, Math.max(maxima.get(key) ?? 0, value));
