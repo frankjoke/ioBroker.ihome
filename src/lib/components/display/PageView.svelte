@@ -14,16 +14,28 @@
   import GroupSection from "./GroupSection.svelte";
   import type { Page } from "#lib/types/display.ts";
 
-  let { page }: { page: Page } = $props();
+  let { page, stable = false }: { page: Page; stable?: boolean } = $props();
 
   const local = $derived(isLocalUi());
 
   // The breakpoint follows the *container*, not the window: the display is the
   // whole window on the wall, but the layout sheet renders it beside/in front of
-  // an editor, and it must reflow into what it actually gets.
+  // an editor, and it must reflow into what it actually gets. While the sheet
+  // narrows the display, `stable` keeps the window's breakpoint so opening the
+  // editor does not change the tiles' predefined size — the layout wraps into
+  // the narrower area instead.
   let width = $state(1400);
+  let windowWidth = $state(1400);
+  $effect(() => {
+    windowWidth = window.innerWidth;
+    const onResize = () => (windowWidth = window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  });
 
-  const bp = $derived<Breakpoint>(breakpointFor(width));
+  const bp = $derived<Breakpoint>(
+    breakpointFor(stable ? windowWidth : width),
+  );
   const def = $derived(
     BREAKPOINTS.find((b) => b.name === bp) ?? BREAKPOINTS[0],
   );

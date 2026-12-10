@@ -710,7 +710,7 @@
       onpointerleave={onViewPointerCancel}
     >
       {#key page.id}
-        <PageView {page} />
+        <PageView {page} stable={sheet.open} />
       {/key}
     </div>
   {:else if placeholder === "connecting"}

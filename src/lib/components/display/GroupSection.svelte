@@ -162,7 +162,9 @@
   }
 
   .group.bare .grid {
-    grid-template-columns: repeat(auto-fill, minmax(var(--tile-w, 57px), 1fr));
+    /* Fixed module columns: a narrow display wraps tiles onto the next line
+       instead of squeezing every tile's predefined width. */
+    grid-template-columns: repeat(auto-fill, var(--tile-w, 57px));
   }
 
   /* A phone gives the tiles the margin (see PageView's pagePad). */
@@ -189,10 +191,11 @@
   .grid {
     display: grid;
     gap: 6px;
-    /* Half-width columns + full-height rows: `w: 1` is a half-width card. */
-    grid-template-columns: repeat(auto-fill, minmax(var(--tile-w, 57px), 1fr));
+    /* Fixed module columns: a tile keeps its predefined width; when the view
+       narrows, the grid wraps instead of squeezing the columns. */
+    grid-template-columns: repeat(auto-fill, var(--tile-w, 57px));
     /* The row height is a *minimum*: a tile with more content grows rather than
        clipping its values (font and icon sizes never shrink). */
-    grid-auto-rows: minmax(var(--tile-h, 114px), auto);
+    grid-auto-rows: minmax(var(--tile-h, 54px), auto);
   }
 </style>
