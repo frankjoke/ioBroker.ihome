@@ -7,6 +7,7 @@
   import TileChart from "./TileChart.svelte";
   import type { ChartSeries } from "#lib/config/tile-parts.ts";
   import { labelShown } from "#lib/config/tile-parts.ts";
+  import { fitTail } from "#lib/utils/tail-fit.ts";
   import BadgeChip from "./BadgeChip.svelte";
   import type { EnrichedDevice, SlotControl } from "#lib/types/device.ts";
   import type { Background, Slot } from "#lib/types/display.ts";
@@ -61,6 +62,38 @@
   } = $props();
 
   const heading = $derived(title || tileTitle(device));
+
+  /** Fit a label in its fixed column without bidi reordering: a label that
+   *  fits stays exactly as written; a long one keeps its end after a leading
+   *  ellipsis. */
+  function tailFit(node: HTMLElement, text: string) {
+    let current = text;
+    let alive = true;
+    const fits = (candidate: string) => {
+      node.textContent = candidate;
+      return node.scrollWidth <= node.clientWidth + 1;
+    };
+    const render = () => {
+      if (!alive) return;
+      node.textContent = current;
+      if (!current || node.scrollWidth <= node.clientWidth + 1) return;
+      node.textContent = fitTail(current, fits);
+    };
+    render();
+    const observer = new ResizeObserver(render);
+    observer.observe(node);
+    void document.fonts?.ready.then(render);
+    return {
+      update(next: string) {
+        current = next;
+        render();
+      },
+      destroy() {
+        alive = false;
+        observer.disconnect();
+      },
+    };
+  }
 </script>
 
 <div class="panel" style={backgroundCss(background)}>
@@ -208,13 +241,16 @@
               {/if}
             {/if}
             {#if r.slot.kind !== "link" && labelShown(r.slot, "modal")}
-              <span class="row-label"
-                >{r.slot.label ||
-                  r.control?.label ||
-                  r.control?.feature ||
-                  r.slot.source ||
-                  r.slot.kind}</span
-              >
+              <span
+                class="row-label"
+                use:tailFit={String(
+                  r.slot.label ||
+                    r.control?.label ||
+                    r.control?.feature ||
+                    r.slot.source ||
+                    r.slot.kind,
+                )}
+              ></span>
             {/if}
             {#if r.spark}
               <div class="row-chart">
@@ -389,11 +425,7 @@
     grid-column: 2;
     min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
-    /* Keep the distinguishing end of a long label visible. */
-    direction: rtl;
-    text-align: left;
   }
 
   .row.detail-row > .row-chart {
@@ -409,18 +441,11 @@
     grid-column: 3;
   }
 
-  /* A half row shares its line with another; the same three columns keep its
-   * slider, and the second half's, equally long. */
+  /* A half row shares its line with another; the same three columns and column
+   * gap keep the icon/label edge aligned with full rows and the second half's
+   * slider equally long. */
   .row.detail-row.half {
     grid-template-columns: 22px 5rem minmax(0, 1fr);
-    column-gap: 0.25rem;
-  }
-
-  .row.half .row-label {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   /* The frame's row: full width and no label column. Its height is the panel's
