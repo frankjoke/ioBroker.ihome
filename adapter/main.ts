@@ -57,6 +57,7 @@ import {
   stateIdProblem,
 } from "./state-common";
 import { customProblem, settableCustomObject } from "./state-custom";
+import { isOptionTreeMember } from "./options-tree";
 import { createPluginApi } from "./plugin-api";
 import {
   applyPluginPatches,
@@ -362,6 +363,7 @@ class IHome extends utils.Adapter {
       else if (obj.command === "plugin") void this.onPluginMessage(obj);
       else if (obj.command === "plugins") void this.onPluginsMessage(obj);
       else if (obj.command === "states") void this.onStatesMessage(obj);
+      else if (obj.command === "options") void this.onOptionsMessage(obj);
     });
   }
 
@@ -1542,6 +1544,39 @@ class IHome extends utils.Adapter {
     if (!this.pluginHost)
       return reply(pluginError("plugins are not available"));
     reply(await this.callPlugin(parsed.message.id, parsed.message.payload));
+  }
+
+  private async onOptionsMessage(obj: ioBroker.Message): Promise<void> {
+    const reply = (result: unknown): void => {
+      if (obj.callback)
+        this.sendTo(obj.from, obj.command, result, obj.callback);
+    };
+    try {
+      if (!isRecord(obj.message) || obj.message.action !== "delete") {
+        reply({ ok: false, error: "unknown options action" });
+        return;
+      }
+      const id =
+        typeof obj.message.id === "string" ? obj.message.id.trim() : "";
+      if (!id) {
+        reply({ ok: false, error: "option id required" });
+        return;
+      }
+      if (
+        !(await isOptionTreeMember(id, (candidate) =>
+          this.getForeignObjectAsync(candidate),
+        ))
+      ) {
+        reply({ ok: false, error: "Not part of the shared options tree." });
+        return;
+      }
+      const existing = await this.getForeignObjectAsync(id);
+      if (existing) await this.delForeignObjectAsync(id);
+      reply({ ok: true, id });
+    } catch (error) {
+      this.log.warn(`options delete: ${String(error)}`);
+      reply({ ok: false, error: String(error) });
+    }
   }
 
   private async onStatesMessage(obj: ioBroker.Message): Promise<void> {

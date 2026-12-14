@@ -49,19 +49,16 @@ export const browserOptionStoreIO: OptionStoreIO = {
 
   async delObject(id) {
     assertConnected();
-    // delObject is fire-and-forget on some brokers: waiting for an ack can
-    // time out although the object is already gone. Send it, then verify.
-    ioBroker.emitOnly("delObject", id);
-    for (let attempt = 0; attempt < 10; attempt++) {
-      await new Promise((resolve) =>
-        setTimeout(resolve, attempt === 0 ? 100 : 300),
-      );
-      if (!(await ioBroker.emitAsync("getObject", id))) {
-        (ioBroker.objects as any)?.delete?.(id);
-        return;
-      }
+    // The web adapter's socket refuses delObject outside flot/fullcalendar;
+    // the adapter command deletes only inside the marked options tree.
+    const reply = (await ioBroker.sendTo(ioBroker.namespace, "options", {
+      action: "delete",
+      id,
+    })) as { ok?: boolean; error?: string } | undefined;
+    if (!reply?.ok) {
+      throw new Error(reply?.error ?? `Delete failed: ${id}`);
     }
-    throw new Error(`Object still exists after delete: ${id}`);
+    (ioBroker.objects as any)?.delete?.(id);
   },
 
   async delState(id) {
