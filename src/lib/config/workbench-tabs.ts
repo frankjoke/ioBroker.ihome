@@ -3,7 +3,6 @@
 export type WorkbenchTab =
   | "states"
   | "variables"
-  | "constants"
   | "options"
   | "logic"
   | "actions"
@@ -38,12 +37,6 @@ export const WORKBENCH_TABS: readonly {
     label: "Variables",
     hint: "Friendly names for broker states.",
     icon: "label",
-  },
-  {
-    id: "constants",
-    label: "Constants",
-    hint: "Fixed values that live only in iHome.",
-    icon: "functions",
   },
   {
     id: "options",

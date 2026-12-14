@@ -280,31 +280,6 @@ export function setLook(
   };
 }
 
-/** An automatic role/template pair fills both look glyphs. An explicit tile
- *  icon wins; colours/glow/background/disabled stay. */
-export function withRolePair(
-  tile: TileConfig,
-  pair?: { value: string; activeValue?: string },
-): TileConfig {
-  const glyph = pair?.value?.trim();
-  if (!pair || !glyph || (tile.icon && !tile.iconAuto)) return tile;
-  const twin = pair.activeValue?.trim() || glyph;
-  return {
-    ...tile,
-    look: {
-      ...(tile.look ?? {}),
-      inactive: {
-        ...(tile.look?.inactive ?? {}),
-        glyph: tile.look?.inactive?.glyph ?? glyph,
-      },
-      active: {
-        ...(tile.look?.active ?? {}),
-        glyph: tile.look?.active?.glyph ?? twin,
-      },
-    },
-  };
-}
-
 /** A pool pick: an unpaired icon replaces the tile icon only. A pair also
  *  fills both look glyphs, preserving the look's colours/glow/background. */
 export function applyPoolIcon(
@@ -315,7 +290,6 @@ export function applyPoolIcon(
   const glyph = value.trim();
   const twin = active?.trim();
   let next: TileConfig = { ...tile, icon: glyph || undefined };
-  delete next.iconAuto;
   if (glyph && twin) {
     next = setLook(next, "inactive", { glyph });
     next = setLook(next, "active", { glyph: twin });

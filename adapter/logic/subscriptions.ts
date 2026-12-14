@@ -14,10 +14,7 @@ export interface SubscriptionDiff {
 
 export type ResolveVariable = (
   name: string,
-) =>
-  | { kind: "const"; value: unknown }
-  | { kind: "state"; stateId: string }
-  | undefined;
+) => { stateId: string } | undefined;
 
 /** Every `ref` value in a definition (inputs, outputs, rows). */
 export function collectRefs(value: unknown, out: string[]): void {
@@ -37,8 +34,7 @@ function stateId(
   resolveVariable: ResolveVariable | undefined,
 ): string | undefined {
   if (ref.includes(".")) return ref;
-  const variable = resolveVariable?.(ref);
-  return variable?.kind === "state" ? variable.stateId : undefined;
+  return resolveVariable?.(ref)?.stateId;
 }
 
 function outputTarget(

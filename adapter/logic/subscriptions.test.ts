@@ -49,7 +49,7 @@ it("drops a variable's state when the variable is gone", () => {
   const h = createHarness({ "0_userdata.0.T": 3 });
   const resolveVariable = (name: string) =>
     name === "Temp"
-      ? { kind: "state" as const, stateId: "0_userdata.0.T" }
+      ? { stateId: "0_userdata.0.T" }
       : undefined;
   const engine = createEngine(logicDoc("Temp"), { ...h.deps, resolveVariable });
   expect(engine.subscriptions()).toEqual(["0_userdata.0.T"]);

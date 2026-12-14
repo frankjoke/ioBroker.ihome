@@ -5,13 +5,12 @@
   import { writeControl } from "#lib/utils/control-write.ts";
   import { backgroundCss } from "#lib/config/appearance.ts";
   import {
-    presetForType,
     primaryControl,
     resolveControl,
     tileActionControl,
   } from "#lib/config/template-ops.ts";
-  import { evalActive, withRolePair } from "#lib/config/tile-ops.ts";
-  import { defaultPair, effectiveDefault } from "#lib/config/icon-library.ts";
+  import { evalActive } from "#lib/config/tile-ops.ts";
+  import { effectiveDefault } from "#lib/config/icon-library.ts";
   import { getIconPool } from "#lib/stores/icon-pool.svelte.ts";
   import { resolveTile } from "#lib/config/tile-resolve.ts";
   import { rawStateControl } from "#lib/config/state-meta.ts";
@@ -20,7 +19,6 @@
     type SourceLook,
   } from "#lib/config/slot-source.ts";
   import {
-    faceDefaultGlyph,
     faceGlyph,
     faceSwitchRow,
     headerIcon,
@@ -35,6 +33,16 @@
     chartLayout,
     type SlotRow,
   } from "#lib/config/tile-parts.ts";
+  import {
+    linkEnvironment,
+    linkStateId,
+    linkTarget,
+  } from "#lib/config/link-target.ts";
+  import {
+    placeholderValue,
+    subscribePlaceholders,
+  } from "#lib/slot-placeholders.ts";
+  import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
   import { getTemplateRegistry } from "#lib/stores/templates.svelte.js";
   import { getVirtualPool } from "#lib/stores/state-pool.svelte.ts";
   import { getVariables } from "#lib/stores/variables.svelte.ts";
@@ -67,6 +75,7 @@
   import { openSheetGated, sheet } from "#lib/stores/sheet.svelte.js";
   import EditingOutline from "./EditingOutline.svelte";
   import { tileNeedsPin } from "#lib/config/pin.svelte.ts";
+  import Icon from "#lib/components/common/Icon.svelte";
   import SlotRenderer from "./SlotRenderer.svelte";
   import TileChart from "./TileChart.svelte";
   import BadgeRow from "./BadgeRow.svelte";
@@ -197,9 +206,9 @@
 
   // Rule locals are the tile's bound sources — overrides and watch overrides
   // included — plus the pool helpers — the same language the formula editor
-  // uses. The config's variables join in: constants by value, state variables
-  // by live value. Built from the tile's own slots, so a rule writes the
-  // override's name, whatever the resolved slots call it.
+  // uses. The config's variables join in with their states' live values.
+  // Built from the tile's own slots, so a rule writes the override's name,
+  // whatever the resolved slots call it.
   const sourceControls = $derived(
     tileSourceControls(rawTile?.slots ?? [], {
       device,
@@ -373,45 +382,11 @@
   );
   const accent = $derived(headline ?? { kind: "value" as const });
   const tileStyle = $derived(slotStyle(accent, controlFor(accent)));
-  // The automatic pair: the tile/device template first, then the headline
-  // control's exact ioBroker role, then its family. Auto defaults need the
-  // pool before the first render; the root layout starts its load.
-  const headlineControl = $derived(
-    parts.rows.find((row) => row.slot === headline)?.control,
-  );
-  // resolveTile rewrites each source to a `slot:N` pseudo key; the tile keeps
-  // its template id for the pool's per-template icon defaults.
-  const templateId = $derived(
-    workingTile?.template ?? presetForType(undefined).id,
-  );
-  const poolPair = $derived(
-    defaultPair(getIconPool(), templateId, headlineControl?.role),
-  );
-  // The pool pair is the tile's face.
-  const automaticPair = $derived(poolPair);
   // What the tile's own active state says (A71). A field set here wins over the
   // rules for that state; an absent field keeps what the rules resolved.
-  const look = $derived(
-    stateLook(withRolePair(workingTile, automaticPair), active),
-  );
-  /** An icon frozen from a template/preset is not a user choice; a pool default
-   *  may dress the face, the frozen glyph stays as the fallback. */
-  const tileIcon = $derived(
-    workingTile?.iconAuto ? undefined : workingTile?.icon,
-  );
-  const autoTileIcon = $derived(
-    workingTile?.iconAuto ? workingTile?.icon : undefined,
-  );
-  /** A pool default dresses the face without an active condition too; with one,
-   *  the look pair already carries it. A device's own icon and a disabled
-   *  headline icon suppress it. */
-  const faceDefault = $derived(
-    faceDefaultGlyph({
-      hasActive: !!workingTile?.active,
-      headline,
-      poolValue: poolPair?.value,
-    }),
-  );
+  const look = $derived(stateLook(workingTile, active));
+  /** The tile's own icon, stored once at creation — never a slot's icon. */
+  const tileIcon = $derived(workingTile?.icon);
   /** The role default for a row whose slot carries no icon; a rule icon and a
    *  slot icon still win inside `rowIcon`. */
   function roleDefault(control?: SlotControl): string | undefined {
@@ -435,32 +410,48 @@
 
   const chart = $derived(tileSeries(parts.rows));
   const bodySlots = $derived(parts.body);
-  /** A tile whose only slot is a link: it has no headline face, so the tile's
-   *  own icon dresses the link row and stays clickable there. */
-  const loneLinkIcon = $derived.by(() => {
-    if (bodySlots.length !== 1 || bodySlots[0].slot.kind !== "link") {
-      return undefined;
-    }
-    const glyph = tileIcon ?? autoTileIcon;
-    return glyph ? { glyph, size: 46 } : bodyIcon(bodySlots[0]);
+  /** The tile-face glyph: the state's look, then the stored tile icon. */
+  const lookGlyph = $derived(faceGlyph(look, tileIcon));
+  const faceIcon = $derived.by(() => {
+    if (!lookGlyph) return undefined;
+    return {
+      glyph: lookGlyph,
+      color: look.color ?? tileStyle.color,
+      disabled: (look.disabled ?? tileStyle.disabled) === true,
+    };
   });
-  /** The face icon sits above the name; its reading stays with the other rows. */
+  /** The face icon sits above the name; slot icons stay with their rows. */
   const headlineRow = $derived(bodySlots.find((r) => r.slot === headline));
-  /** A detail-only headline still dresses the face; only its control is hidden.
-   *  A link is its own complete face, so it stays in the body once. */
-  const faceRow = $derived.by(() => {
-    const candidate =
-      headlineRow ?? parts.rows.find((row) => row.slot === headline);
-    return candidate?.slot.kind === "link" ? undefined : candidate;
-  });
-  const faceIcon = $derived(
-    faceRow ? bodyIcon(faceRow, headlineRow ? "tile" : "modal") : undefined,
+  /** The main slot is a link: the tile icon opens it like the link itself. */
+  const faceLinkSlot = $derived(
+    headlineRow?.slot.kind === "link" ? headlineRow.slot : undefined,
   );
+  const faceLink = $derived.by(() => {
+    const slot = faceLinkSlot;
+    if (!slot) return undefined;
+    const stateId = linkStateId(slot, (ref) =>
+      stateIdFor(ref, getVariables()),
+    );
+    const stateValue = stateId ? ioBroker.states.get(stateId)?.val : undefined;
+    const target = linkTarget(
+      slot,
+      stateValue,
+      placeholderValue,
+      linkEnvironment(),
+    );
+    return target.href ? { stateId, ...target } : undefined;
+  });
+  $effect(() => {
+    const link = faceLink;
+    if (!link) return;
+    subscribePlaceholders(link.rawUrl);
+    if (link.stateId) registerProgramStateId(link.stateId);
+  });
   /** A switch/button shown on the tile drives the face even when its own slot
    *  icon is hidden there. A detail-only slot stays out (the PIN case). */
   const faceSwitch = $derived(faceSwitchRow(bodySlots, headlineRow));
   const faceAction = $derived.by(() => {
-    if (!faceRow) return undefined;
+    if (faceLinkSlot) return undefined;
     const control = faceSwitch?.control ?? headlineRow?.control;
     return control ? actionFor(control) : undefined;
   });
@@ -477,7 +468,7 @@
   const chartMode = $derived(chartLayout(chartConfig));
   const chartFull = $derived(chartMode === "full");
   const chartHeader = $derived(
-    chartMode === "header" && (!!faceRow || !!tileName),
+    chartMode === "header" && (!!lookGlyph || !!tileName),
   );
   const chartBand = $derived(
     chartMode === "band" || (chartMode === "header" && !chartHeader),
@@ -485,67 +476,15 @@
   const chartHeight = $derived(chartConfig?.height ?? 56);
   const chartArea = $derived(chartConfig?.area === true);
 
-  /** The icon a row shows: state Look → tile icon → the row's own icon.
-   *  The look/tile are tile-level and survive a disabled slot icon. */
-  function rowGlyph(r: SlotRow, home: "tile" | "modal") {
-    const main = r.slot === headline;
-    const lk = main ? look : {};
-    // The face keeps the look pair; a body row's icon follows its own state.
-    const icon = rowIcon(
-      r,
-      home,
-      main ? undefined : getIconPool().twins,
-      main ? undefined : roleDefault(r.control),
-    );
-    const glyph = faceGlyph(
-      lk,
-      main ? tileIcon : undefined,
-      icon?.glyph,
-      main ? (faceDefault ?? autoTileIcon) : undefined,
-    );
-    if (!glyph) return undefined;
-    return {
-      glyph,
-      color: lk.color ?? icon?.color,
-      disabled: main ? (lk.disabled ?? icon?.disabled) : icon?.disabled,
-    };
-  }
-
-  function bodyIcon(r: SlotRow, home: "tile" | "modal" = "tile") {
-    const main = r.slot === headline;
-    const icon = rowGlyph(r, home);
-    if (!icon) return undefined;
-    return {
-      ...icon,
-      size: main ? 46 : 22,
-      disabled: icon.disabled === true,
-    };
+  /** Each row shows its own slot icon, following its own state and homes. */
+  function bodyIcon(r: SlotRow) {
+    return rowIcon(r, "tile", getIconPool().twins, roleDefault(r.control));
   }
 
   let tileEl = $state<HTMLElement>();
 
-  // The detail page's face (A54): the headline's icon follows its own
-  // descriptor and homes. The header deliberately does not consult the row's
-  // visibility — a conditionally hidden headline still greets its own page.
-  const headIcon = $derived.by(() => {
-    // A54/A72: the tile's own icon, then its state look, then the headline's
-    // icon, then the pool default.
-    const own = headline
-      ? rowIcon(
-          {
-            slot: headline,
-            style: slotStyle(headline, controlFor(headline)),
-          },
-          "modal",
-        )
-      : undefined;
-    return (
-      headerIcon(tileIcon, look, own) ??
-      ((faceDefault ?? autoTileIcon)
-        ? { glyph: faceDefault ?? autoTileIcon }
-        : undefined)
-    );
-  });
+  // The detail page's face (A54/A72): the state look, then the tile's own icon.
+  const headIcon = $derived(headerIcon(tileIcon, look));
 
   // What the sheet's Detail Page checkbox asks about (A47): the tile's own
   // resolution, not a second guess at the slots.
@@ -821,7 +760,7 @@
       />
     </div>
   {/if}
-  {#if (faceRow && !surfaceOnly) || (tileName && !surfaceOnly)}
+  {#if (faceIcon && !surfaceOnly) || (tileName && !surfaceOnly)}
     <div class="tile-head" class:header-chart={chartHeader && chart.length}>
       {#if chartHeader && chart.length}
         <div class="tile-chart-header">
@@ -834,17 +773,53 @@
         </div>
       {/if}
       <div class="tile-head-content">
-        {#if faceRow && !surfaceOnly}
-          {#if faceIcon}
-            <SlotRenderer
-              slot={faceRow.slot}
-              {device}
-              control={faceRow.control}
-              style={faceRow.style}
-              icon={faceIcon}
-              onPrimary={faceAction}
-              face
-            />
+        {#if faceIcon && !surfaceOnly}
+          {#if faceLink}
+            <a
+              class="face-icon face-action"
+              href={faceLink.href}
+              target={faceLink.newTab ? "_blank" : undefined}
+              rel={faceLink.newTab ? "noopener noreferrer" : undefined}
+              title={faceLink.label}
+              aria-label={faceLink.label}
+              style:color={faceIcon.color}
+              onclick={(e) => e.stopPropagation()}
+            >
+              <Icon
+                value={faceIcon.glyph}
+                size={46}
+                dim={faceIcon.disabled}
+                data={{ $value: headValue, $color: faceIcon.color }}
+              />
+            </a>
+          {:else if faceAction}
+            <button
+              type="button"
+              class="face-icon face-action"
+              title="Toggle"
+              aria-label="Toggle"
+              style:color={faceIcon.color}
+              onclick={(e) => {
+                e.stopPropagation();
+                faceAction();
+              }}
+            >
+              <Icon
+                value={faceIcon.glyph}
+                size={46}
+                dim={faceIcon.disabled}
+                data={{ $value: headValue, $color: faceIcon.color }}
+              />
+            </button>
+          {:else}
+            <span class="face-icon" style:color={faceIcon.color}>
+              <Icon
+                value={faceIcon.glyph}
+                size={46}
+                dim={faceIcon.disabled}
+                data={{ $value: headValue, $color: faceIcon.color }}
+              />
+            </span>
           {/if}
         {/if}
         {#if tileName && !surfaceOnly}<span class="tile-name">{tileName}</span
@@ -869,11 +844,7 @@
         {device}
         control={r.control}
         style={r.style}
-        icon={r.slot.kind === "link" && bodySlots.length === 1
-          ? loneLinkIcon
-          : r === headlineRow
-            ? undefined
-            : bodyIcon(r)}
+        icon={bodyIcon(r)}
         single={surfaceOnly}
         onPrimary={actionFor(r.control)}
         emphasis={r === mainValueRow ? "primary" : "secondary"}
@@ -1032,6 +1003,26 @@
     align-items: center;
     gap: 0.2rem;
     width: 100%;
+  }
+
+  /* The tile's face icon (and its main-slot action) above the name. */
+  .face-icon {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+  }
+
+  .face-icon.face-action {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    border-radius: var(--border-radius-pill);
   }
 
   .tile-chart-header {

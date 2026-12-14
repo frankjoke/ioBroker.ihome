@@ -101,9 +101,7 @@ export function legacyToolTarget(hash: string): string | null {
       const tab =
         route === "/variables" || query.tab === "variables"
           ? "variables"
-          : query.tab === "constants"
-            ? "constants"
-            : "states";
+          : "states";
       return `/tool/workbench${queryString({
         tab,
         state: query.state ?? query.id ?? "",

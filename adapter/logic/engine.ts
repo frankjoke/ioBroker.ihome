@@ -236,8 +236,7 @@ export function createEngine(
   const resolveStateId = (ref: string): string | undefined => {
     if (ref.startsWith("$logic.")) return undefined;
     if (ref.includes(".")) return ref;
-    const variable = deps.resolveVariable?.(ref);
-    return variable?.kind === "state" ? variable.stateId : undefined;
+    return deps.resolveVariable?.(ref)?.stateId;
   };
 
   /** The state an output writes to, without a runtime (for fingerprints). */
@@ -375,7 +374,7 @@ export function createEngine(
           if (!row.on.startsWith("$var.") || inputs.has(row.on)) continue;
           const name = row.on.slice("$var.".length);
           const variable = deps.resolveVariable?.(name);
-          if (!variable || variable.kind !== "state") {
+          if (!variable) {
             if (!unknown.has(name)) {
               unknown.add(name);
               deps.log("warn", def.id, `variable “${name}” is not a state`);
@@ -744,16 +743,6 @@ export function createEngine(
         writable: true,
       };
     }
-    if (variable.kind === "const") {
-      return {
-        value: variable.value,
-        ack: true,
-        from: "variable",
-        ts: deps.now(),
-        changed: false,
-        writable: false,
-      };
-    }
     return externalInfo(variable.stateId);
   }
 
@@ -790,8 +779,7 @@ export function createEngine(
     if (memories.get(ref) || declaredMemory.has(ref)) return undefined;
     if (ref.startsWith("$logic.")) return undefined;
     if (ref.includes(".")) return ref;
-    const variable = deps.resolveVariable?.(ref);
-    return variable?.kind === "state" ? variable.stateId : undefined;
+    return deps.resolveVariable?.(ref)?.stateId;
   }
 
   function subscriptions(): string[] {
@@ -1188,7 +1176,7 @@ export function createEngine(
       return;
     }
     const variable = deps.resolveVariable?.(ref);
-    if (variable?.kind === "state") {
+    if (variable?.stateId) {
       writeState(rt, variable.stateId, value, ack, forward, ts);
     } else {
       warnOnce(logId(rt), `cannot write ${ref}: not a state or memory name`);
@@ -1745,16 +1733,7 @@ export function createEngine(
       const describe = (name: string): NameInfo | undefined => {
         if (name.includes(".")) return externalInfo(name);
         const variable = deps.resolveVariable?.(name);
-        if (variable?.kind === "const") {
-          return {
-            value: variable.value,
-            ack: true,
-            ts: deps.now(),
-            changed: false,
-            writable: false,
-          };
-        }
-        if (variable?.kind === "state") return externalInfo(variable.stateId);
+        if (variable?.stateId) return externalInfo(variable.stateId);
         return undefined;
       };
       return runFunctionTest(

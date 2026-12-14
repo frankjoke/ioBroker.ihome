@@ -50,7 +50,6 @@ it("resolves a state source that names a variable to its real state", () => {
   const variables = [
     {
       name: "LampVar",
-      kind: "state",
       stateId: "0_userdata.0.lamp",
       type: "boolean",
       role: "switch",
@@ -328,14 +327,12 @@ const variables: SourceLook["variables"] = [
   {
     id: "v1",
     name: "LampVar",
-    kind: "state",
     type: "string",
     stateId: "0_userdata.0.lamp",
   },
   {
     id: "v2",
     name: "OtherVar",
-    kind: "state",
     type: "number",
     stateId: "0_userdata.0.other",
   },

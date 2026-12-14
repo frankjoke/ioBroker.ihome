@@ -2,18 +2,15 @@ import { newLocalTaken } from "#lib/config/virtual-ops.ts";
 import { nameText } from "#lib/config/format.ts";
 import type { StateSpec } from "#logic/state-common.ts";
 
-/** A global variable: either a constant kept inside iHome, or a named
- *  reference to an ioBroker state (inside ihome.0 or anywhere else). */
+/** A global variable: a friendly named reference to an ioBroker state (inside
+ *  ihome.0 or anywhere else). */
 export interface GlobalVariable {
   id: string;
   name: string;
-  kind: "constant" | "state";
   /** ioBroker common.type plus the editor's `json` shorthand (a JSON string
    *  state with role `json`) and `multistate` (values with labels). */
   type: string;
-  /** Constant value, kept as text so the form round-trips exactly. */
-  value?: string;
-  /** State kind: the full ioBroker state id. */
+  /** The full ioBroker state id. */
   stateId?: string;
   unit?: string;
   notes?: string;
@@ -122,17 +119,14 @@ export function nameTaken(
 
 /** What a reference points at, once resolved. */
 export interface VariableTarget {
-  kind: "constant" | "state";
-  /** state kind: the real ioBroker id. */
-  stateId?: string;
-  /** constant: the typed value. */
-  value?: unknown;
+  /** The real ioBroker state id. */
+  stateId: string;
 }
 
 /**
  * What a stored reference means. A dotted string is a state id (never a
- * variable); a bare name is looked up in the list. Unknown names, a state
- * variable without a state and a malformed constant resolve to `null`.
+ * variable); a bare name is looked up in the list. Unknown names and a
+ * variable without a state resolve to `null`.
  */
 export function resolveVariable(
   ref: string,
@@ -141,16 +135,13 @@ export function resolveVariable(
   const name = String(ref ?? "").trim();
   if (!name || name.includes(".")) return null;
   const v = variables.find((x) => x.name === name);
-  if (!v) return null;
-  if (v.kind === "state")
-    return v.stateId ? { kind: "state", stateId: v.stateId } : null;
-  const parsed = convertValue(v.value ?? "", v.type);
-  return parsed.error ? null : { kind: "constant", value: parsed.value };
+  if (!v?.stateId) return null;
+  return { stateId: v.stateId };
 }
 
 /**
- * The locals a variable list contributes to an expression: constants as their
- * fixed value, state variables as the live value of the state behind them.
+ * The locals a variable list contributes to an expression: the live value of
+ * the state behind each variable.
  */
 export function variableLocals(
   variables: GlobalVariable[],
@@ -158,13 +149,8 @@ export function variableLocals(
 ): { key: string; value: unknown }[] {
   const out: { key: string; value: unknown }[] = [];
   for (const v of variables ?? []) {
-    if (!v.name) continue;
-    if (v.kind === "constant") {
-      const parsed = convertValue(v.value ?? "", v.type);
-      out.push({ key: v.name, value: parsed.error ? undefined : parsed.value });
-    } else if (v.stateId) {
-      out.push({ key: v.name, value: stateValue(v.stateId) });
-    }
+    if (!v.name || !v.stateId) continue;
+    out.push({ key: v.name, value: stateValue(v.stateId) });
   }
   return out;
 }
@@ -184,17 +170,15 @@ export function variableScope(
 ): VariableScope {
   return {
     locals: variableLocals(variables, stateValue),
-    resolveId: (ref: string) => {
-      const target = resolveVariable(ref, variables);
-      return target?.kind === "state" ? target.stateId : undefined;
-    },
+    resolveId: (ref: string) =>
+      resolveVariable(ref, variables)?.stateId ?? undefined,
   };
 }
 
 /**
- * Does a variable match a list's search box? Its id, name and state id, the
- * broker state's own name and unit, and a constant's value (spec: common.name
- * joins search everywhere).
+ * Does a variable match a list's search box? Its id, name and state id, and
+ * the broker state's own name and unit (spec: common.name joins search
+ * everywhere).
  */
 export function variableMatches(
   variable: GlobalVariable,
@@ -210,7 +194,6 @@ export function variableMatches(
     variable.id,
     variable.name,
     variable.stateId,
-    variable.value,
     variable.unit,
     nameText(common.name),
     common.unit,
@@ -224,12 +207,11 @@ export function variableMatches(
 
 /**
  * The id the broker side works with for a stored reference: a variable name
- * gives the state behind it, everything else (an id, a feature name, a
- * constant) passes through unchanged.
+ * gives the state behind it, everything else (an id, a feature name) passes
+ * through unchanged.
  */
 export function stateIdFor(ref: string, variables: GlobalVariable[]): string {
-  const target = resolveVariable(ref, variables);
-  return target?.kind === "state" && target.stateId ? target.stateId : ref;
+  return resolveVariable(ref, variables)?.stateId ?? ref;
 }
 
 /**
@@ -243,7 +225,7 @@ export function variableNameFor(
 ): string {
   const value = String(ref ?? "").trim();
   const variable = variables.find(
-    (v) => v.kind === "state" && (v.name === value || v.stateId === value),
+    (v) => v.name === value || v.stateId === value,
   );
   return variable ? variable.name : ref;
 }
@@ -277,7 +259,7 @@ export function namespaceOptions(
   return [...set].sort((a, b) => a.localeCompare(b));
 }
 
-/** A constant's text value as the type it claims to be; never throws. */
+/** Scalar text as the type it claims to be; never throws. */
 export function convertValue(
   raw: string,
   type: string,
@@ -308,12 +290,12 @@ export function initialValue(type: string): unknown {
   return "";
 }
 
-/** The state object a global state variable wants; constants have none. */
+/** The state object a global state variable wants. */
 export function variableStateSpec(
   v: GlobalVariable,
   creating = true,
 ): StateSpec | undefined {
-  if (v.kind !== "state" || !v.stateId) return undefined;
+  if (!v.stateId) return undefined;
   const known = [
     "string",
     "number",
@@ -364,40 +346,8 @@ export function variableStateSpec(
     : { id: v.stateId, common };
 }
 
-/** The constants as iHome-internal values: they exist only while the config is
- *  loaded — no broker state, no subscription, nothing to update. Recreated from
- *  the list on every load (by the SPA here, by the adapter in `main.js`). */
-export interface InternalValue {
-  /** The variable's id: stable across renames. */
-  id: string;
-  /** The name, which is also the reference (`Object.name` stands in). */
-  name: string;
-  /** The reference an expression/local can use. */
-  key: string;
-  value: unknown;
-  type: string;
-  unit?: string;
-}
-
-/** Split a list into its in-memory constants: values now, states only named. */
-export function constantValues(variables: GlobalVariable[]): InternalValue[] {
-  const out: InternalValue[] = [];
-  for (const v of variables) {
-    if (v.kind !== "constant") continue;
-    const parsed = convertValue(v.value ?? "", v.type);
-    out.push({
-      id: v.id,
-      name: v.name,
-      key: v.name,
-      value: parsed.error ? undefined : parsed.value,
-      type: v.type,
-      unit: v.unit,
-    });
-  }
-  return out;
-}
-
-/** Normalise arbitrary persisted data into a VariableLibrary; never throws. */
+/** Normalise arbitrary persisted data into a VariableLibrary; never throws.
+ *  Legacy constant entries are dropped — Options stepped in for those. */
 export function migrateVariables(raw: unknown): VariableLibrary {
   let val: any = raw;
   if (val && typeof val === "object" && "val" in val) val = (val as any).val;
@@ -410,9 +360,14 @@ export function migrateVariables(raw: unknown): VariableLibrary {
   }
   const variables: GlobalVariable[] = Array.isArray(val?.variables)
     ? val.variables
-        .filter((v: any) => v && typeof v.id === "string")
+        .filter(
+          (v: any) =>
+            v &&
+            typeof v.id === "string" &&
+            v.kind !== "constant" &&
+            typeof v.stateId === "string",
+        )
         .map((v: any): GlobalVariable => {
-          const kind = v.kind === "state" ? "state" : "constant";
           const enums = Array.isArray(v.enums)
             ? v.enums.filter((e: any) => typeof e === "string" && e)
             : undefined;
@@ -422,13 +377,8 @@ export function migrateVariables(raw: unknown): VariableLibrary {
             // cleaned up here, once, on load — and trimmed, which the live
             // form must not do (a trailing space would eat the next word).
             name: restrictName(String(v.name ?? v.id)).replace(/^_+|_+$/g, ""),
-            kind,
-            type: String(v.type ?? (kind === "state" ? "mixed" : "string")),
-            value: kind === "constant" ? String(v.value ?? "") : undefined,
-            stateId:
-              kind === "state" && typeof v.stateId === "string"
-                ? v.stateId
-                : undefined,
+            type: String(v.type ?? "mixed"),
+            stateId: v.stateId,
             unit: v.unit ? String(v.unit) : undefined,
             notes: v.notes ? String(v.notes) : undefined,
             role: v.role ? String(v.role) : undefined,

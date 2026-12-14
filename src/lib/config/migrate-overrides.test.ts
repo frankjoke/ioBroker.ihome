@@ -801,7 +801,7 @@ describe("migrateDevices — rules and tiles", () => {
     const [a, b, c] = res.pages.pages[0].groups[0].tiles!;
     expect(a.title).toBe("Flur");
     expect(a.tile!.icon).toBe("lightbulb");
-    expect(a.tile!.iconAuto).toBe(true);
+    expect((a.tile as { iconAuto?: boolean }).iconAuto).toBeUndefined();
     expect(b.title).toBe("Own");
     expect(b.tile!.icon).toBe("star");
     expect(c.title).toBe("");

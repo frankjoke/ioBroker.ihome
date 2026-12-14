@@ -186,7 +186,6 @@ interface VariableInput {
   unit?: unknown;
   kind?: unknown;
   stateId?: unknown;
-  value?: unknown;
 }
 
 interface VariableDoc {
@@ -200,17 +199,8 @@ interface VariableEntry {
   unit?: string;
 }
 
-interface ConstantEntry extends VariableEntry {
-  val: unknown;
-}
-
 interface StateEntry extends VariableEntry {
   stateId: string;
-}
-
-interface Variables {
-  constants: Record<string, ConstantEntry>;
-  states: Record<string, StateEntry>;
 }
 
 /**
@@ -273,38 +263,15 @@ function coerceStateValue(value: unknown, type?: string): unknown {
   return value;
 }
 
-/**
- * A constant's stored text as its declared type; `undefined` when it cannot be
- * read as that type.
- *
- * shortcut: this mirrors the SPA's `convertValue()` in
- * src/lib/config/variables.ts — unify both if a third consumer appears.
- */
-function constantValue(v: VariableInput): unknown {
-  const raw = String(v.value ?? "");
-  if (v.type === "number") {
-    const n = Number(raw.trim());
-    return Number.isFinite(n) ? n : undefined;
-  }
-  if (v.type === "boolean") {
-    const s = raw.trim().toLowerCase();
-    if (["true", "1", "on", "yes"].includes(s)) return true;
-    if (["false", "0", "off", "no"].includes(s)) return false;
-    return undefined;
-  }
-  return raw;
-}
-
 class IHome extends utils.Adapter {
   /**
-   * The config's global variables, materialised in memory when the config
-   * loads — never broker objects, nothing to update:
-   *   constants: name -> { id, name, type, unit, val }  iHome-internal values
-   *   states:    name -> { id, name, type, unit, stateId }  broker references
-   * The SPA builds the same two views from the same document (see
+   * The config's global state variables, materialised in memory when the
+   * config loads — never broker objects, nothing to update:
+   *   name -> { id, name, type, unit, stateId }  broker references
+   * The SPA builds the same view from the same document (see
    * src/lib/config/variables.ts and src/lib/stores/variables.svelte.ts).
    */
-  private variables: Variables = { constants: {}, states: {} };
+  private variables: Record<string, StateEntry> = {};
   private engine?: Engine;
   /** External ids the current engine subscribes to (for unsubscribing). */
   private logicIds: string[] = [];
@@ -535,26 +502,21 @@ class IHome extends utils.Adapter {
       Array.isArray((doc as VariableDoc).variables)
         ? ((doc as VariableDoc).variables as VariableInput[])
         : [];
-    const constants: Record<string, ConstantEntry> = {};
     const states: Record<string, StateEntry> = {};
     for (const v of list) {
       if (!v || typeof v.id !== "string") continue;
+      if (v.kind === "constant" || typeof v.stateId !== "string") continue;
       const entry: VariableEntry = {
         id: v.id,
         name: String(v.name ?? v.id),
         type: String(v.type ?? "string"),
         unit: v.unit == null ? undefined : String(v.unit),
       };
-      if (v.kind === "state" && typeof v.stateId === "string") {
-        states[entry.name] = { ...entry, stateId: v.stateId };
-      } else {
-        constants[entry.name] = { ...entry, val: constantValue(v) };
-      }
+      states[entry.name] = { ...entry, stateId: v.stateId };
     }
-    this.variables = { constants, states };
+    this.variables = states;
     this.log.debug(
-      `Variables loaded: ${Object.keys(constants).length} constant(s), ` +
-        `${Object.keys(states).length} state reference(s)`,
+      `Variables loaded: ${Object.keys(states).length} state reference(s)`,
     );
   }
 
@@ -631,7 +593,7 @@ class IHome extends utils.Adapter {
       if (!states) continue;
       const id = output.ref.includes(".")
         ? output.ref
-        : this.variables.states[output.ref]?.stateId;
+        : this.variables[output.ref]?.stateId;
       if (!id) continue;
       const isOwn = id.startsWith(`${this.namespace}.`);
       try {
@@ -847,12 +809,8 @@ class IHome extends utils.Adapter {
 
     const functions = await this.loadFunctions();
     const resolveVariable = (name: string) => {
-      const constant = this.variables.constants[name];
-      if (constant) return { kind: "const" as const, value: constant.val };
-      const variable = this.variables.states[name];
-      if (variable)
-        return { kind: "state" as const, stateId: variable.stateId };
-      return undefined;
+      const variable = this.variables[name];
+      return variable ? { stateId: variable.stateId } : undefined;
     };
     const ids = logicSubscriptions(
       expanded.doc,
@@ -1904,7 +1862,7 @@ class IHome extends utils.Adapter {
           ack: true,
         });
       },
-      resolveVariable: (name) => this.variables.states[name]?.stateId,
+      resolveVariable: (name) => this.variables[name]?.stateId,
       log: (level, message) => this.log[level](message),
     };
   }
@@ -2017,7 +1975,7 @@ class IHome extends utils.Adapter {
         this.overrideSnapshot,
         {
           updatedAt: doc.updatedAt,
-          resolveStateId: (id) => this.variables.states[id]?.stateId,
+          resolveStateId: (id) => this.variables[id]?.stateId,
         },
       );
       this.overrideSnapshot = doc.overrides;
@@ -3192,8 +3150,8 @@ class IHome extends utils.Adapter {
       }
     }
 
-    // The constants of the loaded config live in memory (loadVariables); the
-    // list itself may be edited by the SPA later, so keep the copy current.
+    // The state variables of the loaded config live in memory (loadVariables);
+    // the list itself may be edited by the SPA later, so keep the copy current.
     await this.loadVariables();
     this.subscribeStates(`${CONFIG_FOLDER}.variableList`);
     this.subscribeStates(`${CONFIG_FOLDER}.logicList`);

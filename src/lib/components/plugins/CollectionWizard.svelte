@@ -43,10 +43,8 @@
     getTemplateRegistry().templates.filter((tile) => !tile.builtin),
   );
   const variables = getVariables();
-  const resolveName = (name: string): string | undefined => {
-    const target = resolveVariable(name, variables);
-    return target?.kind === "state" ? target.stateId : undefined;
-  };
+  const resolveName = (name: string): string | undefined =>
+    resolveVariable(name, variables)?.stateId ?? undefined;
 
   let step = $state(0);
   let id = $state(untrack(() => plugin?.id ?? ""));

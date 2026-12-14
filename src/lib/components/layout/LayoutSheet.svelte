@@ -701,11 +701,7 @@
     const seed = template
       ? { ...tileSeed(slots), ...templateTileSeed(template) }
       : tileSeed(slots);
-    const first =
-      seed.icon && !slots[0].icon?.glyph
-        ? { ...slots[0], icon: { ...slots[0].icon, glyph: seed.icon } }
-        : slots[0];
-    let next = appendTile(registry, pageId, sectionId, first, at);
+    let next = appendTile(registry, pageId, sectionId, slots[0], at);
     const added = sectionIn(next)?.tiles.find((t) => !before.has(t.id));
     if (!added) {
       pickerFor = null;
@@ -726,13 +722,13 @@
     }
     // The type's glyph is the tile's face even when the headline slot is a
     // value or another slot: the first slot offers it once (S11).
-    // The main/face icon is a frozen copy: the template's default look when it
-    // has one, else the first slot/type glyph. The slot keeps its own icon, so
+    // The tile icon is frozen once: the template's default look when it has
+    // one, else the first slot/type glyph. The slot keeps its own icon, so
     // editing either never changes the other.
     const seedMainIcon = seed.look?.inactive?.glyph ?? seed.icon;
     if (seedMainIcon) {
       next = editTile(next, anchor, (t) =>
-        t.icon ? t : { ...t, icon: seedMainIcon, iconAuto: true },
+        t.icon ? t : { ...t, icon: seedMainIcon },
       );
     }
     next = editTile(next, anchor, (t) => applyTileSeed(t, seed));

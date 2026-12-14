@@ -12,6 +12,7 @@ import {
   slotKindForWidget,
   templateBindingRows,
   templateTileSeed,
+  tileSeed,
 } from "#lib/config/slot-create.ts";
 import { PRESETS } from "#lib/config/presets.ts";
 import { labelShown } from "#lib/config/tile-parts.ts";
@@ -654,10 +655,24 @@ it("prefers an exact role over a generic family match", () => {
   expect(fills.get("value_power")?.stateId).toBe("home.climate.power");
 });
 
-it("marks the frozen template icon as automatic", () => {
+it("stores the template icon without an automatic link", () => {
   const tile = materializedTileConfig({ slots: [], icon: "ac_unit" });
   expect(tile.icon).toBe("ac_unit");
-  expect(tile.iconAuto).toBe(true);
+  expect((tile as { iconAuto?: boolean }).iconAuto).toBeUndefined();
+});
+
+it("seeds the tile icon once from the first slot or its slot type", () => {
+  expect(
+    tileSeed([{ kind: "switch", icon: { glyph: "lightbulb" }, label: "Power" }]),
+  ).toMatchObject({ title: "Power", icon: "lightbulb" });
+  expect(tileSeed([{ kind: "link", icon: { glyph: "open_in_new" } }]).icon).toBe(
+    "open_in_new",
+  );
+  expect(
+    tileSeed([{ kind: "switch", icon: { glyph: "x", enabled: false } }]).icon,
+  ).toBe("toggle_on");
+  expect(tileSeed([{ kind: "link" }]).icon).toBe("link");
+  expect(tileSeed([{ kind: "frame" }])).toEqual({});
 });
 
 it("pre-binds roles whose captured origin still exists", () => {

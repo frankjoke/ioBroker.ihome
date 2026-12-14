@@ -5,13 +5,12 @@ import {
   resolveWorkbenchTab,
 } from "./workbench-tabs";
 
-it("keeps Options after Constants and before Functions", () => {
+it("keeps Options after Variables and before Functions", () => {
   expect(WORKBENCH_TABS.map((tab) => tab.id)).toEqual([
     "states",
     "actions",
     "logic",
     "variables",
-    "constants",
     "options",
     "functions",
   ]);

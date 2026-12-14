@@ -438,7 +438,7 @@ it("restarts only the logic whose variable mapping changed", () => {
   const h = createHarness({ "0_userdata.0.X": 1, "0_userdata.0.Y": 5 });
   let target = "0_userdata.0.X";
   h.deps.resolveVariable = (name) =>
-    name === "blind" ? { kind: "state", stateId: target } : undefined;
+    name === "blind" ? { stateId: target } : undefined;
   const engine = createEngine(document, h.deps);
   h.attach(engine);
   engine.start();

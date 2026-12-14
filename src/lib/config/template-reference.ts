@@ -17,7 +17,7 @@ export interface TemplateReference {
 
 /**
  * Resolve a picked reference for the create-device flow. A bare name is a
- * state variable; a dotted name is a raw state id. Constants are not controls.
+ * state variable; a dotted name is a raw state id.
  */
 export function resolveTemplateReference(
   ref: string,
@@ -29,12 +29,6 @@ export function resolveTemplateReference(
   if (!value.includes(".")) {
     const variable = resolveVariable(value, variables);
     if (!variable) return { problem: `Variable ${value} not found.` };
-    if (variable.kind === "constant") {
-      return { problem: "A constant cannot back a device control." };
-    }
-    if (!variable.stateId) {
-      return { problem: `Variable ${value} has no state.` };
-    }
     const object = objects.get(variable.stateId);
     if (!object) {
       return { problem: `State ${variable.stateId} does not exist.` };

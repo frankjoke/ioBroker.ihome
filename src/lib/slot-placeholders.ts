@@ -6,9 +6,9 @@ import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
 
 /**
  * One `{{name}}` value for HTML and frame slots: `{{base}}` / `{{origin}}`,
- * a Variable & Constant by name, or a raw dotted state id. A missing value
- * stays `undefined`, so the caller keeps the placeholder visible instead of
- * silently emptying it.
+ * a state variable by name, or a raw dotted state id. A missing value stays
+ * `undefined`, so the caller keeps the placeholder visible instead of silently
+ * emptying it.
  */
 export function placeholderValue(key: string): unknown {
   // Reserved: the web adapter base/origin for this view. Relative in
@@ -28,10 +28,9 @@ export function placeholderValue(key: string): unknown {
   }
   const variable = getVariables().find((v) => v.name === key);
   if (variable) {
-    if (variable.kind === "state" && variable.stateId) {
-      return ioBroker.states.get(variable.stateId)?.val;
-    }
-    return variable.value;
+    return variable.stateId
+      ? ioBroker.states.get(variable.stateId)?.val
+      : undefined;
   }
   return key.includes(".") ? ioBroker.states.get(key)?.val : undefined;
 }
@@ -40,12 +39,7 @@ export function placeholderValue(key: string): unknown {
 export function subscribePlaceholders(text: string): void {
   for (const key of placeholderKeys(text)) {
     const variable = getVariables().find((v) => v.name === key);
-    const id =
-      variable?.kind === "state" && variable.stateId
-        ? variable.stateId
-        : key.includes(".")
-          ? key
-          : "";
+    const id = variable?.stateId ?? (key.includes(".") ? key : "");
     if (id) registerProgramStateId(id);
   }
 }

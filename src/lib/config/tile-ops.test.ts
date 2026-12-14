@@ -29,7 +29,6 @@ import {
   setSlotSource,
   setSlotTile,
   slotTileMode,
-  withRolePair,
   withPlacementDefaults,
 } from "./tile-ops";
 
@@ -447,47 +446,9 @@ it("leaves the look alone when the pool icon has no twin", () => {
   expect(next.look).toEqual({ active: { glyph: "on" } });
 });
 
-it("fills both look glyphs from an automatic role pair", () => {
-  const tile: TileConfig = {
-    look: { active: { color: "red" }, inactive: { glow: "x" } },
-  };
-  const next = withRolePair(tile, { value: "gate", activeValue: "gate_open" });
-  expect(next.look?.inactive).toEqual({ glow: "x", glyph: "gate" });
-  expect(next.look?.active).toEqual({ color: "red", glyph: "gate_open" });
-});
-
-it("uses the single icon for both states without a twin", () => {
-  const next = withRolePair({}, { value: "gate" });
-  expect(next.look).toEqual({
-    inactive: { glyph: "gate" },
-    active: { glyph: "gate" },
-  });
-});
-
-it("leaves an explicit tile icon and a missing pair alone", () => {
-  const tile: TileConfig = { icon: "own", look: { inactive: { glyph: "x" } } };
-  expect(withRolePair(tile, { value: "gate" })).toBe(tile);
-  expect(withRolePair(tile, undefined)).toBe(tile);
-});
-
 it("clears only the tile icon for an empty pick", () => {
   const tile: TileConfig = { icon: "old", look: { inactive: { glyph: "x" } } };
   const next = applyPoolIcon(tile, "  ");
   expect(next.icon).toBeUndefined();
   expect(next.look).toEqual({ inactive: { glyph: "x" } });
-});
-
-it("keeps look glyphs the user already set", () => {
-  const tile: TileConfig = { look: { inactive: { glyph: "mine" } } };
-  const next = withRolePair(tile, { value: "gate", activeValue: "gate_open" });
-  expect(next.look?.inactive?.glyph).toBe("mine");
-  expect(next.look?.active?.glyph).toBe("gate_open");
-});
-
-it("lets a user pick replace an automatic tile icon", () => {
-  const auto: TileConfig = { icon: "ac_unit", iconAuto: true };
-  expect(withRolePair(auto, { value: "gate" }).icon).toBe("ac_unit");
-  const picked = applyPoolIcon(auto, "mine");
-  expect(picked.icon).toBe("mine");
-  expect(picked.iconAuto).toBeUndefined();
 });

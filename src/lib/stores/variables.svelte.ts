@@ -1,9 +1,7 @@
 import { configId } from "#lib/config/config-id.ts";
-import {
-  constantValues,
-  type GlobalVariable,
-  type InternalValue,
-  type VariableLibrary,
+import type {
+  GlobalVariable,
+  VariableLibrary,
 } from "#lib/config/variables.ts";
 
 export const variableListId = (instance: string) =>
@@ -16,25 +14,12 @@ const defaultLibrary: VariableLibrary = {
 };
 
 let canonicalLibrary = $state<VariableLibrary>(defaultLibrary);
-/** The constants of the loaded config, materialised in memory. Created here —
- *  and in the adapter — from the list, never as broker states. */
-let internalValues = $state<InternalValue[]>([]);
-
-function refreshInternal(lib: VariableLibrary) {
-  internalValues = constantValues(lib.variables ?? []);
-}
 
 export function getVariableLibrary() {
   return canonicalLibrary;
 }
 export function setVariableLibrary(lib: VariableLibrary) {
   canonicalLibrary = lib;
-  refreshInternal(lib);
-}
-
-/** The constants as values: usable by the UI without an ioBroker round trip. */
-export function getConstantValues(): InternalValue[] {
-  return internalValues;
 }
 
 export function getVariables(): GlobalVariable[] {
@@ -42,13 +27,11 @@ export function getVariables(): GlobalVariable[] {
 }
 
 function commit(variables: GlobalVariable[]) {
-  const next = {
+  canonicalLibrary = {
     version: (canonicalLibrary.version ?? 0) + 1,
     updatedAt: Date.now(),
     variables,
   };
-  canonicalLibrary = next;
-  refreshInternal(next);
 }
 
 export function upsertVariable(v: GlobalVariable) {

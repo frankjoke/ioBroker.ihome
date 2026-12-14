@@ -1,7 +1,7 @@
 // @ts-nocheck
 // Persists the global-variable list to its own ioBroker state and creates the
-// states a state variable names (never for constants). Mirrors the formula
-// library: one JSON document, onUpdate with echo suppression, debounced writes.
+// states a variable names. Mirrors the formula library: one JSON document,
+// onUpdate with echo suppression, debounced writes.
 import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import {
   variableListId,
@@ -27,7 +27,7 @@ let lastSent = null;
 function registerVariableStateIds() {
   registerProgramStateId(variableListId(ioBroker.namespace));
   for (const v of getVariableLibrary().variables ?? []) {
-    if (v.kind === "state" && v.stateId) registerProgramStateId(v.stateId);
+    if (v.stateId) registerProgramStateId(v.stateId);
   }
 }
 
@@ -37,7 +37,7 @@ function registerVariableStateIds() {
 function hydrateVariableStates() {
   registerVariableStateIds();
   for (const v of getVariableLibrary().variables ?? []) {
-    if (v.kind !== "state" || !v.stateId) continue;
+    if (!v.stateId) continue;
     void ioBroker.getState(v.stateId);
   }
 }
@@ -114,7 +114,7 @@ async function addToEnums(stateId, enumIds) {
  * form; the list entry is already saved, so the page shows it as missing.
  */
 export async function applyVariable(v) {
-  if (v.kind !== "state" || !v.stateId) return null;
+  if (!v.stateId) return null;
   // Offline, every emit is a silent no-op: say so instead of pretending the
   // state was created (and caching an object the broker never saw).
   if (!ioBroker.connected)

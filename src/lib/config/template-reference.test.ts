@@ -10,15 +10,10 @@ function state(role: string, type: string) {
   return { type: "state", common: { role, type } };
 }
 
-function variable(
-  name: string,
-  kind: GlobalVariable["kind"],
-  stateId?: string,
-): GlobalVariable {
+function variable(name: string, stateId?: string): GlobalVariable {
   return {
     id: name,
     name,
-    kind,
     type: "string",
     ...(stateId ? { stateId } : {}),
   };
@@ -38,7 +33,7 @@ it("resolves a state variable but stores its name", () => {
   const objects = new Map([
     ["0_userdata.0.Phone.ssid", state("text", "string")],
   ]);
-  const variables = [variable("wifiSsid", "state", "0_userdata.0.Phone.ssid")];
+  const variables = [variable("wifiSsid", "0_userdata.0.Phone.ssid")];
   const resolved = resolveTemplateReference("wifiSsid", objects, variables);
   expect("reference" in resolved && resolved.reference).toMatchObject({
     ref: "wifiSsid",
@@ -46,13 +41,9 @@ it("resolves a state variable but stores its name", () => {
   });
 });
 
-it("rejects a constant, an unknown name and a missing state", () => {
-  const variables = [variable("answer", "constant")];
+it("rejects an unknown name and a missing state", () => {
   expect(
-    "problem" in resolveTemplateReference("answer", new Map(), variables),
-  ).toBe(true);
-  expect(
-    "problem" in resolveTemplateReference("missing", new Map(), variables),
+    "problem" in resolveTemplateReference("missing", new Map(), []),
   ).toBe(true);
   expect(
     "problem" in resolveTemplateReference("hue.0.gone", new Map(), []),

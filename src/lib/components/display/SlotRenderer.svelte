@@ -24,7 +24,6 @@
     icon,
     stack = false,
     single = false,
-    face = false,
     home = "tile",
   }: {
     slot: Slot;
@@ -45,8 +44,6 @@
     stack?: boolean;
     /** The tile has only this surface slot; its name would be redundant. */
     single?: boolean;
-    /** Draw the headline icon alone, above the tile name and reading. */
-    face?: boolean;
     /** The surface this renderer draws on: the tile or the detail page. */
     home?: "tile" | "modal";
   } = $props();
@@ -140,10 +137,6 @@
 
 {#if slot.kind === "link"}
   <LinkSlot {slot} {icon} showLabel={labelShown(slot, home)} />
-{:else if face}
-  <div class="slot-face">
-    {@render slotIcon()}
-  </div>
 {:else if show}
   {#if (slot.kind === "frame" || slot.kind === "html") && home === "tile"}
     <!-- A frame/html is a surface: its icon and label sit above it, as on the
@@ -189,15 +182,6 @@
 {/if}
 
 <style>
-  .slot-face {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 0;
-  }
-
   .slot-cluster {
     display: flex;
     flex-wrap: wrap;

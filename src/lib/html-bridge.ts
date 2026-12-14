@@ -3,9 +3,8 @@
 import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import { callPlugin } from "#lib/config/plugin-call.ts";
 import { appBaseUrl, appOrigin } from "#lib/config/frame-url.ts";
-import { getVariables, upsertVariable } from "#lib/stores/variables.svelte.ts";
+import { getVariables } from "#lib/stores/variables.svelte.ts";
 import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
-import { saveVariables } from "#lib/variables.svelte.js";
 import type { GlobalVariable } from "#lib/config/variables.ts";
 
 function findVariable(name: string): GlobalVariable | undefined {
@@ -56,26 +55,18 @@ export const htmlBridge = {
     return htmlBridge.setState(id, !value);
   },
 
-  /** A constant's text, or a state variable's live value. */
+  /** A state variable's live value. */
   async getVariable(name: string) {
     const variable = findVariable(name);
-    if (!variable) return undefined;
-    if (variable.kind === "state" && variable.stateId) {
-      return htmlBridge.getState(variable.stateId);
-    }
-    return variable.value;
+    if (!variable?.stateId) return undefined;
+    return htmlBridge.getState(variable.stateId);
   },
 
-  /** A state variable writes its state; a constant updates the library. */
+  /** A state variable writes its state. */
   async setVariable(name: string, value: unknown) {
     const variable = findVariable(name);
-    if (!variable) return false;
-    if (variable.kind === "state" && variable.stateId) {
-      await htmlBridge.setState(variable.stateId, value);
-      return true;
-    }
-    upsertVariable({ ...variable, value: String(value) });
-    saveVariables();
+    if (!variable?.stateId) return false;
+    await htmlBridge.setState(variable.stateId, value);
     return true;
   },
 

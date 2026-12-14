@@ -94,12 +94,8 @@
 
   let sortDir = $state<"asc" | "desc">("asc");
   let variablesOpen = $state(false);
-  let constantsOpen = $state(false);
   let variablesRef = $state<{
-    startAdd: (kind: "state") => void;
-  } | null>(null);
-  let constantsRef = $state<{
-    startAdd: (kind: "constant") => void;
+    startAdd: () => void;
   } | null>(null);
 
   $effect(() => {
@@ -175,7 +171,7 @@
             type="button"
             class="btn btn-primary btn-sm"
             disabled={variablesOpen}
-            onclick={() => variablesRef?.startAdd("state")}
+            onclick={() => variablesRef?.startAdd()}
           >
             + Variable
           </button>
@@ -184,36 +180,6 @@
       <VariablesPanel
         bind:this={variablesRef}
         bind:hasOpenEditor={variablesOpen}
-        kind="state"
-        {sortDir}
-        onopenstate={openState}
-      />
-    {:else if tab === "constants"}
-      <SettingsHead icon="functions" title="Constants" help={VARIABLES_GUIDE}>
-        {#snippet actions()}
-          <button
-            type="button"
-            class="btn btn-outline btn-sm"
-            title="Sort by name"
-            aria-label={`Sort by name ${sortDir === "asc" ? "descending" : "ascending"}`}
-            onclick={() => (sortDir = sortDir === "asc" ? "desc" : "asc")}
-          >
-            Sort {sortDir === "asc" ? "↑" : "↓"}
-          </button>
-          <button
-            type="button"
-            class="btn btn-primary btn-sm"
-            disabled={constantsOpen}
-            onclick={() => constantsRef?.startAdd("constant")}
-          >
-            + Constant
-          </button>
-        {/snippet}
-      </SettingsHead>
-      <VariablesPanel
-        bind:this={constantsRef}
-        bind:hasOpenEditor={constantsOpen}
-        kind="constant"
         {sortDir}
         onopenstate={openState}
       />

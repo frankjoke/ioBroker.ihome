@@ -364,7 +364,6 @@ describe("overrideGroup", () => {
       {
         id: "v",
         name: "Outside_temp",
-        kind: "state",
         type: "number",
         stateId: "s.0.temperature",
       },
@@ -607,7 +606,6 @@ describe("variable-named state ids", () => {
     {
       id: "v",
       name: "LampVar",
-      kind: "state",
       type: "boolean",
       stateId: "0_userdata.0.lamp",
     },

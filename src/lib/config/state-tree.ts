@@ -12,12 +12,8 @@ export interface StateNode {
   kind: "adapter" | "folder" | "state";
   obj?: any;
   children?: StateNode[];
-  /** This leaf is a global variable (state or constant), not a broker state. */
+  /** This leaf is a global state variable, not a broker state. */
   variable?: boolean;
-  /** This variable is a constant: no broker state, only a stored value. */
-  constant?: boolean;
-  /** The constant's display value. */
-  value?: string;
 }
 
 export type FilterValue = string | string[] | undefined;
@@ -175,47 +171,20 @@ export function buildStateTree(states: StateRef[]): StateNode[] {
 }
 
 /**
- * The `_Variables` root of the state picker. State-kind variables are always
- * included: their leaf id is the bare variable name — the reference the alias
- * layer resolves — while `obj` is the real state's object, so the leaf shows
- * that state's role/unit/write and its live value. A variable whose state is
- * not in the cache becomes a read-only, synthesized object (still pickable,
- * and it shows "unavailable" until a value arrives).
- *
- * Constants are normally left out (they have no state to read or write); a
- * formula picker can opt in with `includeConstants` and they appear with the
- * same leaf shape, flagged `constant` and carrying their stored value.
+ * The `_Variables` root of the state picker. Each variable's leaf id is the
+ * bare variable name — the reference the alias layer resolves — while `obj` is
+ * the real state's object, so the leaf shows that state's role/unit/write and
+ * its live value. A variable whose state is not in the cache becomes a
+ * read-only, synthesized object (still pickable, and it shows "unavailable"
+ * until a value arrives).
  */
 export function buildVariableNode(
   variables: GlobalVariable[],
   objects: Map<string, any>,
-  includeConstants = false,
 ): StateNode | null {
   const children: StateNode[] = [];
   for (const v of variables) {
-    if (v.kind === "constant") {
-      if (!includeConstants) continue;
-      children.push({
-        id: v.name,
-        label: v.name,
-        kind: "state",
-        variable: true,
-        constant: true,
-        value: v.value,
-        obj: {
-          _id: v.name,
-          common: {
-            name: v.name,
-            type: v.type,
-            role: v.role,
-            unit: v.unit,
-            write: false,
-          },
-        },
-      });
-      continue;
-    }
-    if (v.kind !== "state" || !v.stateId) continue;
+    if (!v.stateId) continue;
     const real = objects.get(v.stateId);
     children.push({
       id: v.name,
@@ -235,11 +204,7 @@ export function buildVariableNode(
     });
   }
   if (!children.length) return null;
-  children.sort(
-    (a, b) =>
-      Number(b.constant === true) - Number(a.constant === true) ||
-      a.id.localeCompare(b.id),
-  );
+  children.sort((a, b) => a.id.localeCompare(b.id));
   return { id: "_Variables", label: "_Variables", kind: "adapter", children };
 }
 

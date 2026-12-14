@@ -134,8 +134,7 @@
 
   function realId(ref: string): string {
     return (
-      getVariables().find((v) => v.kind === "state" && v.name === ref)
-        ?.stateId ?? ref
+      getVariables().find((v) => v.name === ref)?.stateId ?? ref
     );
   }
 

@@ -442,41 +442,26 @@ export function faceSwitchRow(
   return rows.find(actionable);
 }
 
-/** The glyph of the tile's face: the state's look, then the tile's own icon,
- *  then the headline slot's icon. The slot icon stays the row's own. */
+/** The glyph of the tile's face: the state's look, then the tile's own icon.
+ *  A slot's own icon stays with that slot's row. */
 export function faceGlyph(
   look: StateLook,
   tileIcon?: string,
-  slotGlyph?: string,
-  defaultGlyph?: string,
 ): string | undefined {
-  return look.glyph ?? tileIcon ?? slotGlyph ?? defaultGlyph;
+  return look.glyph ?? tileIcon;
 }
 
 /** The icon before the tile name (detail header): the state's look, then the
- *  tile's own icon, then the headline slot's icon. */
+ *  tile's own icon. */
 export function headerIcon(
   tileIcon: string | undefined,
   look: StateLook,
-  headline?: { glyph: string; color?: string; disabled?: boolean },
 ): { glyph: string; color?: string; disabled?: boolean } | undefined {
   if (look.glyph) return { glyph: look.glyph, color: look.color };
-  if (tileIcon) return { glyph: tileIcon };
-  if (headline) return headline;
+  if (tileIcon) {
+    return { glyph: tileIcon, ...(look.color ? { color: look.color } : {}) };
+  }
   return undefined;
-}
-
-/** The pool default a face may wear: not while the tile has an active condition
- *  (the look pair carries it), not over a device's own icon, and not when the
- *  headline slot's icon was explicitly turned off. */
-export function faceDefaultGlyph(args: {
-  hasActive: boolean;
-  headline?: Slot;
-  poolValue?: string;
-}): string | undefined {
-  if (args.hasActive) return undefined;
-  if (args.headline?.icon?.enabled === false) return undefined;
-  return args.poolValue;
 }
 
 /** The row's own state when it is unambiguously binary, else undefined. */

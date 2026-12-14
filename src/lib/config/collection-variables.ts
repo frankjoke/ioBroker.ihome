@@ -31,7 +31,6 @@ export function importCollectionVariables(
     const value: GlobalVariable = {
       id: newId(),
       name,
-      kind: "state",
       stateId: state.id,
       type: String(common?.type ?? "mixed"),
       ...(common?.unit ? { unit: String(common.unit) } : {}),

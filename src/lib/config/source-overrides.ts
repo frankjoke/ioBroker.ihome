@@ -277,8 +277,7 @@ export function overrideGroup(
   variables: GlobalVariable[] = [],
 ): OverrideGroup {
   const target = resolveVariable(stateId, variables);
-  const anchor =
-    target?.kind === "state" && target.stateId ? target.stateId : stateId;
+  const anchor = target?.stateId ?? stateId;
   const bases = aliasBaseIds(objects.get(anchor));
   const aliasGroup = groupOfState(anchor, objects, true);
   const baseGroups = bases.map((id) => groupOfState(id, objects, true));

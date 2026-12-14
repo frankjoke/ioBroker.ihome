@@ -268,7 +268,7 @@
       "_id": "config.variableList",
       "type": "state",
       "common": {
-        "name": "iHome variables and constants",
+        "name": "iHome global variables",
         "type": "string",
         "role": "text.json",
         "read": true,

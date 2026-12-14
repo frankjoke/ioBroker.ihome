@@ -48,7 +48,6 @@
     logicPick = undefined,
     warning = "",
     hint = "",
-    allowConstants = false,
   }: {
     mode: PickerMode;
     title: string;
@@ -79,8 +78,6 @@
     warning?: string;
     /** What to pick, from the template that opened this picker. */
     hint?: string;
-    /** Include constants in the Variables tab (a formula can use them). */
-    allowConstants?: boolean;
     onClose: () => void;
   } = $props();
 
@@ -135,9 +132,7 @@
   /** A tree leaf may be a variable name; its metadata is the real state's
    *  object, while the slot keeps the name (the alias resolves it live). */
   function objectForState(id: string): any {
-    const variable = getVariables().find(
-      (v) => v.kind === "state" && v.name === id,
-    );
+    const variable = getVariables().find((v) => v.name === id);
     const realId = variable?.stateId ? String(variable.stateId) : id;
     return (
       objects.get(realId) ??
@@ -438,7 +433,6 @@
         {logics}
         {logicPick}
         manageOverrides={mode === "slot" || mode === "source"}
-        {allowConstants}
         onOpenState={openStateEditor}
       />
     {:else if tab === "template"}
@@ -527,8 +521,8 @@
         <UrlTemplatePreview text={linkUrl} />
         <p class="text-muted hint-note">
           The label (and its icon) is the click target. The URL may use
-          &#123;&#123;Constant&#125;&#125;, &#123;&#123;Variable&#125;&#125;,
-          &#123;&#123;base&#125;&#125; or &#123;&#123;origin&#125;&#125;.
+          &#123;&#123;Variable&#125;&#125;, &#123;&#123;base&#125;&#125; or
+          &#123;&#123;origin&#125;&#125;.
         </p>
       </div>
     {:else if tab === "html"}
@@ -582,7 +576,6 @@
           {currentState}
           currentOverride={currentOverrideId}
           manageOverrides={false}
-          {allowConstants}
           onOpenState={openStateEditor}
         />
       </div>

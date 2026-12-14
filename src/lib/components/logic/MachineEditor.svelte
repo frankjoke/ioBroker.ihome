@@ -41,7 +41,7 @@
   /** Global state variables: they change, so they are event sources (D30). */
   const globalVariables = $derived(
     getVariables()
-      .filter((variable) => variable.kind === "state")
+      .filter((variable) => !!variable.stateId)
       .map((variable) => ({ name: variable.name, type: variable.type })),
   );
   /** Every input can trigger a row: a change runs the machine, the row names it. */
@@ -251,8 +251,7 @@
     if (row.on === "$start") return "number";
     if (row.on.startsWith("$var.")) {
       const variable = getVariables().find(
-        (item) =>
-          item.kind === "state" && item.name === row.on.slice("$var.".length),
+        (item) => item.name === row.on.slice("$var.".length),
       );
       const type = variable?.type;
       return type === "boolean" || type === "number" || type === "string"

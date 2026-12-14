@@ -102,6 +102,7 @@
   } from "#lib/config/tile-template.ts";
   import { planSaveTileTemplate } from "#lib/config/tile-template-save.ts";
   import {
+    SLOT_KIND_GLYPHS,
     autoFillRoles,
     materializeTemplateTileFromFills,
     materializeTemplateTileFromState,
@@ -351,10 +352,8 @@
     activeCond ? (["active", "inactive"] as const) : (["inactive"] as const),
   );
 
-  /** What the headline icon shows while the look sets no glyph (A67). */
-  const defaultGlyph = $derived(
-    tile?.tile?.icon ?? tileHeadlineSlot(shownSlots)?.icon?.glyph,
-  );
+  /** What the tile icon shows while the look sets no glyph (A67). */
+  const defaultGlyph = $derived(tile?.tile?.icon);
 
   /** How many of them still live on the tile — the guard for A34. */
   const tileVisibleCount = $derived(shownSlots.filter(onTile).length);
@@ -398,19 +397,7 @@
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
 
-  const KIND_GLYPH: Record<SlotKind, string> = {
-    value: "numbers",
-    switch: "toggle_on",
-    level: "tune",
-    color: "palette",
-    enum: "list",
-    button: "smart_button",
-    badge: "label",
-    "history-list": "history",
-    frame: "web_asset",
-    link: "link",
-    html: "code",
-  };
+  const KIND_GLYPH: Record<SlotKind, string> = SLOT_KIND_GLYPHS;
 
   /** The kinds the Icon block is offered on (A57). Every rendered slot can
    *  carry its own icon, including switches, raw states, history lists and
@@ -2090,7 +2077,7 @@
                 {#if slot === tileHeadlineSlot(shownSlots)}
                   <span
                     class="hint-badge"
-                    title="The tile's face: its icon is the big one, the detail header's and the accent's."
+                    title="The headline slot: its reading drives the accent and the tile's main action."
                     >headline</span
                   >
                 {/if}
@@ -2246,10 +2233,10 @@
                         disabled={hasSource}
                         placeholder={hasSource
                           ? "state has no string value — fixed URL fallback"
-                          : "https://… or {{Constant}}"}
+                          : "https://… or {{Variable}}"}
                         title={hasSource
                           ? "The selected state supplies the link URL; the fixed URL is only the fallback when the state is empty."
-                          : "A fixed address, or a template with {{Constant}}/{{Variable}}. A state source wins while it holds a string."}
+                          : "A fixed address, or a template with {{Variable}} or a raw dotted state id. A state source wins while it holds a string."}
                         value={hasSource
                           ? sourceUrl
                           : String(slot.options?.url ?? "")}

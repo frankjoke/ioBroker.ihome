@@ -244,15 +244,13 @@ it("builds the _Variables group from state variables, named as states", () => {
     {
       id: "1",
       name: "TestVar",
-      kind: "state",
       stateId: "0_userdata.0.T",
       type: "number",
     },
-    { id: "2", name: "Price", kind: "constant", type: "number", value: "14" },
+    { id: "2", name: "LegacyConst", kind: "constant", type: "number", value: "14" },
     {
       id: "3",
       name: "Missing",
-      kind: "state",
       stateId: "0_userdata.0.X",
       type: "boolean",
     },
@@ -260,7 +258,8 @@ it("builds the _Variables group from state variables, named as states", () => {
   const node = buildVariableNode(vars, objects)!;
   expect(node.id).toBe("_Variables");
   expect(node.label).toBe("_Variables");
-  // the name is the state name; a missing state is synthesized read-only
+  // the name is the state name; a missing state is synthesized read-only;
+  // legacy constant entries without a state are ignored.
   expect(node.children!.map((n) => [n.id, n.label, n.obj?._id])).toEqual([
     ["Missing", "Missing", "0_userdata.0.X"],
     ["TestVar", "TestVar", "0_userdata.0.T"],
@@ -270,41 +269,10 @@ it("builds the _Variables group from state variables, named as states", () => {
   expect(buildVariableNode([], objects)).toBeNull();
   expect(
     buildVariableNode(
-      vars.filter((v) => v.kind === "constant"),
+      vars.filter((v: any) => v.kind === "constant"),
       objects,
     ),
   ).toBeNull();
-});
-
-it("lists constants with the variables when a formula picker asks", () => {
-  const vars = [
-    {
-      id: "1",
-      name: "ZVar",
-      kind: "state",
-      stateId: "0_userdata.0.Z",
-      type: "number",
-    },
-    { id: "2", name: "Price", kind: "constant", type: "number", value: "14" },
-  ] as any;
-  const node = buildVariableNode(vars, new Map(), true)!;
-  // Constants come first, then the alphabetical state variables.
-  expect(node.children!.map((child) => child.id)).toEqual(["Price", "ZVar"]);
-  expect(node.children![0]).toEqual(
-    expect.objectContaining({
-      id: "Price",
-      label: "Price",
-      variable: true,
-      constant: true,
-      value: "14",
-    }),
-  );
-  expect(node.children![0].obj.common.type).toBe("number");
-  expect(buildVariableNode(vars, new Map())).toEqual(
-    expect.objectContaining({
-      children: [expect.objectContaining({ id: "ZVar" })],
-    }),
-  );
 });
 
 it("fetches a variable leaf's value from the real state behind it", () => {

@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
   buildStateId,
-  constantValues,
   convertValue,
   initialValue,
   isIhomeNamespace,
@@ -98,7 +97,6 @@ describe("variableStateSpec", () => {
   const variable = (over: Partial<GlobalVariable>): GlobalVariable => ({
     id: "v",
     name: "Mode",
-    kind: "state",
     type: "string",
     stateId: "ihome.0.Variables.Mode",
     ...over,
@@ -199,14 +197,9 @@ describe("reservedName", () => {
 });
 
 describe("nameTaken", () => {
-  const list = [
-    {
-      id: "a",
-      name: "Outside_temp",
-      kind: "constant" as const,
-      type: "number",
-    },
-    { id: "b", name: "mode", kind: "constant" as const, type: "string" },
+  const list: GlobalVariable[] = [
+    { id: "a", name: "Outside_temp", type: "number" },
+    { id: "b", name: "mode", type: "string" },
   ];
   it("is case-insensitive and skips the entry being edited", () => {
     expect(nameTaken(list, "outside_TEMP")).toBe(true);
@@ -220,46 +213,23 @@ describe("resolveVariable", () => {
     {
       id: "a",
       name: "Outside_temp",
-      kind: "state" as const,
       type: "number",
       stateId: "ihome.0.Variables.outsideTemp",
     },
-    {
-      id: "b",
-      name: "gas_price",
-      kind: "constant" as const,
-      type: "number",
-      value: "0.35",
-    },
-    {
-      id: "c",
-      name: "broken",
-      kind: "constant" as const,
-      type: "number",
-      value: "abc",
-    },
-    { id: "d", name: "no_state", kind: "state" as const, type: "mixed" },
+    { id: "d", name: "no_state", type: "mixed" },
   ];
   it("resolves a bare name to the state behind it", () => {
     expect(resolveVariable("Outside_temp", list)).toEqual({
-      kind: "state",
       stateId: "ihome.0.Variables.outsideTemp",
-    });
-  });
-  it("resolves a constant to its typed value", () => {
-    expect(resolveVariable("gas_price", list)).toEqual({
-      kind: "constant",
-      value: 0.35,
     });
   });
   it("never treats a dotted id as a variable", () => {
     expect(resolveVariable("ihome.0.Variables.outsideTemp", list)).toBeNull();
     expect(resolveVariable("Outside_temp", list)).not.toBeNull();
   });
-  it("returns null for unknown, stateless and malformed entries", () => {
+  it("returns null for unknown and stateless entries", () => {
     expect(resolveVariable("nothing", list)).toBeNull();
     expect(resolveVariable("no_state", list)).toBeNull();
-    expect(resolveVariable("broken", list)).toBeNull();
     expect(resolveVariable("", list)).toBeNull();
   });
 });
@@ -269,16 +239,8 @@ describe("variableNameFor", () => {
     {
       id: "a",
       name: "outsideTemp",
-      kind: "state" as const,
       type: "number",
       stateId: "ihome.0.Variables.outsideTemp",
-    },
-    {
-      id: "b",
-      name: "gas_price",
-      kind: "constant" as const,
-      type: "number",
-      value: "0.35",
     },
   ];
   it("shows the name for a stored state id", () => {
@@ -294,7 +256,7 @@ describe("variableNameFor", () => {
 });
 
 describe("variableLocals", () => {
-  it("gives constants their value and state variables their live value", () => {
+  it("gives state variables their live value and ignores legacy constants", () => {
     const locals = variableLocals(
       [
         {
@@ -303,78 +265,17 @@ describe("variableLocals", () => {
           kind: "constant",
           type: "number",
           value: "0.35",
-        },
+        } as unknown as GlobalVariable,
         {
           id: "b",
           name: "Outside_temp",
-          kind: "state",
           type: "number",
           stateId: "ihome.0.Variables.outsideTemp",
         },
       ],
       (id) => (id === "ihome.0.Variables.outsideTemp" ? 21.5 : undefined),
     );
-    expect(locals).toEqual([
-      { key: "gas_price", value: 0.35 },
-      { key: "Outside_temp", value: 21.5 },
-    ]);
-  });
-});
-
-describe("constantValues", () => {
-  it("materialises constants as typed values, states only named", () => {
-    const values = constantValues([
-      {
-        id: "a",
-        name: "gas_price",
-        kind: "constant",
-        type: "number",
-        value: "0.35",
-        unit: "€/kWh",
-      },
-      {
-        id: "b",
-        name: "House_mode",
-        kind: "constant",
-        type: "string",
-        value: "home",
-      },
-      {
-        id: "c",
-        name: "Away",
-        kind: "constant",
-        type: "boolean",
-        value: "off",
-      },
-      {
-        id: "d",
-        name: "Outside_temp",
-        kind: "state",
-        type: "number",
-        stateId: "ihome.0.Variables.outsideTemp",
-      },
-    ]);
-    expect(values).toHaveLength(3);
-    expect(values[0]).toMatchObject({
-      id: "a",
-      key: "gas_price",
-      value: 0.35,
-      unit: "€/kWh",
-    });
-    expect(values[1].value).toBe("home");
-    expect(values[2].value).toBe(false);
-  });
-  it("drops a value that cannot be read as its type", () => {
-    const values = constantValues([
-      {
-        id: "a",
-        name: "Broken",
-        kind: "constant",
-        type: "number",
-        value: "abc",
-      },
-    ]);
-    expect(values[0].value).toBeUndefined();
+    expect(locals).toEqual([{ key: "Outside_temp", value: 21.5 }]);
   });
 });
 
@@ -403,7 +304,7 @@ describe("migrateVariables", () => {
         variables: [
           {
             id: "a",
-            name: "Mode",
+            name: "OldConst",
             kind: "constant",
             type: "string",
             value: "home",
@@ -414,12 +315,13 @@ describe("migrateVariables", () => {
       }),
     );
     expect(lib.version).toBe(3);
-    expect(lib.variables).toHaveLength(2);
-    expect(lib.variables[1]).toMatchObject({
-      kind: "state",
+    expect(lib.variables).toHaveLength(1);
+    expect(lib.variables[0]).toMatchObject({
       type: "mixed",
       stateId: "ihome.0.Variables.x",
     });
+    expect(lib.variables[0]).not.toHaveProperty("kind");
+    expect(lib.variables[0]).not.toHaveProperty("value");
   });
   it("keeps multistate labels and the json type", () => {
     const lib = migrateVariables({
@@ -504,15 +406,14 @@ describe("variableMatches", () => {
     expect(variableMatches(v, undefined, "")).toBe(true);
   });
 
-  it("matches a constant's value", () => {
+  it("does not search a legacy constant value", () => {
     const c = {
       id: "c",
       name: "gas_price",
-      kind: "constant",
       type: "number",
       value: "0.35",
-    } as GlobalVariable;
-    expect(variableMatches(c, undefined, "0.35")).toBe(true);
+    } as unknown as GlobalVariable;
+    expect(variableMatches(c, undefined, "0.35")).toBe(false);
     expect(variableMatches(c, undefined, "gas")).toBe(true);
   });
 });
@@ -523,7 +424,6 @@ describe("variableStateSpec", () => {
       variableStateSpec({
         id: "1",
         name: "Garden light",
-        kind: "state",
         type: "boolean",
         stateId: "ihome.0.Variables.Garten.light",
         role: "switch",
@@ -548,7 +448,6 @@ describe("variableStateSpec", () => {
       variableStateSpec({
         id: "2",
         name: "Temperature",
-        kind: "state",
         type: "number",
         stateId: "ihome.0.Variables.Garten.temp",
         unit: "°C",
@@ -573,24 +472,15 @@ describe("variableStateSpec", () => {
       variableStateSpec({
         id: "3",
         name: "Text",
-        kind: "state",
         type: "weird",
         stateId: "ihome.0.Variables.text",
       }),
     ).toMatchObject({ common: { type: "string", role: "value" } });
   });
 
-  it("returns undefined for constants and empty ids", () => {
+  it("returns undefined for empty ids", () => {
     expect(
-      variableStateSpec({
-        id: "4",
-        name: "C",
-        kind: "constant",
-        type: "number",
-      }),
-    ).toBeUndefined();
-    expect(
-      variableStateSpec({ id: "5", name: "S", kind: "state", type: "string" }),
+      variableStateSpec({ id: "5", name: "S", type: "string" }),
     ).toBeUndefined();
   });
 });
@@ -602,7 +492,6 @@ describe("variableStateSpec for an existing state", () => {
         {
           id: "6",
           name: "Local label",
-          kind: "state",
           type: "number",
           stateId: "ihome.0.Variables.temp",
           unit: "°C",
@@ -622,7 +511,6 @@ describe("variableStateSpec for an existing state", () => {
         {
           id: "7",
           name: "Sensor",
-          kind: "state",
           type: "number",
           stateId: "ihome.0.Variables.temp",
           role: "value.temperature",

@@ -61,8 +61,6 @@
     logicPick = undefined,
     /** Offer the per-state override list and editor (a tile's sources). */
     manageOverrides = false,
-    /** Include constants in the Variables tab (a formula can use them). */
-    allowConstants = false,
     /** Open a state in the state editor (another tab). */
     onOpenState = undefined,
   }: {
@@ -84,8 +82,6 @@
     logicPick?: "trigger" | "state";
     /** The state rows manage their overrides (add, edit, pick a sub-entry). */
     manageOverrides?: boolean;
-    /** Include constants in the Variables tab (a formula can use them). */
-    allowConstants?: boolean;
     /** Open a state in the state editor (another tab). */
     onOpenState?: (id: string) => void;
   } = $props();
@@ -174,21 +170,11 @@
   const variableNode = $derived(
     buildVariableNode(
       getVariables()
-        .filter(
-          (v) =>
-            v.kind === "state" || (allowConstants && v.kind === "constant"),
-        )
+        .filter((v) => v.stateId)
         .filter((v) =>
-          variableMatches(
-            v,
-            v.kind === "state" && v.stateId
-              ? objects.get(v.stateId)
-              : undefined,
-            pickerFilters.search ?? "",
-          ),
+          variableMatches(v, objects.get(v.stateId!), pickerFilters.search ?? ""),
         ),
       objects,
-      allowConstants,
     ),
   );
   const tree = $derived(buildStateTree(filtered));
@@ -266,9 +252,7 @@
   /** A one-click tree pick: remember its folder for the next open. A variable
    *  leaf stores the real state so the next open lands in the broker tree. */
   function pickFromTree(id: string, overrideId?: string) {
-    const variable = getVariables().find(
-      (v) => v.kind === "state" && v.name === id,
-    );
+    const variable = getVariables().find((v) => v.name === id);
     rememberPickedState(variable?.stateId ? String(variable.stateId) : id);
     pick(id, overrideId);
   }
@@ -612,9 +596,7 @@
   </div>
   <div class="results">
     {#if !variableNode}
-      <p class="empty text-muted">
-        {allowConstants ? "No variables or constants." : "No state variables."}
-      </p>
+      <p class="empty text-muted">No state variables.</p>
     {:else}
       <StateTree
         nodes={variableNode.children ?? []}

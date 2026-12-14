@@ -1,22 +1,25 @@
 <script lang="ts">
   import Icon from "#lib/components/common/Icon.svelte";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
-  import { frameUrl, safeFrameUrl } from "#lib/config/frame-url.ts";
-  import { renderHtmlTemplate } from "#lib/config/html-template.ts";
+  import { stateIdFor } from "#lib/config/variables.ts";
+  import { getVariables } from "#lib/stores/variables.svelte.ts";
+  import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
   import {
     placeholderValue,
     subscribePlaceholders,
   } from "#lib/slot-placeholders.ts";
-  import { stateIdFor } from "#lib/config/variables.ts";
-  import { getVariables } from "#lib/stores/variables.svelte.ts";
-  import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
+  import {
+    linkEnvironment,
+    linkStateId,
+    linkTarget,
+  } from "#lib/config/link-target.ts";
   import type { Slot } from "#lib/types/display.ts";
 
   /**
    * An icon/name pair that opens a URL. The URL comes from a state source or
-   * the fixed `options.url`; `{{Constant}}`, `{{Variable}}`, `{{base}}` and
-   * `{{origin}}` are substituted like the frame slot, so a management page
-   * address can live in the variable library.
+   * the fixed `options.url`; a raw dotted state id, `{{Variable}}`, `{{base}}`
+   * and `{{origin}}` are substituted like the frame slot, so a management page
+   * address can live in the variables list.
    */
   let {
     slot,
@@ -30,51 +33,28 @@
   } = $props();
 
   const stateId = $derived(
-    slot.source &&
-      typeof slot.source === "object" &&
-      slot.source.kind === "state"
-      ? stateIdFor(slot.source.stateId, getVariables())
-      : "",
+    linkStateId(slot, (ref) => stateIdFor(ref, getVariables())),
   );
   const stateValue = $derived(
     stateId ? ioBroker.states.get(stateId)?.val : undefined,
   );
-  const rawUrl = $derived(
-    stateId && typeof stateValue === "string" && stateValue.trim()
-      ? stateValue
-      : typeof slot.options?.url === "string"
-        ? slot.options.url
-        : "",
+  const target = $derived(
+    linkTarget(slot, stateValue, placeholderValue, linkEnvironment()),
   );
   $effect(() => {
-    subscribePlaceholders(rawUrl);
+    subscribePlaceholders(target.rawUrl);
     if (stateId) registerProgramStateId(stateId);
   });
-  const href = $derived.by(() => {
-    const text = renderHtmlTemplate(rawUrl, placeholderValue).trim();
-    if (!text) return "";
-    const checked = safeFrameUrl(text);
-    if (!checked) return "";
-    return frameUrl(checked, {
-      dev: import.meta.env.DEV,
-      origin: import.meta.env.VITE_IOBROKER_ORIGIN || "http://localhost:8082",
-      pageOrigin: location.origin,
-    });
-  });
-  const newTab = $derived(slot.options?.newTab === true);
-  const shownIcon = $derived(
-    icon?.glyph ??
-      (slot.icon?.enabled !== false ? slot.icon?.glyph : undefined),
-  );
-  const label = $derived(slot.label || "Link");
+  const shownIcon = $derived(icon?.glyph);
+  const label = $derived(target.label);
 </script>
 
-{#if href}
+{#if target.href}
   <a
     class="slot-link"
-    {href}
-    target={newTab ? "_blank" : undefined}
-    rel={newTab ? "noopener noreferrer" : undefined}
+    href={target.href}
+    target={target.newTab ? "_blank" : undefined}
+    rel={target.newTab ? "noopener noreferrer" : undefined}
     title={label}
     aria-label={label}
     onclick={(event) => event.stopPropagation()}

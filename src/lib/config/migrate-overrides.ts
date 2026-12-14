@@ -6,7 +6,6 @@ import {
   upsertOverride,
 } from "#lib/config/source-overrides.ts";
 import {
-  convertValue,
   resolveVariable,
   stateIdFor,
   type GlobalVariable,
@@ -256,9 +255,7 @@ function scanExpression(expr: string): Token[] {
 }
 
 interface VirtualLocal {
-  kind: "state" | "constant";
   stateId?: string;
-  value?: unknown;
   /** The control the local came from, for the derived input's override. */
   control?: { deviceId: string; key: string };
 }
@@ -274,15 +271,7 @@ function virtualLocals(
     const key = String(variable.name ?? "");
     if (!key) continue;
     taken.add(key);
-    if (variable.kind === "state" && variable.stateId) {
-      locals.set(key, { kind: "state", stateId: variable.stateId });
-    } else if (variable.kind === "constant") {
-      const parsed = convertValue(variable.value ?? "", variable.type);
-      locals.set(key, {
-        kind: "constant",
-        value: parsed.error ? undefined : parsed.value,
-      });
-    }
+    if (variable.stateId) locals.set(key, { stateId: variable.stateId });
   }
   (device.controls ?? []).forEach((control, index) => {
     if (isVirtual(control)) return;
@@ -292,7 +281,6 @@ function virtualLocals(
       ? stateIdFor(control.stateId, variables)
       : undefined;
     locals.set(local, {
-      kind: "state",
       ...(stateId && stateId.includes(".") ? { stateId } : {}),
       control: { deviceId: device.id, key },
     });
@@ -312,8 +300,7 @@ function getStateId(
   variables: GlobalVariable[],
 ): string | undefined {
   const target = resolveVariable(ref, variables);
-  const id =
-    target?.kind === "state" ? target.stateId : ref.includes(".") ? ref : "";
+  const id = target?.stateId ?? (ref.includes(".") ? ref : "");
   return id ? stateIdFor(id, variables) : undefined;
 }
 
@@ -332,7 +319,7 @@ function planVirtual(
       stateId = getStateId(token.getRef, variables);
     } else {
       const local = locals.get(token.text);
-      if (local?.kind === "state") stateId = local.stateId;
+      if (local?.stateId) stateId = local.stateId;
     }
     if (!stateId) continue;
     if (!anchor) anchor = stateId;
@@ -356,15 +343,6 @@ function dollarName(
     : entry.override === undefined;
   if (sameState && sameOverride) return { name: preferred };
   return { crossed: entry.stateId };
-}
-
-function literal(value: unknown): string {
-  if (typeof value === "string") return JSON.stringify(value);
-  if (typeof value === "number" || typeof value === "boolean") {
-    return String(value);
-  }
-  if (value === null) return "null";
-  return "undefined";
 }
 
 function applyReplacements(
@@ -544,14 +522,6 @@ export function migrateDevices(
       }
       const local = item.plan.locals.get(token.text);
       if (!local) continue;
-      if (local.kind === "constant") {
-        replacements.push({
-          start: token.start,
-          end: token.end,
-          text: literal(local.value),
-        });
-        continue;
-      }
       const stateId = local.stateId;
       if (!stateId) continue;
       addInput(stateId);
@@ -1021,11 +991,8 @@ function migratePlacement(
       tile.icon === undefined && device?.device.icon
         ? device.device.icon
         : tile.icon;
-    const iconAuto =
-      icon !== tile.icon && icon !== undefined ? true : tile.iconAuto;
     if (
       icon !== tile.icon ||
-      iconAuto !== tile.iconAuto ||
       slots.some((slot, index) => slot !== (tile.slots ?? [])[index]) ||
       watchChanged ||
       (active && tile.active && active.source !== tile.active.source)
@@ -1036,7 +1003,6 @@ function migratePlacement(
         ...(watch ? { watchOverrides: watch } : {}),
         ...(active ? { active } : {}),
         ...(icon !== undefined ? { icon } : {}),
-        ...(iconAuto !== undefined ? { iconAuto } : {}),
       };
       if (!watch)
         delete (nextTile as { watchOverrides?: string[] }).watchOverrides;

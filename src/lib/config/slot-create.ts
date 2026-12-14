@@ -35,6 +35,21 @@ import type {
   TileLook,
 } from "#lib/types/display.ts";
 
+/** The default glyph of each slot kind, used when a slot carries no icon. */
+export const SLOT_KIND_GLYPHS: Record<SlotKind, string> = {
+  value: "numbers",
+  switch: "toggle_on",
+  level: "tune",
+  color: "palette",
+  enum: "list",
+  button: "smart_button",
+  badge: "label",
+  "history-list": "history",
+  frame: "web_asset",
+  link: "link",
+  html: "code",
+};
+
 /** The slot without the template-only capture fields. */
 function slotPresentation(slot: Slot): Slot {
   const copy = { ...slot };
@@ -689,14 +704,11 @@ export function materializedTileConfig(
     ...(materialized.padding === false ? { padding: false } : {}),
     ...(materialized.active ? { active: materialized.active } : {}),
     ...(materialized.look ? { look: materialized.look } : {}),
-    // The face icon is a frozen copy of the template's default look, else the
-    // first slot/type glyph; `iconAuto` lets a pool default dress the face and
-    // keeps this glyph as the fallback. The slot's own icon stays independent.
+    // The tile icon is a one-time copy of the template's default look, else the
+    // first slot/type glyph. It belongs to the tile; the slot's own icon stays
+    // independent.
     ...(materialized.look?.inactive?.glyph || materialized.icon
-      ? {
-          icon: materialized.look?.inactive?.glyph ?? materialized.icon,
-          iconAuto: true,
-        }
+      ? { icon: materialized.look?.inactive?.glyph ?? materialized.icon }
       : {}),
   };
   return tile;
@@ -717,12 +729,19 @@ export interface TileSeed {
   template?: string;
 }
 
-/** A brand-new tile's frozen offer from its first slot: its name. Size, icon
- *  and look come from the template's materialised config, not from here. */
+/** A brand-new tile's frozen offer from its first slot: its name and its icon
+ *  (the slot's glyph, else the slot kind's default). Size, look and the rest
+ *  come from the template's materialised config, not from here. */
 export function tileSeed(slots: Slot[]): TileSeed {
   const first = slots[0];
   if (!first || first.kind === "frame") return {};
-  return first.label ? { title: first.label } : {};
+  const icon =
+    (first.icon?.enabled !== false ? first.icon?.glyph : undefined) ??
+    SLOT_KIND_GLYPHS[first.kind];
+  return {
+    ...(first.label ? { title: first.label } : {}),
+    ...(icon ? { icon } : {}),
+  };
 }
 
 /** The template's own defaults for a freshly created tile. */

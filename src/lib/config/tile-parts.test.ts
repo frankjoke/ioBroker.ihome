@@ -4,7 +4,6 @@ import {
   chartLayout,
   binaryOn,
   hasHistory,
-  faceDefaultGlyph,
   faceGlyph,
   faceSwitchRow,
   headerIcon,
@@ -759,21 +758,24 @@ it("draws a slot's name where its labelWhere says", () => {
   expect(labelShown({ kind: "frame", labelWhere: "both" }, "tile")).toBe(true);
 });
 
-it("the tile icon is separate from the headline slot icon", () => {
-  // Face: state look → tile icon → headline slot icon.
-  expect(faceGlyph({ glyph: "look" }, "tile", "slot")).toBe("look");
-  expect(faceGlyph({}, "tile", "slot")).toBe("tile");
-  expect(faceGlyph({}, undefined, "slot")).toBe("slot");
-  // Header: state look → tile icon → headline slot icon.
-  expect(headerIcon("tile", { glyph: "look" }, { glyph: "slot" })).toEqual({
+it("the tile face and header never fall back to a slot glyph", () => {
+  // A third argument is no longer part of the API; a slot glyph cannot dress
+  // the face or the detail header.
+  const face = faceGlyph as (...args: unknown[]) => string | undefined;
+  expect(face({}, undefined, "slot")).toBeUndefined();
+  const header = headerIcon as (...args: unknown[]) => unknown;
+  expect(header(undefined, {}, { glyph: "slot" })).toBeUndefined();
+  // Face: state look → tile icon, nothing else.
+  expect(faceGlyph({ glyph: "look" }, "tile")).toBe("look");
+  expect(faceGlyph({}, "tile")).toBe("tile");
+  expect(faceGlyph({}, undefined)).toBeUndefined();
+  // Header: state look → tile icon, nothing else.
+  expect(headerIcon("tile", { glyph: "look" })).toEqual({ glyph: "look" });
+  expect(headerIcon(undefined, { glyph: "look", color: "red" })).toEqual({
     glyph: "look",
+    color: "red",
   });
-  expect(
-    headerIcon(undefined, { glyph: "look", color: "red" }, { glyph: "slot" }),
-  ).toEqual({ glyph: "look", color: "red" });
-  expect(headerIcon(undefined, {}, { glyph: "slot" })).toEqual({
-    glyph: "slot",
-  });
+  expect(headerIcon("tile", {})).toEqual({ glyph: "tile" });
   expect(headerIcon(undefined, {})).toBeUndefined();
 });
 
@@ -832,28 +834,6 @@ it("falls back to a role icon for a bare row, but not for a disabled one", () =>
     style: {},
   };
   expect(rowIcon(disabled, "tile", undefined, "water_drop")).toBeUndefined();
-});
-
-it("orders the face: look, tile, slot, default", () => {
-  expect(faceGlyph({}, undefined, undefined, "thermostat")).toBe("thermostat");
-  expect(faceGlyph({ glyph: "look" }, "tile", "slot", "def")).toBe("look");
-});
-
-it("suppresses the face default for an active or disabled face", () => {
-  const headline: Slot = { kind: "value", source: "s" };
-  expect(
-    faceDefaultGlyph({ hasActive: false, headline, poolValue: "def" }),
-  ).toBe("def");
-  expect(
-    faceDefaultGlyph({ hasActive: true, headline, poolValue: "def" }),
-  ).toBeUndefined();
-  expect(
-    faceDefaultGlyph({
-      hasActive: false,
-      headline: { ...headline, icon: { enabled: false } },
-      poolValue: "def",
-    }),
-  ).toBeUndefined();
 });
 
 it("a detail badge mirrors the tile's rule and label", () => {

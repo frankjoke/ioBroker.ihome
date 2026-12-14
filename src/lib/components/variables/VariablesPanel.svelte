@@ -9,7 +9,6 @@
   import { applyVariable, saveVariables } from "#lib/variables.svelte.js";
   import {
     buildStateId,
-    convertValue,
     isIhomeNamespace,
     nameTaken,
     namespaceOptions,
@@ -45,12 +44,10 @@
   import { onMount } from "svelte";
 
   let {
-    kind,
     sortDir,
     onopenstate,
     hasOpenEditor = $bindable(false),
   }: {
-    kind: "state" | "constant";
     sortDir: "asc" | "desc";
     onopenstate?: (stateId: string) => void;
     hasOpenEditor?: boolean;
@@ -62,7 +59,7 @@
 
   let editing = $state<GlobalVariable | null>(null);
   $effect(() => {
-    hasOpenEditor = editing !== null && editing.kind === kind;
+    hasOpenEditor = editing !== null;
   });
   let picking = $state(false);
   let formError = $state("");
@@ -104,7 +101,6 @@
         !variableMatches(v, v.stateId ? objects.get(v.stateId) : undefined, q)
       )
         return false;
-      if (v.kind !== kind) return false;
       const enums = v.enums ?? [];
       if (roomFilter && !enums.includes(roomFilter)) return false;
       if (functionFilter && !enums.includes(functionFilter)) return false;
@@ -329,13 +325,11 @@
     requestOpen(v);
   }
 
-  export function startAdd(kind: "state" | "constant") {
+  export function startAdd() {
     editing = {
       id: newId(),
       name: "",
-      kind,
       type: "string",
-      value: kind === "constant" ? "" : undefined,
     };
     formError = "";
     stateMode = "new";
@@ -356,7 +350,7 @@
         editing.states = normalizeStates(common.states) ?? editing.states;
       }
     }
-    if (v.kind === "state" && stateExists(v.stateId)) {
+    if (stateExists(v.stateId)) {
       stateMode = "existing";
     } else {
       stateMode = "new";
@@ -437,22 +431,11 @@
       formError = `Another variable is already called "${v.name}".`;
       return;
     }
-    if (v.kind === "constant") {
-      const r = convertValue(v.value ?? "", v.type);
-      if (r.error) {
-        formError = r.error;
-        return;
-      }
-      v.value = String(r.value);
-      v.stateId = undefined;
-    } else {
-      if (stateMode === "new")
-        v.stateId = buildStateId(namespace, effectiveRelative);
-      if (!v.stateId || !validStateId(v.stateId)) {
-        formError = "Enter a state id like ihome.0.Variables.name.";
-        return;
-      }
-      v.value = undefined;
+    if (stateMode === "new")
+      v.stateId = buildStateId(namespace, effectiveRelative);
+    if (!v.stateId || !validStateId(v.stateId)) {
+      formError = "Enter a state id like ihome.0.Variables.name.";
+      return;
     }
     upsertVariable(v);
     saveVariables();
@@ -528,7 +511,7 @@
       <div class="filter-bar">
         <input
           type="search"
-          placeholder="Search name, value or state…"
+          placeholder="Search name or state…"
           bind:value={search}
         />
         <MultiSelect
@@ -566,11 +549,11 @@
             <span
               class="kind text-muted"
               role="img"
-              aria-label={v.kind === "constant" ? "Constant" : "State"}
-              title={v.kind === "constant" ? "Constant" : "State"}
+              aria-label="State variable"
+              title="State variable"
             >
               <span class="material-symbols-outlined" aria-hidden="true"
-                >{v.kind === "constant" ? "push_pin" : "sensors"}</span
+                >sensors</span
               >
             </span>
             {#if open && editing}
@@ -587,27 +570,21 @@
               </button>
             {/if}
             {#if v.unit}<span class="text-muted">{v.unit}</span>{/if}
-            {#if v.kind === "constant"}
-              <code class="var-value">{v.value}</code>
-            {:else}
-              {#if !open}
-                <code
-                  class="var-value"
-                  class:copyable={!!v.stateId}
-                  title={v.stateId
-                    ? "Right-click for state actions"
-                    : undefined}
-                  oncontextmenu={(event) =>
-                    v.stateId && openStateMenu(event, v.stateId, v)}
-                  >{v.stateId ?? "no state"}</code
-                >
-              {/if}
-              <span class="var-live" class:missing={!stateExists(v.stateId)}
-                >{stateLabel(v)}</span
+            {#if !open}
+              <code
+                class="var-value"
+                class:copyable={!!v.stateId}
+                title={v.stateId ? "Right-click for state actions" : undefined}
+                oncontextmenu={(event) =>
+                  v.stateId && openStateMenu(event, v.stateId, v)}
+                >{v.stateId ?? "no state"}</code
               >
-              {#if stateAgo(v)}<span class="hint text-muted">{stateAgo(v)}</span
-                >{/if}
             {/if}
+            <span class="var-live" class:missing={!stateExists(v.stateId)}
+              >{stateLabel(v)}</span
+            >
+            {#if stateAgo(v)}<span class="hint text-muted">{stateAgo(v)}</span
+              >{/if}
             {#if v.notes}<span class="hint text-muted">{v.notes}</span>{/if}
             <span class="item-actions">
               {#if open}
@@ -618,7 +595,7 @@
                   onclick={save}>Save</button
                 >
               {/if}
-              {#if v.kind === "state" && v.stateId && onopenstate}
+              {#if v.stateId && onopenstate}
                 <IconButton
                   icon="database"
                   label={`Open state ${v.stateId}`}
@@ -643,27 +620,6 @@
                 <code>active</code> are taken.
               </p>
 
-              {#if editing.kind === "constant"}
-                <div class="form-grid">
-                  <label class="field"
-                    ><span class="label-mono">Value</span>
-                    <input type="text" bind:value={editing.value} /></label
-                  >
-                  <label class="field"
-                    ><span class="label-mono">Value type</span>
-                    <select bind:value={editing.type}>
-                      <option value="string">Text</option>
-                      <option value="number">Number</option>
-                      <option value="boolean">True / false</option>
-                    </select></label
-                  >
-                </div>
-                <p class="hint text-muted">
-                  A constant stays here — no ioBroker state is created.
-                </p>
-
-                {@render orgFields()}
-              {:else}
                 <div class="seg">
                   <label class="check">
                     <input
@@ -878,7 +834,6 @@
                     </div>
                   </div>
                 {/if}
-              {/if}
 
               <div class="form-grid">
                 <label class="field"
@@ -973,15 +928,12 @@
 
   {#if pendingDelete}
     <ConfirmModal
-      title={deleteTitle(
-        pendingDelete.kind === "state" ? "variable" : "constant",
-        pendingDelete.name,
-      )}
+      title={deleteTitle("variable", pendingDelete.name)}
       confirmLabel="Remove"
       onConfirm={confirmDelete}
       onCancel={() => (pendingDelete = null)}
     >
-      {#if pendingDelete.kind === "state" && pendingDelete.stateId}
+      {#if pendingDelete.stateId}
         <p class="text-muted">
           The ioBroker state <code>{pendingDelete.stateId}</code> is left in place.
         </p>

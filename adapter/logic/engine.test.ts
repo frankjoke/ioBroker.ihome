@@ -1976,10 +1976,7 @@ it("resolves a global variable name used as the output ref", () => {
     ...h.deps,
     resolveVariable: (name: string) =>
       name === "TestState_Switch"
-        ? {
-            kind: "state" as const,
-            stateId: "ihome.0.Variables.TestState_Switch",
-          }
+        ? { stateId: "ihome.0.Variables.TestState_Switch" }
         : undefined,
   });
   h.attach(engine);
@@ -2211,7 +2208,7 @@ it("uses a global state variable directly as an event source", () => {
   const h = createHarness({ "0_userdata.0.FLAG": false });
   h.deps.resolveVariable = (name) =>
     name === "Alarm"
-      ? { kind: "state", stateId: "0_userdata.0.FLAG" }
+      ? { stateId: "0_userdata.0.FLAG" }
       : undefined;
   const engine = createEngine(d, h.deps);
   h.attach(engine);
@@ -3083,22 +3080,6 @@ it("set() in an expression writes through the normal target path", () => {
   memoryEngine.start();
   expect(memoryEngine.memoryValue("m")).toBe(7);
 
-  const constantHarness = createHarness({ "0_userdata.0.T": 1 });
-  constantHarness.deps.resolveVariable = (name) =>
-    name === "C" ? { kind: "const", value: 5 } : undefined;
-  const constantEngine = createEngine(
-    doc({
-      expr: code('set("C", 1)'),
-      output: { scope: "memory", name: "calcOut" },
-    }),
-    constantHarness.deps,
-  );
-  constantHarness.attach(constantEngine);
-  constantEngine.start();
-  expect(constantHarness.writes).toEqual([]);
-  expect(
-    constantHarness.logs.some((line) => line.message.includes("not writable")),
-  ).toBe(true);
 });
 
 it("state().changed is value-based, not ack-based", () => {
