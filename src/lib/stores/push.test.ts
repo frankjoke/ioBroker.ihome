@@ -145,6 +145,25 @@ it("re-registers an existing subscription with the adapter", async () => {
   ]);
 });
 
+it("loads the public key from the broker when it is not cached yet", async () => {
+  installSupport();
+  h.states.delete("ihome.0.info.pushPublicKey");
+  (h.ioBroker as any).getState = vi.fn(async (id: string) =>
+    id === "ihome.0.info.pushPublicKey" ? { val: "AQID" } : null,
+  );
+  h.pushManager.getSubscription.mockResolvedValue({
+    ...h.subscription,
+    options: { applicationServerKey: new Uint8Array([1, 2, 3]) },
+  });
+  h.notification.permission = "granted";
+  const { initPush } = await load();
+
+  initPush();
+  await vi.waitFor(() => expect(h.sent).toHaveLength(1));
+  expect(h.sent[0].payload.action).toBe("subscribe");
+  delete (h.ioBroker as any).getState;
+});
+
 it("replaces a subscription bound to an old VAPID key", async () => {
   installSupport();
   const existing = {

@@ -272,6 +272,8 @@ class IHome extends utils.Adapter {
    * src/lib/config/variables.ts and src/lib/stores/variables.svelte.ts).
    */
   private variables: Record<string, StateEntry> = {};
+  /** Phone fields whose friendly labels were already reconciled this run. */
+  private phoneLabelsEnsured = new Set<string>();
   private engine?: Engine;
   /** External ids the current engine subscribes to (for unsubscribing). */
   private logicIds: string[] = [];
@@ -1256,6 +1258,8 @@ class IHome extends utils.Adapter {
       type: "string" | "boolean" | "number";
       role: string;
       unit?: string;
+      /** Friendly labels for a boolean state in the tiles detail/tile. */
+      labels?: Record<string, string>;
     }> = [
       { field: "name", name: "Name", type: "string", role: "text" },
       { field: "enabled", name: "Enabled", type: "boolean", role: "switch" },
@@ -1264,6 +1268,7 @@ class IHome extends utils.Adapter {
         name: "At home",
         type: "boolean",
         role: "indicator.state",
+        labels: { true: "At home", false: "Away" },
       },
       {
         field: "homeSource",
@@ -1296,6 +1301,7 @@ class IHome extends utils.Adapter {
         name: "Online",
         type: "boolean",
         role: "indicator.state",
+        labels: { true: "Online", false: "Offline" },
       },
       { field: "connection", name: "Connection", type: "string", role: "text" },
       {
@@ -1303,6 +1309,7 @@ class IHome extends utils.Adapter {
         name: "Local network",
         type: "boolean",
         role: "indicator.state",
+        labels: { true: "Local", false: "Cloud" },
       },
       {
         field: "permission",
@@ -1324,7 +1331,8 @@ class IHome extends utils.Adapter {
       },
     ];
     for (const state of states) {
-      await this.setObjectNotExistsAsync(`phone.${deviceId}.${state.field}`, {
+      const id = `phone.${deviceId}.${state.field}`;
+      await this.setObjectNotExistsAsync(id, {
         type: "state",
         common: {
           name: state.name,
@@ -1333,9 +1341,21 @@ class IHome extends utils.Adapter {
           read: true,
           write: false,
           ...(state.unit ? { unit: state.unit } : {}),
+          ...(state.labels ? { states: state.labels } : {}),
         },
         native: {},
       });
+      // Existing phone folders predate the friendly boolean labels: add them
+      // once per device/field and remember the check for this run.
+      if (state.labels && !this.phoneLabelsEnsured.has(id)) {
+        const obj = await this.getObjectAsync(id);
+        if (obj && !obj.common?.states) {
+          await this.extendObjectAsync(id, {
+            common: { states: state.labels },
+          });
+        }
+        this.phoneLabelsEnsured.add(id);
+      }
     }
   }
 

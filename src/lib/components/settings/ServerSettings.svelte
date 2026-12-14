@@ -661,8 +661,9 @@
   </fieldset>
 
   <!-- Per-device, not a broker setting: reachable without the config PIN
-       because the route gate already asks before the page mounts. -->
-  {#if !section || section === "push"}
+       because the route gate already asks before the page mounts. It shares
+       the Security tab's push section; `visible("push")` includes security. -->
+  {#if !section || visible("push")}
     <PhoneCard />
   {/if}
 

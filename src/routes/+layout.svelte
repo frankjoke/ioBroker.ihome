@@ -47,6 +47,7 @@
     dryRunDeviceMigration,
   } from "#lib/stores/device-migration.svelte.ts";
   import { initPhone } from "#lib/stores/phone.svelte.ts";
+  import { initPush } from "#lib/stores/push.svelte.ts";
   import { getTemplateRegistry } from "#lib/stores/templates.svelte.js";
   import { seedPages } from "#lib/config/pages-ops.ts";
   import { applyTheme, getTheme, themeStorage } from "#lib/theme.svelte.js";
@@ -365,6 +366,9 @@
     getUsedStateIds(); // tracked: the $state version and the id sets
     if (!ioBroker.connected) return;
     ioBroker.syncSubscriptions();
+    // Reconcile the push subscription on every app open, not only when the
+    // Security tab's phone card happens to mount.
+    initPush();
     // Fetch ids that only now became used (a raw slot source added in the
     // editor, a new control): subscribing alone does not load their value.
     void loadUsedStates();

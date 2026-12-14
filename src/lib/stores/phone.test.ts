@@ -28,6 +28,8 @@ async function load() {
 beforeEach(() => {
   h.sent.length = 0;
   h.store.clear();
+  h.ioBroker.states.clear();
+  h.ioBroker.objects.clear();
   h.ioBroker.brokerUrl = "http://192.168.178.9:8082";
   h.ioBroker.sendTo.mockClear();
   vi.stubGlobal("localStorage", {
@@ -305,6 +307,40 @@ it("restarts the watch after a watch error", async () => {
   setPhoneEnabled(false);
 });
 
+it("uses the broker phone.home state as the shared home point", async () => {
+  h.ioBroker.states.set("ihome.0.phone.home", {
+    val: JSON.stringify({ lat: 47, lon: 15, radius: 120 }),
+  });
+  const { homePoint, initPhone } = await load();
+  initPhone();
+  expect(homePoint()).toEqual({ lat: 47, lon: 15, radius: 120 });
+});
+
+it("evaluates a cloud fix against the broker home point", async () => {
+  h.ioBroker.states.set("ihome.0.phone.home", {
+    val: JSON.stringify({ lat: 47, lon: 15, radius: 120 }),
+  });
+  const { initPhone, requestPhoneLocation, setPhoneEnabled } = await load();
+  h.ioBroker.brokerUrl = "https://iobroker.pro";
+  initPhone();
+  setPhoneEnabled(true);
+  h.sent.length = 0;
+  (navigator as any).geolocation.getCurrentPosition = vi.fn((ok: any) =>
+    ok({ coords: { latitude: 48.0005, longitude: 16, accuracy: 20 } }),
+  );
+
+  await requestPhoneLocation();
+  await Promise.resolve();
+
+  const update = h.sent.find((entry) => entry.payload.action === "update");
+  expect(update?.payload.data).toMatchObject({
+    atHome: false,
+    homeSource: "geofence",
+  });
+  expect(update?.payload.data.distance).toBeGreaterThan(100_000);
+  setPhoneEnabled(false);
+});
+
 it("uses the local broker as home without asking for a location", async () => {
   const { initPhone, requestPhoneLocation, setPhoneEnabled } = await load();
   initPhone();
@@ -337,6 +373,22 @@ it("uses the detected model as the default name on a fresh install", async () =>
   const { initPhone, phone } = await load();
   initPhone();
   await vi.waitFor(() => expect(phone.name).toBe("Pixel 7"));
+});
+
+it("does not create a broker phone entry until reporting is enabled", async () => {
+  (navigator as any).userAgentData = {
+    getHighEntropyValues: vi.fn(async () => ({ model: "Pixel 8" })),
+  };
+  const { initPhone } = await load();
+  initPhone();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(
+    h.sent.filter(
+      (entry) =>
+        entry.payload.action === "register" ||
+        entry.payload.action === "update",
+    ),
+  ).toHaveLength(0);
 });
 
 it("keeps a stored custom name instead of the detected model", async () => {

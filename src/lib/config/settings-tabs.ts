@@ -48,7 +48,7 @@ export const SETTINGS_TABS: readonly {
   {
     id: "security",
     label: "Security",
-    hint: "PIN, sessions, Caddy and phone push.",
+    hint: "PIN, sessions, Caddy, phone presence and push.",
     icon: "shield",
   },
   {

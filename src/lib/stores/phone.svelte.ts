@@ -1,5 +1,6 @@
 import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import { isLocalBroker } from "#lib/stores/connection.svelte.ts";
+import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
 import {
   distanceMeters,
   homeFromSystemConfig,
@@ -134,11 +135,13 @@ async function applyDetectedName(): Promise<void> {
   if (!detected || phone.name !== DEFAULT_NAME) return;
   phone.name = detected;
   saveSettings();
-  send("update", {
-    action: "update",
-    deviceId: phone.deviceId,
-    data: { name: detected },
-  });
+  if (phone.enabled) {
+    send("update", {
+      action: "update",
+      deviceId: phone.deviceId,
+      data: { name: detected },
+    });
+  }
 }
 
 function saveSettings(): void {
@@ -280,9 +283,26 @@ function attachListeners(): void {
   });
 }
 
+/** The shared home point lives in the broker so every phone uses the same one. */
+function phoneHomeId(): string {
+  return `${ioBroker.namespace}.phone.home`;
+}
+
+function brokerHome(): PhoneHome | null {
+  const raw = ioBroker.states.get(phoneHomeId())?.val;
+  if (raw === undefined || raw === null || raw === "") return null;
+  if (typeof raw !== "string") return validHome(raw);
+  try {
+    return validHome(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
 export function initPhone(): void {
   if (initialized) return;
   initialized = true;
+  registerProgramStateId(phoneHomeId());
   const hadSettings = readSettings();
   saveSettings();
   if (!hadSettings) void applyDetectedName();
@@ -330,11 +350,13 @@ export function setPhoneName(name: string): void {
   if (!next) return;
   phone.name = next;
   saveSettings();
-  send("update", {
-    action: "update",
-    deviceId: phone.deviceId,
-    data: { name: next },
-  });
+  if (phone.enabled) {
+    send("update", {
+      action: "update",
+      deviceId: phone.deviceId,
+      data: { name: next },
+    });
+  }
 }
 
 export function setPhoneHome(home: PhoneHome | null): void {
@@ -360,7 +382,11 @@ export function pausePhone(paused: boolean): void {
 }
 
 export function homePoint(): PhoneHome | null {
-  return phone.home ?? homeFromSystemConfig(ioBroker.systemConfig);
+  return (
+    brokerHome() ??
+    phone.home ??
+    homeFromSystemConfig(ioBroker.systemConfig)
+  );
 }
 
 function stopWatch(): void {

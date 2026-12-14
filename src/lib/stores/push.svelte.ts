@@ -40,6 +40,23 @@ function publicKey(): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+/** The public key from the cache, else fetched directly once the connection
+ *  exists — a cold app start may run before used states were loaded. */
+async function loadedPublicKey(): Promise<string> {
+  const key = publicKey();
+  if (key) return key;
+  if (typeof ioBroker.getState !== "function") return "";
+  try {
+    const state = await ioBroker.getState(
+      `${ioBroker.namespace}.${PUBLIC_KEY_STATE}`,
+      true,
+    );
+    return typeof state?.val === "string" ? state.val.trim() : "";
+  } catch {
+    return "";
+  }
+}
+
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -76,7 +93,7 @@ export function initPush(): void {
   if (!push.supported) return;
   void serviceWorker()
     .then(async (reg) => {
-      const key = publicKey();
+      const key = await loadedPublicKey();
       const subscription = await reg.pushManager.getSubscription();
       const matches =
         !!subscription &&
