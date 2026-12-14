@@ -95,9 +95,17 @@ export function phoneDecision(
 ): PhoneDecision {
   if (!location) return { atHome: null, homeSource: "none", location: null };
   if (!home) return { atHome: null, homeSource: "none", location };
-  return isAtHome(location, home)
-    ? { atHome: true, homeSource: "geofence", location: null }
-    : { atHome: false, homeSource: "geofence", location };
+  const distance = distanceMeters(location, home);
+  if (distance <= home.radius) {
+    return { atHome: true, homeSource: "geofence", location: null };
+  }
+  // A coarse fix (e.g. network location, ±2 km) cannot prove the phone is
+  // away when the uncertainty circle still reaches home.
+  const accuracy = Math.max(0, location.accuracy ?? 0);
+  if (accuracy > 0 && distance <= home.radius + accuracy) {
+    return { atHome: null, homeSource: "geofence", location };
+  }
+  return { atHome: false, homeSource: "geofence", location };
 }
 
 export function locationText(

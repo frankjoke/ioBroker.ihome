@@ -75,6 +75,16 @@ it("decides home from a fix or the absence of one", () => {
     homeSource: "geofence",
     location: away,
   });
+  // A coarse network fix whose uncertainty reaches home is not confidently
+  // "away": the phone may still be at home.
+  const coarse = { lat: 48.01, lon: 16, ts: 1, accuracy: 2000 };
+  expect(phoneDecision(coarse, home)).toEqual({
+    atHome: null,
+    homeSource: "geofence",
+    location: coarse,
+  });
+  const precise = { lat: 48.01, lon: 16, ts: 1, accuracy: 30 };
+  expect(phoneDecision(precise, home).atHome).toBe(false);
 });
 
 it("renders a readable location and map link", () => {

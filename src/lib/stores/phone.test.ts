@@ -200,7 +200,47 @@ it("reports the fix when outside the geofence", async () => {
     lon: 16,
   });
   expect(update?.payload.data.mapUrl).toContain("openstreetmap.org");
+  expect(
+    (navigator as any).geolocation.getCurrentPosition,
+  ).toHaveBeenCalledWith(
+    expect.any(Function),
+    expect.any(Function),
+    expect.objectContaining({ enableHighAccuracy: true }),
+  );
   setPhoneEnabled(false);
+});
+
+it("does not overwrite the last presence before a fresh fix arrives", async () => {
+  h.store.set(
+    "__VISUAL__:phone",
+    JSON.stringify({ deviceId: "phone-1", name: "Phone", enabled: true }),
+  );
+  h.ioBroker.brokerUrl = "https://iobroker.pro";
+  (navigator as any).geolocation.getCurrentPosition = vi.fn();
+  (navigator as any).geolocation.watchPosition = vi.fn(() => 1);
+  const { initPhone } = await load();
+  initPhone();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(h.sent.some((entry) => entry.payload.action === "register")).toBe(
+    true,
+  );
+  expect(h.sent.some((entry) => entry.payload.action === "update")).toBe(
+    false,
+  );
+});
+
+it("requests a location on start even without the permissions API", async () => {
+  h.store.set(
+    "__VISUAL__:phone",
+    JSON.stringify({ deviceId: "phone-1", name: "Phone", enabled: true }),
+  );
+  h.ioBroker.brokerUrl = "https://iobroker.pro";
+  const getCurrentPosition = vi.fn();
+  (navigator as any).geolocation.getCurrentPosition = getCurrentPosition;
+  (navigator as any).geolocation.watchPosition = vi.fn(() => 1);
+  const { initPhone } = await load();
+  initPhone();
+  await vi.waitFor(() => expect(getCurrentPosition).toHaveBeenCalled());
 });
 
 it("reports a denied permission without a location", async () => {

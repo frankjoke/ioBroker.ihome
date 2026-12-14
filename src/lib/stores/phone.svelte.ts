@@ -233,7 +233,6 @@ function registerPhone(): void {
 
 function startPhone(): void {
   registerPhone();
-  reportPhone(false);
   if (heartbeat) clearInterval(heartbeat);
   heartbeat = setInterval(() => reportPhone(false), HEARTBEAT_MS);
 }
@@ -250,10 +249,11 @@ async function geolocationPermission(): Promise<string | null> {
 }
 
 async function resumeLocation(): Promise<void> {
-  if (!phone.enabled || phone.paused) return;
-  if ((await geolocationPermission()) === "granted") {
-    void requestPhoneLocation();
-  }
+  if (!phone.enabled || phone.paused || !navigator.geolocation) return;
+  // Only a denied permission stops us; an unavailable Permissions API (some
+  // mobile browsers) must still ask geolocation — the browser enforces it.
+  if ((await geolocationPermission()) === "denied") return;
+  void requestPhoneLocation();
 }
 
 function stopPhone(): void {
@@ -447,11 +447,11 @@ function startWatch(): void {
       // The one-shot request reports the permission error; keep the watch quiet.
       watchId = null;
     },
-    { enableHighAccuracy: false, maximumAge: 60_000, timeout: 10_000 },
+    { enableHighAccuracy: true, maximumAge: 60_000, timeout: 15_000 },
   );
 }
 
-/** Request a coarse fix; the card uses the result for “set home”. */
+/** Request a fresh fix; the card uses the result for “set home”. */
 export async function requestPhoneLocation(): Promise<PhoneLocation | null> {
   if (!navigator.geolocation) {
     phone.status.permission = "unsupported";
@@ -500,7 +500,7 @@ export async function requestPhoneLocation(): Promise<PhoneLocation | null> {
         if (phone.enabled && !phone.paused) reportPhone();
         resolve(null);
       },
-      { enableHighAccuracy: false, maximumAge: 60_000, timeout: 10_000 },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 },
     );
   });
 }
@@ -527,7 +527,7 @@ export function getPhoneFix(): Promise<PhoneLocation | null> {
         phone.status.permission = error.code === 1 ? "denied" : "prompt";
         resolve(null);
       },
-      { enableHighAccuracy: false, maximumAge: 60_000, timeout: 10_000 },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 },
     );
   });
 }
