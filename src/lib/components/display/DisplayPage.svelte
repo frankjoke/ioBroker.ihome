@@ -30,6 +30,7 @@
   } from "#lib/config/layout-ops.ts";
   import { editTile } from "#lib/config/tile-ops.ts";
   import { DEFAULT_SPAN, resizeSpan } from "#lib/config/size-ops.ts";
+  import { resizeGripAt } from "#lib/config/resize-grip.ts";
   import { createLongPress } from "#lib/utils/long-press.ts";
   import { toast } from "#lib/stores/toasts.svelte.ts";
   import type { Page, PageRegistry, Size } from "#lib/types/display.ts";
@@ -278,8 +279,9 @@
   function stopDragScroll(node: HTMLElement) {
     const stop = (event: TouchEvent) => {
       // Block scroll on the first move after the hold too, or the browser
-      // cancels the pointer before the drag can start.
-      if (drag || touchDrag?.armed) event.preventDefault();
+      // cancels the pointer before the drag can start. A touch resize owns
+      // the finger from its first move.
+      if (drag || resizing || touchDrag?.armed) event.preventDefault();
     };
     node.addEventListener("touchmove", stop, { passive: false });
     return {
@@ -409,6 +411,15 @@
     if (event.button !== 0) return;
     if (event.pointerType === "touch") {
       if (!sheet.open) return;
+      // The selected tile's visible right/bottom/corner grips start a resize
+      // before hit-testing, so the finger target may reach past the tile edge.
+      const target = selectedResizeTarget();
+      if (target && resizeGripAt(target.rect, event.clientX, event.clientY)) {
+        clearTouchDrag();
+        longPress.cancel();
+        startResize(event);
+        return;
+      }
       const hit = hitAt(event.clientX, event.clientY);
       if (hit?.kind === "tile") {
         picked = hit;

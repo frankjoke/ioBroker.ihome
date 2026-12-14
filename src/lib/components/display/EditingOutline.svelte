@@ -15,8 +15,9 @@
   />
 </svg>
 
-<!-- The selected tile's resize affordances: mouse/pen only. The pick layer
-     above the display owns the gesture; these marks only show where it bites. -->
+<!-- The selected tile's resize affordances. The pick layer above the display
+     owns the gesture (mouse/pen on the edge; touch on the nearest grip's finger
+     target); these marks only show where it bites. -->
 {#if grips}
   <div class="grips" class:inset aria-hidden="true">
     <span class="grip right"></span>
@@ -111,10 +112,24 @@
     bottom: 1px;
   }
 
-  /* Touch has no hover and keeps the drag handle; resizing is a mouse gesture. */
+  /* Coarse pointers see the grips and need a slightly larger visual target;
+     the finger radius in resize-grip.ts is larger still. */
   @media (pointer: coarse) {
-    .grips {
-      display: none;
+    .grip.right {
+      width: 10px;
+      height: 34px;
+      right: -9px;
+    }
+    .grip.bottom {
+      width: 34px;
+      height: 10px;
+      bottom: -9px;
+    }
+    .grip.corner {
+      width: 20px;
+      height: 20px;
+      right: -10px;
+      bottom: -10px;
     }
   }
 
