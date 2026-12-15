@@ -58,8 +58,20 @@
   const namespaces = $derived(namespaceOptions(objects, ioBroker.namespace));
 
   let editing = $state<GlobalVariable | null>(null);
+  let inlineForm = $state<HTMLElement>();
   $effect(() => {
     hasOpenEditor = editing !== null;
+  });
+  $effect(() => {
+    const id = editing?.id;
+    if (!id || !inlineForm) return;
+    const reduce = globalThis.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    (inlineForm.parentElement ?? inlineForm).scrollIntoView({
+      block: "nearest",
+      behavior: reduce ? "auto" : "smooth",
+    });
   });
   let picking = $state(false);
   let formError = $state("");
@@ -613,7 +625,7 @@
             </span>
           </div>
           {#if open && editing}
-            <div class="item-editor">
+            <div class="item-editor" bind:this={inlineForm}>
               <p class="hint text-muted">
                 No dots or spaces — the name <em>is</em> the reference, e.g. in
                 a formula. <code>sum</code>, <code>get</code> and
