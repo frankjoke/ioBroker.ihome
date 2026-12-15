@@ -260,6 +260,21 @@ function directStates(
   return out;
 }
 
+/** If no group/device object exists in the cache, fall back to the state's
+ *  parent folder instead of the whole adapter. */
+function groupWithParentFallback(
+  stateId: string,
+  candidate: string,
+): string {
+  const parts = String(stateId ?? "")
+    .split(".")
+    .filter(Boolean);
+  const adapter = parts.slice(0, 2).join(".");
+  return candidate === adapter && parts.length > 2
+    ? parts.slice(0, -1).join(".")
+    : candidate;
+}
+
 /**
  * The anchor's siblings, in the same order the template auto-fill uses: the
  * anchor and its alias bases, the alias base group, the alias group, then the
@@ -267,8 +282,9 @@ function directStates(
  * sibling with that name (the raw state stays reachable via `get("<id>")`).
  * Every raw sibling is named by its id leaf; the broker's localized name is
  * only a secondary alias, added while that name is still free. Only direct
- * children of the nearest channel/device are named: a fallback to the adapter
- * instance must not flood `$.` with the whole adapter.
+ * children of the nearest channel/folder/device are named; when none of those
+ * objects is in the cache, the state's parent folder is used — never the whole
+ * adapter.
  */
 export function overrideGroup(
   stateId: string,
@@ -279,9 +295,17 @@ export function overrideGroup(
   const target = resolveVariable(stateId, variables);
   const anchor = target?.stateId ?? stateId;
   const bases = aliasBaseIds(objects.get(anchor));
-  const aliasGroup = groupOfState(anchor, objects, true);
-  const baseGroups = bases.map((id) => groupOfState(id, objects, true));
-  const deviceGroup = deviceGroupOfState(anchor, objects);
+  const aliasGroup = groupWithParentFallback(
+    anchor,
+    groupOfState(anchor, objects, true),
+  );
+  const baseGroups = bases.map((id) =>
+    groupWithParentFallback(id, groupOfState(id, objects, true)),
+  );
+  const deviceGroup = groupWithParentFallback(
+    anchor,
+    deviceGroupOfState(anchor, objects),
+  );
   const stateIds = [
     ...new Set([
       anchor,

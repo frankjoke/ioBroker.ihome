@@ -240,6 +240,36 @@ describe("overrideGroup", () => {
     expect(group.names.size).toBe(4);
   });
 
+  it("falls back to the upper folder when no group object is cached", () => {
+    const objects = new Map<string, any>([
+      [
+        "0_userdata.0.Heizung.Solltemperatur",
+        { type: "state", common: { name: "Solltemperatur" } },
+      ],
+      [
+        "0_userdata.0.Heizung.Nachtabsenkung",
+        { type: "state", common: { name: "Nachtabsenkung" } },
+      ],
+      [
+        "0_userdata.0.Andere.Temperatur",
+        { type: "state", common: { name: "Temperatur" } },
+      ],
+    ]);
+    const group = overrideGroup(
+      "0_userdata.0.Heizung.Solltemperatur",
+      objects,
+      emptyOverrideRegistry(),
+    );
+    expect([...group.names.keys()]).toEqual([
+      "solltemperatur",
+      "nachtabsenkung",
+    ]);
+    expect(group.names.get("nachtabsenkung")?.stateId).toBe(
+      "0_userdata.0.Heizung.Nachtabsenkung",
+    );
+    expect(group.names.has("temperatur")).toBe(false);
+  });
+
   it("lets an override name win over a raw sibling", () => {
     const ctx = fixtureGroup({ temperature: 21 }, [
       {
