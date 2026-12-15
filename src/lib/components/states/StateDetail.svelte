@@ -398,7 +398,7 @@
           : "The override could not be saved.",
       );
     }
-    openOverrideId = next.id;
+    openOverrideId = null;
     toast.success(`Override “${next.name}” saved.`);
   }
 
