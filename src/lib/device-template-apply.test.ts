@@ -96,6 +96,16 @@ it("rejects an invalid template before planning", () => {
   ).toThrow();
 });
 
+it("creates the device container as a channel under folder ancestors", async () => {
+  await createTemplateStates([], "ihome.0.Devices.TestDevice");
+  expect(mock.objects.get("ihome.0.Devices")?.type).toBe("folder");
+  expect(mock.objects.get("ihome.0.Devices.TestDevice")?.type).toBe("channel");
+  // Re-applying accepts the existing channel instead of rejecting it.
+  await expect(
+    createTemplateStates([], "ihome.0.Devices.TestDevice"),
+  ).resolves.toBeUndefined();
+});
+
 it("rejects a base state outside the adapter namespace", async () => {
   await expect(createTemplateStates([], "0_userdata.0.X")).rejects.toThrow(
     "base state must start with ihome.0.",

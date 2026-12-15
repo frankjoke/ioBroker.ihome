@@ -74,21 +74,30 @@ async function ensureFolderPath(baseState: string): Promise<void> {
     throw new Error(`base state may not use the ${parts[0]} folder`);
   }
   let id = namespace;
-  for (const part of parts) {
+  for (let index = 0; index < parts.length; index++) {
+    const part = parts[index];
     id += `.${part}`;
     const known = await readStateObject(id);
     if (known) {
-      if (known.type !== "folder") throw new Error(`${id} is not a folder`);
+      if (
+        known.type !== "folder" &&
+        known.type !== "channel" &&
+        known.type !== "device"
+      ) {
+        throw new Error(`${id} is not a folder`);
+      }
       continue;
     }
-    const folder = {
+    // The last segment is the device container: a channel (like the other
+    // iHome devices), so the web adapter's initial object load includes it.
+    const entry = {
       _id: id,
-      type: "folder",
+      type: index === parts.length - 1 ? "channel" : "folder",
       common: { name: part },
       native: {},
     };
-    await ioBroker.emitAsync("setObject", id, folder);
-    ioBroker.objects?.update(id, folder);
+    await ioBroker.emitAsync("setObject", id, entry);
+    ioBroker.objects?.update(id, entry);
   }
 }
 
