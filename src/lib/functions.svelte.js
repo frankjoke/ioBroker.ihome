@@ -13,6 +13,7 @@ import {
   setFunctionSaveFailed,
 } from "#lib/stores/functions.svelte.ts";
 import { migrateFunctionLibrary } from "#lib/config/functions.ts";
+import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
 
 let initPromise = null;
 let saveTimer = null;
@@ -55,6 +56,7 @@ async function ensureFunctionObject() {
 }
 
 export function saveFunctions() {
+  registerProgramStateId(functionListId(ioBroker.namespace));
   clearTimeout(saveTimer);
   const snapshot = JSON.stringify(getFunctionLibrary());
   saveTimer = setTimeout(() => {
@@ -79,6 +81,9 @@ export function saveFunctions() {
 }
 
 export function initFunctions() {
+  // Live edits from another tab/tool arrive through stateChange; this id must
+  // be in the used set or the connection filter drops the event.
+  registerProgramStateId(functionListId(ioBroker.namespace));
   if (!initPromise) {
     initPromise = (async () => {
       const until = Date.now() + 10_000;
