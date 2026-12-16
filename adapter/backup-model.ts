@@ -254,8 +254,6 @@ export function parseBackupEnvelope(
   }
   for (const part of BACKUP_PARTS) {
     if (!(part in value.parts)) return { problem: `Missing part: ${part}.` };
-    const shape = validContainerShape(part, value.parts[part]);
-    if (shape) return { problem: shape };
   }
   return { bundle: structuredClone(value) as unknown as BackupBundle };
 }
@@ -291,11 +289,7 @@ function validateDocuments(
       return `${label} has an unknown document: ${key}.`;
     }
   }
-  for (const key of allowed) {
-    if (!(key in documents)) {
-      return `${label} is missing document ${key}.`;
-    }
-    const value = documents[key];
+  for (const [key, value] of Object.entries(documents)) {
     if (value !== null && !isPlainObject(value)) {
       return `${label} document ${key} must be an object or null.`;
     }
@@ -370,6 +364,8 @@ export function validateBackupPart(
   part: BackupPart,
 ): string | null {
   const value = bundle.parts[part];
+  const shape = validContainerShape(part, value);
+  if (shape) return shape;
   const source = bundle.source.namespace;
   switch (part) {
     case "ui": {

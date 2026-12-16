@@ -451,6 +451,61 @@ describe("backup apply", () => {
     expect(target.states.get("ihome.0.info.pushSubscriptions")?.val).toBe("[]");
   });
 
+  it("dedupes migrated legacy file plugins in native.plugins", async () => {
+    const source = fakeWithSetup("ihome.0");
+    source.native.plugins = [
+      {
+        id: "external-access",
+        name: "External Access",
+        enabled: true,
+        timeoutMs: 5000,
+        debug: false,
+        settings: { dir: "/old" },
+      },
+      {
+        id: "clock",
+        name: "Clock",
+        enabled: true,
+        timeoutMs: 5000,
+        debug: false,
+      },
+    ];
+    const bundle = await exportBackup(source);
+    expect(
+      bundle.parts.plugins.nativePlugins.map((p) => p.id).sort(),
+    ).toEqual(["clock", "external-access"]);
+
+    const target = fakeEmpty("ihome.0");
+    target.native.plugins = [
+      {
+        id: "external-access",
+        name: "External",
+        builtin: true,
+        enabled: true,
+        timeoutMs: 5000,
+        debug: false,
+      },
+      {
+        id: "other",
+        name: "Other",
+        enabled: false,
+        timeoutMs: 5000,
+        debug: false,
+      },
+    ];
+    const result = await applyBackup(target, bundle, ["plugins"]);
+    expect(result.ok).toBe(true);
+    const plugins = target.native.plugins as Record<string, unknown>[];
+    const ids = plugins.map((p) => p.id);
+    expect(ids.filter((id) => id === "external-access")).toHaveLength(1);
+    expect(ids).toContain("clock");
+    expect(ids).not.toContain("other");
+    expect(plugins.find((p) => p.id === "external-access")).toMatchObject({
+      name: "External Access",
+      settings: { dir: "/old" },
+    });
+  });
+
   it("clears target documents whose backup document is null", async () => {
     const source = fakeWithSetup("ihome.0");
     source.states.set("ihome.0.config.functionList", { val: "", ack: true });
@@ -539,6 +594,25 @@ describe("backup preview and command parsing", () => {
     );
     const templates = reply.preview.parts.find((p) => p.part === "templates");
     expect(templates?.fileChanges).toEqual({ add: 1, replace: 0, delete: 0 });
+  });
+
+  it("ignores a structurally corrupt unselected part in preview and apply", async () => {
+    const host = fakeWithSetup();
+    const bundle = await exportBackup(host);
+    const corrupt = {
+      ...bundle,
+      parts: {
+        ...bundle.parts,
+        templates: {},
+        server: { native: "bad", objects: "bad" },
+      },
+    };
+    const preview = await previewBackup(host, corrupt, ["ui"]);
+    expect(preview.ok).toBe(true);
+    const allPreview = await previewBackup(host, corrupt);
+    expect(allPreview.ok).toBe(false);
+    const result = await applyBackup(host, corrupt, ["ui"]);
+    expect(result.ok).toBe(true);
   });
 
   it("rejects invalid preview bundles and selections", async () => {

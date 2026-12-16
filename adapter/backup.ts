@@ -1,7 +1,7 @@
 // Backup orchestration: reads/writes objects, states, native config and
 // ihome.meta files through the small BackupHost surface implemented by main.ts.
 
-import { BUILTIN_PLUGINS, LEGACY_BUILTIN_PLUGINS } from "./plugin-ops";
+import { BUILTIN_PLUGINS } from "./plugin-ops";
 import {
   BACKUP_FORMAT,
   BACKUP_PARTS,
@@ -73,7 +73,7 @@ const FILE_ROOTS: Partial<Record<BackupPart, readonly string[]>> = {
 };
 
 const BUILTIN_IDS = new Set<string>(
-  [...BUILTIN_PLUGINS, ...LEGACY_BUILTIN_PLUGINS].map((plugin) => plugin.id),
+  BUILTIN_PLUGINS.map((plugin) => plugin.id),
 );
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -798,7 +798,24 @@ async function applyPluginsPart(
   const backedUp = Array.isArray(value.nativePlugins)
     ? (value.nativePlugins as Record<string, unknown>[])
     : [];
-  const nextPlugins = [...builtins, ...structuredClone(backedUp)];
+  const nextPlugins: Record<string, unknown>[] = [];
+  const indexById = new Map<string, number>();
+  const put = (entry: Record<string, unknown>): void => {
+    const id = typeof entry.id === "string" && entry.id ? entry.id : "";
+    if (!id) {
+      nextPlugins.push(entry);
+      return;
+    }
+    const existing = indexById.get(id);
+    if (existing === undefined) {
+      indexById.set(id, nextPlugins.length);
+      nextPlugins.push(entry);
+    } else {
+      nextPlugins[existing] = entry;
+    }
+  };
+  for (const entry of builtins) put(structuredClone(entry));
+  for (const entry of backedUp) put(structuredClone(entry));
   if (JSON.stringify(nextPlugins) === JSON.stringify(currentPlugins)) {
     return false;
   }
