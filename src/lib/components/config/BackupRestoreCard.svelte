@@ -268,13 +268,15 @@
               onchange={(event) =>
                 togglePart(part.part, event.currentTarget.checked)}
             />
-            <span>{part.part} — {PART_LABELS[part.part]}</span>
-            <span class="hint text-muted">
-              {part.documents} docs · {part.objects} objects · {part.states} states ·
-              {part.files} files · {formatBytes(part.bytes)}
-              {#if part.fileChanges.add || part.fileChanges.replace || part.fileChanges.delete}
-                · +{part.fileChanges.add} ~{part.fileChanges.replace} -{part.fileChanges.delete}
-              {/if}
+            <span class="backup-part-text">
+              {part.part} — {PART_LABELS[part.part]}
+              <span class="backup-part-meta">
+                {part.documents} docs · {part.objects} objects · {part.states} states ·
+                {part.files} files · {formatBytes(part.bytes)}
+                {#if part.fileChanges.add || part.fileChanges.replace || part.fileChanges.delete}
+                  · +{part.fileChanges.add} ~{part.fileChanges.replace} -{part.fileChanges.delete}
+                {/if}
+              </span>
             </span>
           </label>
         {/each}
@@ -340,6 +342,18 @@
 </div>
 
 <style>
+  .hint {
+    font-size: var(--body-sm);
+    margin: 0;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    width: 100%;
+  }
+
   .backup-card {
     display: flex;
     flex-direction: column;
@@ -370,7 +384,7 @@
   .backup-panel {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: 0.25rem;
     width: 100%;
   }
 
@@ -396,11 +410,23 @@
   }
 
   .backup-part {
+    width: 100%;
+  }
+
+  .backup-part-text {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    align-items: baseline;
+    flex-direction: column;
+    gap: 0.25rem;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .backup-part-meta {
     font-size: var(--body-sm);
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--text-muted);
   }
 
   .backup-warnings,
