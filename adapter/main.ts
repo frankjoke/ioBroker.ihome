@@ -146,6 +146,14 @@ import {
   type PushSubscriptionRecord,
 } from "./push-ops";
 import { uiMessage } from "./ui-message";
+import {
+  applyBackup,
+  exportBackup,
+  parseBackupMessage,
+  previewBackup,
+  type BackupHost,
+} from "./backup";
+import type { BackupPart } from "./backup-model";
 
 // JSON documents the dashboard reads and writes. The adapter owns the objects;
 // the SPA (served by the web adapter at /ihome/) edits the values. Everything
@@ -174,6 +182,14 @@ const LEGACY_PREFIX = "0_userdata.0.Test.AiHome.";
 
 /** How often the adapter logs that it is still alive. */
 const HEARTBEAT_MS = 10 * 60 * 1000;
+
+function backupTimestamp(date: Date): string {
+  const pad = (value: number): string => String(value).padStart(2, "0");
+  return (
+    `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}` +
+    `-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`
+  );
+}
 
 /** `writeFileAsync` takes binary too; the plugin host type only says text. */
 interface BinaryFileHost {
@@ -346,6 +362,8 @@ class IHome extends utils.Adapter {
   private pluginSettingsText = "";
   /** Serializes plugin management commands. */
   private pluginsTail: Promise<unknown> = Promise.resolve();
+  /** Serializes backup export/preview/apply commands. */
+  private backupTail: Promise<unknown> = Promise.resolve();
 
   public constructor(options: Partial<utils.AdapterOptions> = {}) {
     super({ ...options, name: "ihome" });
@@ -364,6 +382,7 @@ class IHome extends utils.Adapter {
       else if (obj.command === "plugins") void this.onPluginsMessage(obj);
       else if (obj.command === "states") void this.onStatesMessage(obj);
       else if (obj.command === "options") void this.onOptionsMessage(obj);
+      else if (obj.command === "backup") void this.onBackupMessage(obj);
     });
   }
 
@@ -2111,6 +2130,327 @@ class IHome extends utils.Adapter {
     return views;
   }
 
+  private createPluginHostInstance(): PluginHost {
+    return createPluginHost(
+      this.pluginConfig,
+      (plugin, runtime) =>
+        createPluginApi(plugin.id, {
+          namespace: this.namespace,
+          config: this.config as Record<string, unknown>,
+          networkDevices: this.networkDeviceList,
+          getState: (id) => this.getStateAsync(id),
+          setState: (id, value, ack) =>
+            this.setStateAsync(id, {
+              val: value as ioBroker.StateValue,
+              ack,
+            }),
+          getForeignState: (id) => this.getForeignStateAsync(id),
+          setForeignState: (id, value, ack) =>
+            this.setForeignStateAsync(id, {
+              val: value as ioBroker.StateValue,
+              ack,
+            }),
+          getObject: async (id) =>
+            (await this.getObjectAsync(id)) as unknown as Record<
+              string,
+              unknown
+            > | null,
+          getForeignObject: async (id) =>
+            (await this.getForeignObjectAsync(id)) as unknown as Record<
+              string,
+              unknown
+            > | null,
+          setObject: async (id, object) =>
+            this.setObjectAsync(id, object as ioBroker.SettableObject),
+          setForeignObject: async (id, object) =>
+            this.setForeignObjectAsync(id, object as ioBroker.SettableObject),
+          sendTo: (instance, command, payload) =>
+            this.sendToAsync(instance, command, payload),
+          settings: () => runtime.settings,
+          debug: () => runtime.debug,
+          log: {
+            debug: (message) => this.log.debug(message),
+            info: (message) => this.log.info(message),
+            warn: (message) => this.log.warn(message),
+            error: (message) => this.log.error(message),
+          },
+        }),
+      {
+        ...createHistoryPlugins(),
+        ...createNetworkPlugins(),
+        ...createHttpPlugins(),
+        ...createExternalAccessPlugins(),
+        ...createTechnitiumPlugins(),
+      },
+      (level, message) => this.log[level](message),
+    );
+  }
+
+  private async onBackupMessage(obj: ioBroker.Message): Promise<void> {
+    if (obj.command !== "backup") return;
+    const reply = (result: unknown): void => {
+      if (obj.callback)
+        this.sendTo(obj.from, obj.command, result, obj.callback);
+    };
+    const run = this.backupTail.then(
+      () => this.handleBackupMessage(obj.message),
+      () => this.handleBackupMessage(obj.message),
+    );
+    this.backupTail = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    try {
+      reply(await run);
+    } catch (error) {
+      this.log.warn(`backup: ${String(error)}`);
+      reply({ ok: false, error: String(error), applied: [] });
+    }
+  }
+
+  private async handleBackupMessage(message: unknown): Promise<unknown> {
+    const parsed = parseBackupMessage(message);
+    if ("problem" in parsed) {
+      return { ok: false, error: parsed.problem, applied: [] };
+    }
+    const command = parsed.message;
+    const host = this.backupHost();
+    if (command.action === "export") {
+      const backup = await exportBackup(host);
+      const fileName = `ihome-backup-${this.namespace}-${backupTimestamp(new Date())}.json`;
+      this.log.info(
+        `backup export: ${Object.keys(backup.parts).length} parts`,
+      );
+      return { ok: true, backup, fileName };
+    }
+    if (command.action === "preview") {
+      return previewBackup(host, command.backup, command.parts);
+    }
+    const result = await applyBackup(host, command.backup, command.parts);
+    if (!result.ok) return result;
+    try {
+      await this.reloadAfterBackup(result.applied);
+    } catch (error) {
+      this.log.warn(`backup reload: ${String(error)}`);
+      return { ok: false, error: String(error), applied: result.applied };
+    }
+    this.log.info(`backup apply: ${result.applied.join(", ")}`);
+    return result;
+  }
+
+  private async reloadAfterBackup(applied: BackupPart[]): Promise<void> {
+    const selected = new Set(applied);
+    if (
+      selected.has("variables") ||
+      selected.has("logic") ||
+      selected.has("functions") ||
+      selected.has("states")
+    ) {
+      await this.loadVariables();
+      await this.loadLogics();
+    }
+    if (selected.has("states")) {
+      await this.loadDerivedHistory().catch((error) =>
+        this.log.warn(`derived history: ${String(error)}`),
+      );
+    }
+    if (selected.has("ui")) {
+      const overrideState = await this.getForeignStateAsync(
+        overrideListId(this.namespace),
+      );
+      await this.applyOverrideList(overrideState?.val).catch((error) =>
+        this.log.warn(`overrides: ${String(error)}`),
+      );
+    }
+    if (selected.has("plugins")) {
+      await this.reloadPluginsAfterRestore();
+    }
+    if (selected.has("server")) {
+      this.pushSubscriptions = await this.loadPushSubscriptions();
+    }
+  }
+
+  private async reloadPluginsAfterRestore(): Promise<void> {
+    const old = this.pluginHost;
+    this.pluginHost = undefined;
+    if (old) {
+      try {
+        await old.stop();
+      } catch (error) {
+        this.log.warn(`plugins did not stop cleanly: ${String(error)}`);
+      }
+    }
+    const doc: PluginSettingsDocument = (await this.readPluginSettings()) ?? {
+      version: 1,
+      settings: {},
+      staged: [],
+      removals: [],
+    };
+    const rawPlugins = (this.config as { plugins?: unknown }).plugins;
+    const seeded = seedBuiltinPlugins(
+      pluginConfigWithBuiltins(rawPlugins),
+      undefined,
+      (message) => this.log.warn(message),
+    );
+    let plugins = mergePluginSettings(seeded, doc);
+    this.pluginProblems.clear();
+    plugins = await this.mergePluginFiles(plugins);
+    this.pluginConfig = plugins;
+    this.pluginSettings = {
+      ...doc,
+      settings: pluginSettingsDoc(plugins, doc.settings).settings,
+    };
+    this.pluginSettingsText = JSON.stringify(doc);
+    await this.syncCollections();
+    this.pluginHost = this.createPluginHostInstance();
+    await this.pluginHost.start();
+  }
+
+  private async listMetaFiles(root: string): Promise<string[]> {
+    const walk = async (dir: string, top: boolean): Promise<string[]> => {
+      let rows: { file?: string; isDir?: boolean }[] | undefined;
+      try {
+        rows = (await this.readDirAsync(
+          "ihome.meta",
+          dir,
+        )) as unknown as { file?: string; isDir?: boolean }[];
+      } catch (error) {
+        if (top) return [];
+        throw error;
+      }
+      if (!Array.isArray(rows)) {
+        if (top) return [];
+        throw new Error(`not a folder: ihome.meta/${dir}`);
+      }
+      const out: string[] = [];
+      for (const row of rows) {
+        const name = typeof row?.file === "string" ? row.file : "";
+        if (!name) continue;
+        const path = dir ? `${dir}/${name}` : name;
+        if (row.isDir === true) out.push(...(await walk(path, false)));
+        else out.push(path);
+      }
+      return out;
+    };
+    return walk(root.replace(/^\/+|\/+$/g, ""), true);
+  }
+
+  private async readMetaFile(path: string): Promise<string | Uint8Array> {
+    const raw = await this.readFileAsync("ihome.meta", path);
+    const value =
+      raw != null && typeof raw === "object" && "file" in raw
+        ? (raw as { file: unknown }).file
+        : raw;
+    if (typeof value === "string") return value;
+    if (Buffer.isBuffer(value)) return new Uint8Array(value);
+    if (value instanceof Uint8Array) return value;
+    throw new Error(`cannot read ihome.meta/${path}`);
+  }
+
+  private backupHost(): BackupHost {
+    const adapter = this;
+    return {
+      get namespace() {
+        return adapter.namespace;
+      },
+      get adapterVersion() {
+        return adapter.version ?? "";
+      },
+      async listObjects(pattern) {
+        const objects = await adapter.getForeignObjectsAsync(pattern);
+        return (objects ?? {}) as unknown as Record<
+          string,
+          Record<string, unknown>
+        >;
+      },
+      async getObject(id) {
+        const object = await adapter.getForeignObjectAsync(id);
+        return (object ?? null) as Record<string, unknown> | null;
+      },
+      async objectExists(id) {
+        return !!(await adapter.getForeignObjectAsync(id));
+      },
+      async getState(id) {
+        const state = await adapter.getForeignStateAsync(id);
+        return state ? { val: state.val, ack: state.ack === true } : null;
+      },
+      async setObject(id, object) {
+        await adapter.setForeignObjectAsync(id, {
+          _id: id,
+          type: object.type,
+          common: object.common,
+          native: object.native,
+        } as ioBroker.SettableObject);
+      },
+      async deleteObject(id) {
+        await adapter.delForeignObjectAsync(id);
+      },
+      async setState(id, state) {
+        if (id === adapter.pluginSettingsStateId()) {
+          adapter.pluginSettingsText =
+            typeof state.val === "string"
+              ? state.val
+              : String(state.val ?? "");
+        }
+        await adapter.setForeignStateAsync(id, {
+          val: state.val as ioBroker.StateValue,
+          ack: state.ack,
+        });
+      },
+      async deleteState(id) {
+        try {
+          await adapter.delForeignStateAsync(id);
+        } catch {
+          // already gone
+        }
+      },
+      async ensureStateObject(id, name) {
+        if (await adapter.getForeignObjectAsync(id)) return;
+        await adapter.setForeignObjectAsync(id, {
+          _id: id,
+          type: "state",
+          common: {
+            name,
+            type: "string",
+            role: "text.json",
+            read: true,
+            write: true,
+          },
+          native: {},
+        } as ioBroker.SettableObject);
+      },
+      getNative() {
+        return structuredClone(adapter.config as Record<string, unknown>);
+      },
+      async setNative(next) {
+        adapter.config = next as ioBroker.AdapterConfig;
+        setTimeout(() => {
+          void adapter.updateConfig(next).catch((error) =>
+            adapter.log.warn(
+              `backup native config: ${String(error)}`,
+            ),
+          );
+        }, 300);
+      },
+      async listFiles(root) {
+        return adapter.listMetaFiles(root);
+      },
+      readFile(path) {
+        return adapter.readMetaFile(path);
+      },
+      async writeFile(path, data) {
+        await adapter.writeFileAsync(
+          "ihome.meta",
+          path,
+          typeof data === "string" ? data : Buffer.from(data),
+        );
+      },
+      async deleteFile(path) {
+        await adapter.delFileAsync("ihome.meta", path);
+      },
+    };
+  }
+
   private async onPluginsMessage(obj: ioBroker.Message): Promise<void> {
     if (obj.command !== "plugins") return;
     const reply = (result: PluginReply): void => {
@@ -3449,59 +3789,7 @@ class IHome extends utils.Adapter {
     }
     await this.savePluginSettings();
 
-    this.pluginHost = createPluginHost(
-      this.pluginConfig,
-      (plugin, runtime) =>
-        createPluginApi(plugin.id, {
-          namespace: this.namespace,
-          config: this.config as Record<string, unknown>,
-          networkDevices: this.networkDeviceList,
-          getState: (id) => this.getStateAsync(id),
-          setState: (id, value, ack) =>
-            this.setStateAsync(id, {
-              val: value as ioBroker.StateValue,
-              ack,
-            }),
-          getForeignState: (id) => this.getForeignStateAsync(id),
-          setForeignState: (id, value, ack) =>
-            this.setForeignStateAsync(id, {
-              val: value as ioBroker.StateValue,
-              ack,
-            }),
-          getObject: async (id) =>
-            (await this.getObjectAsync(id)) as unknown as Record<
-              string,
-              unknown
-            > | null,
-          getForeignObject: async (id) =>
-            (await this.getForeignObjectAsync(id)) as unknown as Record<
-              string,
-              unknown
-            > | null,
-          setObject: async (id, object) =>
-            this.setObjectAsync(id, object as ioBroker.SettableObject),
-          setForeignObject: async (id, object) =>
-            this.setForeignObjectAsync(id, object as ioBroker.SettableObject),
-          sendTo: (instance, command, payload) =>
-            this.sendToAsync(instance, command, payload),
-          settings: () => runtime.settings,
-          debug: () => runtime.debug,
-          log: {
-            debug: (message) => this.log.debug(message),
-            info: (message) => this.log.info(message),
-            warn: (message) => this.log.warn(message),
-            error: (message) => this.log.error(message),
-          },
-        }),
-      {
-        ...createHistoryPlugins(),
-        ...createNetworkPlugins(),
-        ...createHttpPlugins(),
-        ...createExternalAccessPlugins(),
-        ...createTechnitiumPlugins(),
-      },
-      (level, message) => this.log[level](message),
-    );
+    this.pluginHost = this.createPluginHostInstance();
     await this.pluginHost.start();
 
     await this.loadLogics();
