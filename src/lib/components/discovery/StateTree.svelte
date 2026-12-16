@@ -302,7 +302,11 @@
             <span class="material-symbols-outlined">
               {pickerExpanded.has(node.id) ? "expand_more" : "chevron_right"}
             </span>
-            <span>{node.label}</span>
+            <span class="branch-label"
+              >{node.label}{#if node.name}<span class="branch-name">
+                  ({node.name})</span
+                >{/if}</span
+            >
           </button>
           {#if pickerExpanded.has(node.id) && node.children}
             {@render nodeList(node.children)}
@@ -348,6 +352,15 @@
 
   .branch-btn .material-symbols-outlined {
     font-size: 18px;
+    color: var(--text-muted);
+  }
+
+  .branch-label {
+    min-width: 0;
+  }
+
+  .branch-name {
+    font-weight: 400;
     color: var(--text-muted);
   }
 

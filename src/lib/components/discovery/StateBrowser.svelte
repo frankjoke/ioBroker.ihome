@@ -177,7 +177,7 @@
       objects,
     ),
   );
-  const tree = $derived(buildStateTree(filtered));
+  const tree = $derived(buildStateTree(filtered, objects));
   const filteredOptions = $derived(
     applyFilters(
       optionStates,

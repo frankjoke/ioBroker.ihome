@@ -184,6 +184,68 @@ it("returns nothing while all branches are collapsed", () => {
   const tree = buildStateTree(collectStates(objects));
   expect(collectVisibleLeaves(tree, new Set())).toEqual([]);
 });
+it("shows a folder's common.name when it differs from the id part", () => {
+  const objs = new Map<string, any>([
+    [
+      "zigbee.0.deviceA.temp",
+      {
+        _id: "zigbee.0.deviceA.temp",
+        type: "state",
+        common: { name: "Temperature", type: "number" },
+      },
+    ],
+    [
+      "zigbee.0.deviceA",
+      {
+        _id: "zigbee.0.deviceA",
+        type: "folder",
+        common: { name: "Living room" },
+      },
+    ],
+    [
+      "zigbee.0.deviceB.temp",
+      {
+        _id: "zigbee.0.deviceB.temp",
+        type: "state",
+        common: { name: "Temperature", type: "number" },
+      },
+    ],
+    [
+      "zigbee.0.deviceB",
+      {
+        _id: "zigbee.0.deviceB",
+        type: "folder",
+        common: { name: "deviceB" },
+      },
+    ],
+    [
+      "zigbee.0.deviceC.temp",
+      {
+        _id: "zigbee.0.deviceC.temp",
+        type: "state",
+        common: { name: "Temperature", type: "number" },
+      },
+    ],
+    [
+      "zigbee.0.deviceC",
+      {
+        _id: "zigbee.0.deviceC",
+        type: "folder",
+        common: { name: { en: "Kitchen", de: "Küche" } },
+      },
+    ],
+  ]);
+  const tree = buildStateTree(collectStates(objs), objs);
+  const adapter = tree.find((node) => node.id === "zigbee.0")!;
+  const byId = new Map(adapter.children!.map((node) => [node.id, node]));
+  expect(byId.get("zigbee.0.deviceA")).toMatchObject({
+    label: "deviceA",
+    name: "Living room",
+  });
+  expect(byId.get("zigbee.0.deviceB")!.name).toBeUndefined();
+  expect(byId.get("zigbee.0.deviceC")!.name).toBe("Kitchen");
+});
+
 it("resolves a localized name for the label", () => {
   const objs = new Map<string, any>([
     [

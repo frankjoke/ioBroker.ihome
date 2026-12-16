@@ -10,6 +10,8 @@ export interface StateNode {
   id: string;
   label: string;
   kind: "adapter" | "folder" | "state";
+  /** Localized folder common.name when it differs from the id part. */
+  name?: string;
   obj?: any;
   children?: StateNode[];
   /** This leaf is a global state variable, not a broker state. */
@@ -125,7 +127,10 @@ export function applyFilters(
   });
 }
 
-export function buildStateTree(states: StateRef[]): StateNode[] {
+export function buildStateTree(
+  states: StateRef[],
+  objects?: Map<string, any>,
+): StateNode[] {
   const byId = new Map<string, StateNode>();
   const roots: StateNode[] = [];
 
@@ -134,10 +139,11 @@ export function buildStateTree(states: StateRef[]): StateNode[] {
     label: string,
     kind: "adapter" | "folder",
     parent: StateNode | null,
+    name?: string,
   ): StateNode => {
     let node = byId.get(id);
     if (!node) {
-      node = { id, label, kind, children: [] };
+      node = { id, label, kind, children: [], ...(name ? { name } : {}) };
       byId.set(id, node);
       if (parent) parent.children!.push(node);
       else roots.push(node);
@@ -151,7 +157,15 @@ export function buildStateTree(states: StateRef[]): StateNode[] {
     let parent = ensureNode(adapterId, adapterId, "adapter", null);
     for (let i = 2; i < parts.length - 1; i++) {
       const id = parts.slice(0, i + 1).join(".");
-      parent = ensureNode(id, parts[i], "folder", parent);
+      const label = parts[i];
+      const name = localizeName(objects?.get(id)?.common?.name).trim();
+      parent = ensureNode(
+        id,
+        label,
+        "folder",
+        parent,
+        name && name !== label ? name : undefined,
+      );
     }
     const leaf: StateNode = {
       id: s.id,
