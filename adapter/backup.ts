@@ -394,6 +394,23 @@ function walkStrings(value: unknown, out: string[]): void {
 const STATE_ID_TOKEN =
   /\b(?:[A-Za-z0-9_]+\.\d+|system|ihome\.meta)\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/g;
 
+/** Filter IP addresses, version strings and other dotted noise out of tokens. */
+function looksLikeStateId(value: string): boolean {
+  const parts = value.split(".");
+  if (parts.length < 3) return false;
+  const first = parts[0];
+  const adapter =
+    /^(?:[A-Za-z_][A-Za-z0-9_-]*|\d+_[A-Za-z0-9_-]+)$/.test(first);
+  if (first === "system") {
+    return parts.slice(2).some((part) => /[A-Za-z_]/.test(part));
+  }
+  if (first === "ihome" && parts[1] === "meta") {
+    return parts[2] === "Options";
+  }
+  if (!adapter || !/^\d+$/.test(parts[1])) return false;
+  return parts.slice(2).some((part) => /[A-Za-z_]/.test(part));
+}
+
 function adapterNamespaceOf(id: string): string | null {
   const parts = id.split(".");
   if (parts.length < 2) return null;
@@ -484,7 +501,7 @@ async function collectWarnings(
     }
     for (const text of strings) {
       for (const match of text.matchAll(STATE_ID_TOKEN)) {
-        refs.add(match[0]);
+        if (looksLikeStateId(match[0])) refs.add(match[0]);
       }
     }
   }

@@ -484,6 +484,27 @@ describe("backup preview and command parsing", () => {
     expect(reply.preview.sensitive).toBe(true);
   });
 
+  it("ignores IP addresses and version-like tokens in missing-reference warnings", async () => {
+    const host = fakeWithSetup("ihome.0");
+    const page = (await host.getState("ihome.0.config.pageList")) as { val: string };
+    const doc = JSON.parse(page.val);
+    doc.pages[0].tiles[0].url = "http://192.168.178.1/ihome/v0.6.28/5c.8";
+    doc.pages[0].tiles[0].version = "0.6.28";
+    host.states.set("ihome.0.config.pageList", {
+      val: JSON.stringify(doc),
+      ack: true,
+    });
+    const bundle = await exportBackup(host);
+    const reply = await previewBackup(host, bundle, ["ui"]);
+    expect(reply.ok).toBe(true);
+    if (!reply.ok) return;
+    const warnings = reply.preview.warnings.join("\n");
+    expect(warnings).not.toMatch(/Missing adapter: (?:0\.0|0\.6|5c\.8|127\.0|192\.168)/);
+    expect(warnings).not.toContain("Missing state: 0.6.28");
+    expect(warnings).toContain("Missing adapter: zigbee.0");
+    expect(warnings).toContain("Missing state: alias.0.Missing.x");
+  });
+
   it("reports cross-namespace remap and unselected-part warnings", async () => {
     const source = fakeWithSetup("ihome.0");
     const bundle = await exportBackup(source);
