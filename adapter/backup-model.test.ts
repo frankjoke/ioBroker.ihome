@@ -283,6 +283,17 @@ describe("namespace remapping", () => {
     expect(entry.object.native.ref).toBe("ihome.1.Variables.v");
   });
 
+  it("handles proxied documents without structuredClone failures", () => {
+    const proxied = new Proxy(validBundle().parts.ui, {});
+    const result = remapBackupPart(
+      "ui",
+      proxied,
+      "ihome.0",
+      "ihome.0",
+    );
+    expect((result.value as any).documents.pageList.version).toBe(1);
+  });
+
   it("remaps template file paths and JSON contents; same namespace unchanged", () => {
     expect(remapTemplatePath("templates/device/a.json", "ihome.0", "ihome.1"))
       .toBe("templates/ihome.1/device/a.json");

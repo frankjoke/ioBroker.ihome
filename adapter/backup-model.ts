@@ -618,7 +618,9 @@ function remapStrings(
 }
 
 function cloneJson<T>(value: T): T {
-  return structuredClone(value);
+  // JSON-safe copy: Svelte $state proxies and other non-cloneable objects are
+  // valid document inputs here (structuredClone rejects them).
+  return value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T);
 }
 
 /** Remap one backup part to the running namespace. */

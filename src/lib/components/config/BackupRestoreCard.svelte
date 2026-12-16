@@ -12,6 +12,19 @@
     restoreWithSafetyBackup,
     type ApplyReply,
   } from "#lib/backup.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import {
+    addImportedPages,
+    pagesFromBackup,
+    planPageImport,
+    type ImportedPageSummary,
+  } from "#lib/config/page-import.ts";
+  import {
+    commitLayoutNow,
+    getPageRegistry,
+    initPages,
+    isLayoutWritable,
+  } from "#lib/stores/pages.svelte.ts";
   import { downloadJson } from "#lib/utils/download.ts";
 
   const PART_LABELS: Record<BackupPart, string> = {
@@ -54,10 +67,13 @@
   let preview = $state<BackupPreview | null>(null);
   let checked = $state<Record<BackupPart, boolean>>(allChecked(true));
   let result = $state<ApplyReply | null>(null);
+  let pageBusy = $state(false);
+  let pagePlan = $state<ImportedPageSummary[] | null>(null);
+  let pageMessage = $state("");
   let previewSeq = 0;
 
   const selectedParts = $derived(BACKUP_PARTS.filter((part) => checked[part]));
-  const busy = $derived(exporting || reading || applying);
+  const busy = $derived(exporting || reading || applying || pageBusy);
   const failed = $derived(result && result.ok === false ? result : null);
 
   async function doExport(): Promise<void> {
@@ -84,6 +100,8 @@
     error = "";
     exportMessage = "";
     result = null;
+    pagePlan = null;
+    pageMessage = "";
     preview = null;
     backup = null;
     reading = true;
@@ -127,6 +145,72 @@
   function selectAll(value: boolean): void {
     checked = allChecked(value);
     if (value) void refreshPreview();
+  }
+
+  async function preparePageImport(): Promise<void> {
+    if (!backup || pageBusy) return;
+    pageBusy = true;
+    error = "";
+    pageMessage = "";
+    pagePlan = null;
+    try {
+      await initPages();
+      if (!isLayoutWritable()) {
+        throw new Error(
+          "Pages are not loaded yet — open the display once, then try again.",
+        );
+      }
+      const extracted = pagesFromBackup(
+        backup,
+        ioBroker.namespace || "ihome.0",
+      );
+      if ("error" in extracted) throw new Error(extracted.error);
+      if (extracted.pages.length === 0) {
+        throw new Error("This backup contains no pages to import.");
+      }
+      pagePlan = planPageImport(getPageRegistry(), extracted.pages).added;
+      if (pagePlan.length === 0) {
+        throw new Error("This backup contains no pages to import.");
+      }
+    } catch (failure) {
+      error = textOf(failure);
+      pagePlan = null;
+    } finally {
+      pageBusy = false;
+    }
+  }
+
+  async function applyPageImport(): Promise<void> {
+    if (!backup || !pagePlan || pageBusy) return;
+    pageBusy = true;
+    error = "";
+    pageMessage = "";
+    try {
+      await initPages();
+      if (!isLayoutWritable()) {
+        throw new Error(
+          "Pages are not loaded yet — open the display once, then try again.",
+        );
+      }
+      const extracted = pagesFromBackup(
+        backup,
+        ioBroker.namespace || "ihome.0",
+      );
+      if ("error" in extracted) throw new Error(extracted.error);
+      const merged = addImportedPages(getPageRegistry(), extracted.pages);
+      if (merged.added.length === 0) {
+        throw new Error("This backup contains no pages to import.");
+      }
+      if (!(await commitLayoutNow(merged.registry))) {
+        throw new Error("Could not save the page list — ioBroker unreachable.");
+      }
+      pagePlan = null;
+      pageMessage = `Added pages: ${merged.added.map((page) => page.title).join(", ")}.`;
+    } catch (failure) {
+      error = textOf(failure);
+    } finally {
+      pageBusy = false;
+    }
   }
 
   async function doApply(): Promise<void> {
@@ -299,6 +383,57 @@
         >
           {applying ? "Restoring…" : "Apply selected"}
         </button>
+      </div>
+
+      <div class="section-panel backup-panel">
+        <span class="label-mono">Add pages without overwriting</span>
+        <p class="hint text-muted">
+          Adds every page from this backup as a new page with a fresh id and an
+          i# suffix. Existing pages, sections and tiles stay untouched. Icons,
+          overrides, devices and settings are not imported.
+        </p>
+        {#if pagePlan}
+          <ul class="backup-examples">
+            {#each pagePlan as entry (entry.id)}
+              <li>
+                {entry.sourceTitle} → {entry.title} ({entry.sections} section{entry.sections === 1 ? "" : "s"}, {entry.tiles} tile{entry.tiles === 1 ? "" : "s"}, id
+                <span class="mono">{entry.id}</span>)
+              </li>
+            {/each}
+          </ul>
+          <div class="backup-actions">
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              disabled={busy}
+              onclick={() => void applyPageImport()}
+            >
+              {pageBusy
+                ? "Adding…"
+                : `Add ${pagePlan.length} page${pagePlan.length === 1 ? "" : "s"}`}
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              disabled={busy}
+              onclick={() => (pagePlan = null)}
+            >
+              Cancel
+            </button>
+          </div>
+        {:else}
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            disabled={busy}
+            onclick={() => void preparePageImport()}
+          >
+            Add pages from backup…
+          </button>
+        {/if}
+        {#if pageMessage}
+          <p class="hint text-muted">{pageMessage}</p>
+        {/if}
       </div>
     </div>
   {/if}
