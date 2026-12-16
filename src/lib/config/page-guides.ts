@@ -11,6 +11,10 @@ outside the local network.
   and the phones that receive messages from logics.
 - **External sessions** — whether a browser outside this network may open the
   configuration.
+- **Backup & restore** — export the full setup as one JSON file and selectively
+  restore parts here or into another instance. The file is unencrypted and
+  contains secrets (plugin tokens, VAPID keys, push subscriptions, password
+  hashes). A safety backup of the current setup is downloaded before applying.
 - **Caddy services** — public routes served by Caddy.`;
 
 export const DEVICES_GUIDE = `## What this page is for

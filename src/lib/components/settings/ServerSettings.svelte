@@ -28,6 +28,7 @@
   import PhoneCard from "#lib/components/config/PhoneCard.svelte";
   import ExternalAccessCard from "#lib/components/config/ExternalAccessCard.svelte";
   import ExternalSessionsCard from "#lib/components/config/ExternalSessionsCard.svelte";
+  import BackupRestoreCard from "#lib/components/config/BackupRestoreCard.svelte";
   import { getPlugins, loadPlugins } from "#lib/stores/plugins.svelte.ts";
   import { push, regeneratePushKeys } from "#lib/stores/push.svelte.ts";
   import { sessionClass } from "#lib/config/session-locality.svelte.ts";
@@ -104,7 +105,8 @@
         name === "security" ||
         name === "external" ||
         name === "caddy" ||
-        name === "push"
+        name === "push" ||
+        name === "backup"
       );
     }
     return section === name;
@@ -457,6 +459,32 @@
             <button class="btn btn-primary" onclick={() => (pinStep = "verify")}
               >Change PIN</button
             >
+          </div>
+        {/if}
+      </div>
+
+      <div
+        class="item"
+        class:open={openSection === "backup"}
+        class:section-hidden={!visible("backup")}
+      >
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div class="item-line" onclick={(e) => onLineClick(e, "backup")}>
+          <Icon value="backup" size={18} />
+          <button
+            type="button"
+            class="name"
+            aria-expanded={openSection === "backup"}
+            onclick={() => toggle("backup")}>Backup & restore</button
+          >
+          <span class="item-actions">
+            <span class="badge badge-secondary">sensitive</span>
+          </span>
+        </div>
+        {#if openSection === "backup"}
+          <div class="item-editor settings-card-body">
+            <BackupRestoreCard />
           </div>
         {/if}
       </div>

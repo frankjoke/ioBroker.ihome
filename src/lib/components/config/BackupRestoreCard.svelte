@@ -1,0 +1,425 @@
+<script lang="ts">
+  import {
+    BACKUP_PARTS,
+    type BackupPart,
+    type BackupPreview,
+  } from "#adapter/backup-model.ts";
+  import {
+    applyBackup,
+    exportBackup,
+    parseBackupFile,
+    previewBackup,
+    restoreWithSafetyBackup,
+    type ApplyReply,
+  } from "#lib/backup.ts";
+  import { downloadJson } from "#lib/utils/download.ts";
+
+  const PART_LABELS: Record<BackupPart, string> = {
+    ui: "UI (pages, devices, overrides, icons, settings)",
+    logic: "Logic",
+    functions: "Functions & snippets",
+    variables: "Variables",
+    options: "Options",
+    states: "States & history list",
+    templates: "Templates",
+    plugins: "Plugins & data",
+    server: "Server, phone & push",
+  };
+
+  const SENSITIVE_NOTICE =
+    "A backup contains secrets: plugin tokens and settings, Web Push VAPID keys, push subscriptions and external-access password hashes. It is not encrypted — store and transfer it securely.";
+
+  function allChecked(value: boolean): Record<BackupPart, boolean> {
+    return Object.fromEntries(
+      BACKUP_PARTS.map((part) => [part, value]),
+    ) as Record<BackupPart, boolean>;
+  }
+
+  function textOf(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+  }
+
+  function formatBytes(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+
+  let exporting = $state(false);
+  let reading = $state(false);
+  let applying = $state(false);
+  let applyStage = $state<"" | "safety" | "apply">("");
+  let exportMessage = $state("");
+  let error = $state("");
+  let backup = $state<unknown>(null);
+  let preview = $state<BackupPreview | null>(null);
+  let checked = $state<Record<BackupPart, boolean>>(allChecked(true));
+  let result = $state<ApplyReply | null>(null);
+  let previewSeq = 0;
+
+  const selectedParts = $derived(BACKUP_PARTS.filter((part) => checked[part]));
+  const busy = $derived(exporting || reading || applying);
+  const failed = $derived(result && result.ok === false ? result : null);
+
+  async function doExport(): Promise<void> {
+    if (exporting) return;
+    exporting = true;
+    error = "";
+    exportMessage = "";
+    try {
+      const exported = await exportBackup();
+      downloadJson(exported.fileName, JSON.stringify(exported.backup));
+      exportMessage = `Backup downloaded: ${exported.fileName}`;
+    } catch (failure) {
+      error = textOf(failure);
+    } finally {
+      exporting = false;
+    }
+  }
+
+  async function readFile(event: Event): Promise<void> {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    error = "";
+    exportMessage = "";
+    result = null;
+    preview = null;
+    backup = null;
+    reading = true;
+    try {
+      const text = await file.text();
+      const parsed = parseBackupFile(text);
+      if ("error" in parsed) {
+        error = parsed.error;
+        return;
+      }
+      backup = parsed.backup;
+      checked = allChecked(true);
+      preview = await previewBackup(backup);
+    } catch (failure) {
+      error = textOf(failure);
+      preview = null;
+      backup = null;
+    } finally {
+      reading = false;
+    }
+  }
+
+  async function refreshPreview(): Promise<void> {
+    if (!backup) return;
+    const parts = selectedParts;
+    if (parts.length === 0) return;
+    const seq = ++previewSeq;
+    try {
+      const next = await previewBackup(backup, parts);
+      if (seq === previewSeq) preview = next;
+    } catch (failure) {
+      if (seq === previewSeq) error = textOf(failure);
+    }
+  }
+
+  function togglePart(part: BackupPart, value: boolean): void {
+    checked = { ...checked, [part]: value };
+    void refreshPreview();
+  }
+
+  function selectAll(value: boolean): void {
+    checked = allChecked(value);
+    if (value) void refreshPreview();
+  }
+
+  async function doApply(): Promise<void> {
+    if (!backup || selectedParts.length === 0 || applying) return;
+    applying = true;
+    error = "";
+    result = null;
+    applyStage = "safety";
+    try {
+      const reply = await restoreWithSafetyBackup(backup, selectedParts, {
+        export: async () => {
+          applyStage = "safety";
+          return await exportBackup();
+        },
+        download: (fileName, text) => {
+          downloadJson(fileName, text);
+          applyStage = "apply";
+        },
+        apply: (value, parts) => {
+          applyStage = "apply";
+          return applyBackup(value, parts);
+        },
+      });
+      result = reply;
+      if (reply.ok) {
+        preview = null;
+        backup = null;
+      }
+    } catch (failure) {
+      error = textOf(failure);
+    } finally {
+      applying = false;
+      applyStage = "";
+    }
+  }
+</script>
+
+<div class="backup-card">
+  <p class="hint text-muted">{SENSITIVE_NOTICE}</p>
+
+  <div class="backup-actions">
+    <button
+      type="button"
+      class="btn btn-primary btn-sm"
+      disabled={busy}
+      onclick={() => void doExport()}
+    >
+      {exporting ? "Exporting…" : "Export backup"}
+    </button>
+    <label class="field backup-file">
+      <span class="label-mono">Restore backup</span>
+      <input
+        type="file"
+        accept=".json,application/json"
+        disabled={busy}
+        onchange={(event) => void readFile(event)}
+      />
+    </label>
+  </div>
+
+  {#if exportMessage}
+    <p class="hint text-muted">{exportMessage}</p>
+  {/if}
+  {#if reading}
+    <p class="hint text-muted">Reading backup…</p>
+  {/if}
+  {#if error}
+    <p class="hint text-danger">{error}</p>
+  {/if}
+
+  {#if preview}
+    <div class="backup-preview">
+      <p class="hint text-muted">
+        Created {new Date(preview.createdAt).toLocaleString()} · {preview.sourceNamespace}
+        → {preview.targetNamespace}
+      </p>
+
+      {#if preview.remap.changed}
+        <div class="section-panel backup-panel">
+          <p class="hint">
+            Namespace remap: {preview.remap.references} reference(s),
+            {preview.remap.objects} object(s), {preview.remap.files} file path(s)
+            will be rewritten from {preview.remap.sourceNamespace} to
+            {preview.remap.targetNamespace}.
+          </p>
+          {#if preview.remap.examples.length > 0}
+            <ul class="backup-examples">
+              {#each preview.remap.examples as example, index (index)}
+                <li>
+                  <span class="mono">{example.before}</span> →
+                  <span class="mono">{example.after}</span>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        </div>
+      {:else}
+        <p class="hint text-muted">
+          Same namespace — ids and paths stay unchanged.
+        </p>
+      {/if}
+
+      {#if preview.warnings.length > 0}
+        <div class="section-panel backup-panel">
+          <p class="hint">Warnings ({preview.warnings.length})</p>
+          <ul class="backup-warnings">
+            {#each preview.warnings as warning, index (index)}
+              <li>{warning}</li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
+
+      <div class="backup-parts-head">
+        <span class="label-mono">Parts to restore</span>
+        <span class="backup-select">
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            disabled={busy}
+            onclick={() => selectAll(true)}>All</button
+          >
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            disabled={busy}
+            onclick={() => selectAll(false)}>None</button
+          >
+        </span>
+      </div>
+
+      <div class="backup-parts">
+        {#each preview.parts as part (part.part)}
+          <label class="check backup-part">
+            <input
+              type="checkbox"
+              checked={checked[part.part]}
+              disabled={busy}
+              onchange={(event) =>
+                togglePart(part.part, event.currentTarget.checked)}
+            />
+            <span>{part.part} — {PART_LABELS[part.part]}</span>
+            <span class="hint text-muted">
+              {part.documents} docs · {part.objects} objects · {part.states} states ·
+              {part.files} files · {formatBytes(part.bytes)}
+              {#if part.fileChanges.add || part.fileChanges.replace || part.fileChanges.delete}
+                · +{part.fileChanges.add} ~{part.fileChanges.replace} -{part.fileChanges.delete}
+              {/if}
+            </span>
+          </label>
+        {/each}
+      </div>
+
+      {#if applying}
+        <p class="hint text-muted">
+          {applyStage === "safety"
+            ? "Downloading safety backup…"
+            : "Restoring selected parts…"}
+        </p>
+      {/if}
+
+      <div class="backup-actions">
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          disabled={busy || selectedParts.length === 0}
+          onclick={() => void doApply()}
+        >
+          {applying ? "Restoring…" : "Apply selected"}
+        </button>
+      </div>
+    </div>
+  {/if}
+
+  {#if result}
+    <div class="section-panel backup-panel backup-result">
+      {#if result.ok}
+        <p class="hint">
+          Restored parts: {result.applied.join(", ") || "none"}.
+        </p>
+        {#if result.restartRequired}
+          <p class="hint text-muted">
+            Adapter restart required — it restarts in a moment.
+          </p>
+        {/if}
+        {#if result.warnings.length > 0}
+          <ul class="backup-warnings">
+            {#each result.warnings as warning, index (index)}
+              <li>{warning}</li>
+            {/each}
+          </ul>
+        {/if}
+        <p class="hint text-muted">
+          Reload the app to see restored pages and templates.
+        </p>
+        <button
+          type="button"
+          class="btn btn-outline btn-sm"
+          onclick={() => location.reload()}>Reload</button
+        >
+      {:else if failed}
+        <p class="hint text-danger">{failed.error}</p>
+        {#if failed.applied.length > 0}
+          <p class="hint text-muted">
+            Applied before the failure: {failed.applied.join(", ")}.
+          </p>
+        {/if}
+      {/if}
+    </div>
+  {/if}
+</div>
+
+<style>
+  .backup-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    align-items: flex-start;
+    width: 100%;
+  }
+
+  .backup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: flex-end;
+  }
+
+  .backup-file {
+    width: auto;
+    min-width: 14rem;
+  }
+
+  .backup-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .backup-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    width: 100%;
+  }
+
+  .backup-parts-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .backup-select {
+    display: inline-flex;
+    gap: 0.25rem;
+  }
+
+  .backup-parts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    width: 100%;
+  }
+
+  .backup-part {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: baseline;
+    font-size: var(--body-sm);
+  }
+
+  .backup-warnings,
+  .backup-examples {
+    margin: 0;
+    padding-left: 1.25rem;
+    font-size: var(--body-sm);
+  }
+
+  .backup-warnings {
+    max-height: 10rem;
+    overflow: auto;
+  }
+
+  .backup-examples {
+    word-break: break-all;
+  }
+
+  .backup-result {
+    align-items: flex-start;
+  }
+</style>
