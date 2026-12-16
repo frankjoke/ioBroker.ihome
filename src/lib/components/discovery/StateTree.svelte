@@ -303,8 +303,8 @@
               {pickerExpanded.has(node.id) ? "expand_more" : "chevron_right"}
             </span>
             <span class="branch-label"
-              >{node.label}{#if node.name}<span class="branch-name">
-                  ({node.name})</span
+              >{node.label}{#if node.name}{" "}<span class="branch-name"
+                  >({node.name})</span
                 >{/if}</span
             >
           </button>
