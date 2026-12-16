@@ -451,6 +451,21 @@ describe("backup apply", () => {
     expect(target.states.get("ihome.0.info.pushSubscriptions")?.val).toBe("[]");
   });
 
+  it("clears target documents whose backup document is null", async () => {
+    const source = fakeWithSetup("ihome.0");
+    source.states.set("ihome.0.config.functionList", { val: "", ack: true });
+    const bundle = await exportBackup(source);
+    expect(bundle.parts.functions.documents.functionList).toBeNull();
+    const target = fakeWithSetup("ihome.1");
+    target.states.set("ihome.1.config.functionList", {
+      val: JSON.stringify({ version: 99, functions: [{ id: "old" }] }),
+      ack: true,
+    });
+    const result = await applyBackup(target, bundle, ["functions"]);
+    expect(result.ok).toBe(true);
+    expect(target.states.get("ihome.1.config.functionList")?.val).toBe("");
+  });
+
   it("rejects empty, unknown and duplicate selections", async () => {
     const host = fakeWithSetup();
     const bundle = await exportBackup(host);

@@ -695,11 +695,14 @@ async function writeDocuments(
   if (!isRecord(docs)) return;
   for (const name of names) {
     const doc = docs[name];
-    if (doc == null) continue;
-    const copy = structuredClone(doc) as Record<string, unknown>;
-    if (typeof copy.updatedAt === "number") copy.updatedAt = Date.now();
     const id = `${target}.config.${name}`;
     await host.ensureStateObject(id, name);
+    if (doc == null) {
+      await host.setState(id, { val: "", ack: true });
+      continue;
+    }
+    const copy = structuredClone(doc) as Record<string, unknown>;
+    if (typeof copy.updatedAt === "number") copy.updatedAt = Date.now();
     await host.setState(id, { val: JSON.stringify(copy), ack: true });
   }
 }
