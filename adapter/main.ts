@@ -153,6 +153,11 @@ import {
   previewBackup,
   type BackupHost,
 } from "./backup";
+import {
+  PendingNativeConfig,
+  replyAndFlushNative,
+} from "./backup-native";
+import { restorePluginRuntime } from "./backup-plugins";
 import type { BackupPart } from "./backup-model";
 
 // JSON documents the dashboard reads and writes. The adapter owns the objects;
@@ -364,6 +369,8 @@ class IHome extends utils.Adapter {
   private pluginsTail: Promise<unknown> = Promise.resolve();
   /** Serializes backup export/preview/apply commands. */
   private backupTail: Promise<unknown> = Promise.resolve();
+  /** Native config snapshot to persist after a successful backup apply reply. */
+  private readonly pendingBackupNative = new PendingNativeConfig();
 
   public constructor(options: Partial<utils.AdapterOptions> = {}) {
     super({ ...options, name: "ihome" });
@@ -1861,6 +1868,7 @@ class IHome extends utils.Adapter {
   /** File-backed user plugins override what the config still carries. */
   private async mergePluginFiles(
     list: AdapterPlugin[],
+    settingsDoc: PluginSettingsDocument = this.pluginSettings,
   ): Promise<AdapterPlugin[]> {
     const ids = await listPluginFolders(
       this as unknown as PluginFileHost,
@@ -1881,18 +1889,18 @@ class IHome extends utils.Adapter {
       }
       this.pluginProblems.delete(id);
       const runtime = next.find((entry) => entry.id === id);
-      const settings = this.pluginSettings.settings[id];
+      const saved = settingsDoc.settings[id];
       // A retired built-in keeps its local-only default until the settings
       // document says otherwise (an explicit false still wins).
       const legacySecured = LEGACY_BUILTIN_PLUGINS.find(
         (def) => def.id === id,
       )?.secured;
       const merged = mergePlugin(read.files, {
-        enabled: runtime?.enabled ?? settings?.enabled,
-        debug: runtime?.debug ?? settings?.debug,
-        timeoutMs: runtime?.timeoutMs ?? settings?.timeoutMs,
-        secured: runtime?.secured ?? settings?.secured ?? legacySecured,
-        settings: runtime?.settings ?? settings?.settings,
+        enabled: runtime?.enabled ?? saved?.enabled,
+        debug: runtime?.debug ?? saved?.debug,
+        timeoutMs: runtime?.timeoutMs ?? saved?.timeoutMs,
+        secured: runtime?.secured ?? saved?.secured ?? legacySecured,
+        settings: runtime?.settings ?? saved?.settings,
       });
       const index = next.findIndex((entry) => entry.id === id);
       if (index >= 0) next[index] = merged;
@@ -2201,8 +2209,17 @@ class IHome extends utils.Adapter {
       () => undefined,
     );
     try {
-      reply(await run);
+      const result = await run;
+      replyAndFlushNative({
+        result,
+        pending: this.pendingBackupNative,
+        reply: () => reply(result),
+        write: (next) => this.updateConfig(next),
+        onError: (error) =>
+          this.log.warn(`backup native config: ${String(error)}`),
+      });
     } catch (error) {
+      this.pendingBackupNative.take();
       this.log.warn(`backup: ${String(error)}`);
       reply({ ok: false, error: String(error), applied: [] });
     }
@@ -2271,15 +2288,6 @@ class IHome extends utils.Adapter {
   }
 
   private async reloadPluginsAfterRestore(): Promise<void> {
-    const old = this.pluginHost;
-    this.pluginHost = undefined;
-    if (old) {
-      try {
-        await old.stop();
-      } catch (error) {
-        this.log.warn(`plugins did not stop cleanly: ${String(error)}`);
-      }
-    }
     const doc: PluginSettingsDocument = (await this.readPluginSettings()) ?? {
       version: 1,
       settings: {},
@@ -2292,18 +2300,37 @@ class IHome extends utils.Adapter {
       undefined,
       (message) => this.log.warn(message),
     );
-    let plugins = mergePluginSettings(seeded, doc);
-    this.pluginProblems.clear();
-    plugins = await this.mergePluginFiles(plugins);
-    this.pluginConfig = plugins;
-    this.pluginSettings = {
-      ...doc,
-      settings: pluginSettingsDoc(plugins, doc.settings).settings,
-    };
-    this.pluginSettingsText = JSON.stringify(doc);
-    await this.syncCollections();
-    this.pluginHost = this.createPluginHostInstance();
-    await this.pluginHost.start();
+    await restorePluginRuntime({
+      seeded,
+      restored: doc,
+      mergeFiles: async (plugins, settings) => {
+        this.pluginProblems.clear();
+        return await this.mergePluginFiles(plugins, settings);
+      },
+      commit: async (plugins, settings) => {
+        this.pluginConfig = plugins;
+        this.pluginSettings = settings;
+        this.pluginSettingsText = JSON.stringify(settings);
+        await this.savePluginSettings();
+      },
+      syncCollections: () => this.syncCollections(),
+      reloadNetworkDevices: () => this.reloadNetworkDevices(),
+      loadLogics: () => this.loadLogics(),
+      stopHost: async () => {
+        const old = this.pluginHost;
+        this.pluginHost = undefined;
+        if (!old) return;
+        try {
+          await old.stop();
+        } catch (error) {
+          this.log.warn(`plugins did not stop cleanly: ${String(error)}`);
+        }
+      },
+      startHost: async () => {
+        this.pluginHost = this.createPluginHostInstance();
+        await this.pluginHost.start();
+      },
+    });
   }
 
   private async listMetaFiles(root: string): Promise<string[]> {
@@ -2424,13 +2451,7 @@ class IHome extends utils.Adapter {
       },
       async setNative(next) {
         adapter.config = next as ioBroker.AdapterConfig;
-        setTimeout(() => {
-          void adapter.updateConfig(next).catch((error) =>
-            adapter.log.warn(
-              `backup native config: ${String(error)}`,
-            ),
-          );
-        }, 300);
+        adapter.pendingBackupNative.set(next);
       },
       async listFiles(root) {
         return adapter.listMetaFiles(root);
