@@ -524,9 +524,36 @@
 
   .backup-file input[type="file"] {
     width: min(22rem, 100%);
+    padding: 0.25rem 0.5rem;
     font-size: var(--body-sm);
     color: var(--text-muted);
     cursor: pointer;
+  }
+
+  .backup-file input[type="file"]::file-selector-button {
+    margin-right: 0.5rem;
+    padding: 0.3rem 0.9rem;
+    font-family: var(--font-family);
+    font-size: var(--body-sm);
+    font-weight: 500;
+    color: var(--text-color);
+    background-color: var(--surface-container-lowest);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-pill);
+    cursor: pointer;
+    transition:
+      background-color var(--transition-fast),
+      border-color var(--transition-fast);
+  }
+
+  .backup-file input[type="file"]::file-selector-button:hover {
+    background-color: var(--surface-container);
+    border-color: var(--outline-variant);
+  }
+
+  .backup-file input[type="file"]:disabled::file-selector-button {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 
   .backup-actions {
