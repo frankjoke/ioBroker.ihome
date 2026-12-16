@@ -251,15 +251,18 @@
 <div class="backup-card">
   <p class="hint text-muted">{SENSITIVE_NOTICE}</p>
 
-  <div class="backup-actions">
-    <button
-      type="button"
-      class="btn btn-primary btn-sm"
-      disabled={busy}
-      onclick={() => void doExport()}
-    >
-      {exporting ? "Exporting…" : "Export backup"}
-    </button>
+  <div class="backup-toolbar">
+    <div class="backup-export">
+      <span class="label-mono">Export</span>
+      <button
+        type="button"
+        class="btn btn-primary btn-sm"
+        disabled={busy}
+        onclick={() => void doExport()}
+      >
+        {exporting ? "Exporting…" : "Export backup"}
+      </button>
+    </div>
     <label class="field backup-file">
       <span class="label-mono">Restore backup</span>
       <input
@@ -497,16 +500,42 @@
     width: 100%;
   }
 
-  .backup-actions {
+  .backup-toolbar {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 0.75rem 1rem;
     align-items: flex-end;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .backup-export {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
   }
 
   .backup-file {
     width: auto;
-    min-width: 14rem;
+    min-width: 0;
+    max-width: 100%;
+    margin-left: auto;
+  }
+
+  .backup-file input[type="file"] {
+    width: min(22rem, 100%);
+    font-size: var(--body-sm);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .backup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
   }
 
   .backup-preview {
@@ -582,5 +611,9 @@
 
   .backup-result {
     align-items: flex-start;
+  }
+
+  .backup-result .btn {
+    align-self: flex-end;
   }
 </style>
