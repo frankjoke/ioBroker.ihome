@@ -3,6 +3,7 @@ import type { PluginApi } from "../plugin-api";
 import {
   createTelegramPlugins,
   detectTelegramChat,
+  sendTelegramTest,
   type TelegramFetch,
 } from "./telegram";
 
@@ -149,6 +150,42 @@ describe("createTelegramPlugins", () => {
     await expect(unauthorized.call?.({ text: "x" })).rejects.toThrow(
       /rejected the bot token/i,
     );
+  });
+});
+
+describe("sendTelegramTest", () => {
+  it("sends a test message that includes the default chat id", async () => {
+    const bodies: unknown[] = [];
+    const result = await sendTelegramTest(
+      TOKEN,
+      "253197306",
+      {
+        fetch: async (_url, init) => {
+          bodies.push(JSON.parse(init.body ?? "{}"));
+          return { status: 200, body: { ok: true, result: { message_id: 9 } } };
+        },
+      },
+    );
+    expect(result).toEqual({ ok: true, messageId: 9 });
+    expect(bodies).toEqual([
+      {
+        chat_id: "253197306",
+        text: "iHome test message (chat ID 253197306)",
+      },
+    ]);
+  });
+
+  it("rejects a missing chat id before calling Telegram", async () => {
+    let called = false;
+    await expect(
+      sendTelegramTest(TOKEN, " ", {
+        fetch: async () => {
+          called = true;
+          return { status: 200, body: { ok: true } };
+        },
+      }),
+    ).rejects.toThrow(/chat id/i);
+    expect(called).toBe(false);
   });
 });
 

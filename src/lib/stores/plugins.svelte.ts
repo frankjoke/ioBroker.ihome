@@ -163,3 +163,15 @@ export async function lookupTelegramChat(
     ...(result.title ? { title: result.title } : {}),
   };
 }
+
+/** Send the Telegram settings test message to the entered chat ID. */
+export async function testTelegramChat(
+  token: string,
+  chatId: string,
+): Promise<{ messageId: number | null }> {
+  const result = await command<{ messageId?: number | null }>(
+    "testTelegramChat",
+    { token, chatId },
+  );
+  return { messageId: result?.messageId ?? null };
+}

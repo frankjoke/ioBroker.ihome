@@ -91,6 +91,7 @@ export type PluginsCommand =
     }
   | { action: "lookupMac"; host: string }
   | { action: "lookupTelegramChat"; token: string }
+  | { action: "testTelegramChat"; token: string; chatId: string }
   | { action: "remove"; id: string; removeCollectionStates?: boolean };
 
 /** The collection part of an install/apply reply. */
@@ -444,6 +445,21 @@ export function parsePluginsCommand(
     }
     return {
       command: { action: "lookupTelegramChat", token: value.token.trim() },
+    };
+  }
+  if (action === "testTelegramChat") {
+    if (typeof value.token !== "string" || !value.token.trim()) {
+      return { problem: "testTelegramChat needs a token" };
+    }
+    if (typeof value.chatId !== "string" || !value.chatId.trim()) {
+      return { problem: "testTelegramChat needs a chatId" };
+    }
+    return {
+      command: {
+        action: "testTelegramChat",
+        token: value.token.trim(),
+        chatId: value.chatId.trim(),
+      },
     };
   }
   if (action === "remove") {

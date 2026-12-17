@@ -11,6 +11,7 @@
   import {
     lookupMac,
     lookupTelegramChat,
+    testTelegramChat,
   } from "#lib/stores/plugins.svelte.ts";
   import IconButton from "#lib/components/common/IconButton.svelte";
 
@@ -43,6 +44,11 @@
   let lookupErrorField = $state("");
   let lookupNote = $state("");
   let lookupNoteField = $state("");
+  let actionBusy = $state("");
+  let actionError = $state("");
+  let actionErrorField = $state("");
+  let actionNote = $state("");
+  let actionNoteField = $state("");
 
   /** Fill a `lookup: "mac"` field from the same object's host. */
   async function findMac(field: SettingsField): Promise<void> {
@@ -96,6 +102,38 @@
       lookupErrorField = field.name;
     } finally {
       lookupBusy = "";
+    }
+  }
+
+  /** Send the Telegram plugin's test message using the entered fields. */
+  async function testTelegramMessage(field: SettingsField): Promise<void> {
+    const token = String(value.token ?? "").trim();
+    const chatId = String(value[field.name] ?? "").trim();
+    actionErrorField = field.name;
+    actionNoteField = "";
+    actionNote = "";
+    if (!token) {
+      actionError = "Enter the bot token first.";
+      return;
+    }
+    if (!chatId) {
+      actionError = "Detect or enter the default chat ID first.";
+      return;
+    }
+    actionBusy = field.name;
+    actionError = "";
+    actionErrorField = "";
+    try {
+      const sent = await testTelegramChat(token, chatId);
+      actionNote = sent.messageId
+        ? `Test message sent to ${chatId} (message ${sent.messageId})`
+        : `Test message sent to ${chatId}`;
+      actionNoteField = field.name;
+    } catch (error) {
+      actionError = error instanceof Error ? error.message : String(error);
+      actionErrorField = field.name;
+    } finally {
+      actionBusy = "";
     }
   }
 
@@ -230,10 +268,28 @@
             <button
               type="button"
               class="btn btn-outline btn-sm"
-              disabled={lookupBusy === field.name || field.readonly}
+              disabled={
+                lookupBusy === field.name ||
+                actionBusy === field.name ||
+                field.readonly
+              }
               onclick={() => void findTelegramChat(field)}
             >
               {lookupBusy === field.name ? "Detecting…" : "Detect chat ID"}
+            </button>
+          {/if}
+          {#if field.action === "telegram-test"}
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              disabled={
+                actionBusy === field.name ||
+                lookupBusy === field.name ||
+                field.readonly
+              }
+              onclick={() => void testTelegramMessage(field)}
+            >
+              {actionBusy === field.name ? "Sending…" : "Send test message"}
             </button>
           {/if}
         </div>
@@ -242,6 +298,12 @@
         {/if}
         {#if lookupNote && lookupNoteField === field.name}
           <span class="hint text-muted">{lookupNote}</span>
+        {/if}
+        {#if actionError && actionErrorField === field.name}
+          <span class="hint text-danger">{actionError}</span>
+        {/if}
+        {#if actionNote && actionNoteField === field.name}
+          <span class="hint text-muted">{actionNote}</span>
         {/if}
       {/if}
       {#if field.description}
@@ -281,11 +343,12 @@
   }
   .lookup-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.4rem;
   }
   .lookup-row input {
-    flex: 1 1 auto;
+    flex: 1 1 8rem;
     min-width: 0;
   }
   .lookup-row .btn {

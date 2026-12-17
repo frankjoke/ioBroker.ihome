@@ -123,7 +123,11 @@ import { createExternalAccessPlugins } from "./plugins/external-access";
 import { createHistoryPlugins } from "./plugins/history";
 import { createNetworkPlugins } from "./plugins/network";
 import { createTechnitiumPlugins } from "./plugins/technitium";
-import { createTelegramPlugins, detectTelegramChat } from "./plugins/telegram";
+import {
+  createTelegramPlugins,
+  detectTelegramChat,
+  sendTelegramTest,
+} from "./plugins/telegram";
 import {
   locationText,
   mapUrl,
@@ -2524,6 +2528,16 @@ class IHome extends utils.Adapter {
     if (command.action === "lookupTelegramChat") {
       try {
         return pluginReply(await detectTelegramChat(command.token));
+      } catch (error) {
+        return pluginError(error);
+      }
+    }
+
+    if (command.action === "testTelegramChat") {
+      try {
+        return pluginReply(
+          await sendTelegramTest(command.token, command.chatId),
+        );
       } catch (error) {
         return pluginError(error);
       }

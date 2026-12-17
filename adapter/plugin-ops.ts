@@ -480,7 +480,7 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDef[] = [
       "",
       "1. Create a bot with **@BotFather** (`/newbot`) and copy the HTTP API token.",
       "2. Open the bot in Telegram, press **Start** and send a message.",
-      "3. Paste the token under **Settings**, press **Detect chat ID**, then save and enable the plugin.",
+      "3. Paste the token under **Settings**, press **Detect chat ID** or enter a known chat ID, then **Send test message** to verify and save/enable the plugin.",
       "",
       "**From a logic**",
       "",
@@ -521,9 +521,10 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDef[] = [
         type: "string",
         required: true,
         lookup: "telegram-chat",
+        action: "telegram-test",
         placeholder: "123456789",
         description:
-          "Private chat id (positive) or group id (negative). Send the bot a message, then press Detect chat ID.",
+          "Private chat id (positive) or group id (negative). Send the bot a message, then press Detect chat ID, or send a test message including this chat ID.",
       },
       {
         name: "parseMode",

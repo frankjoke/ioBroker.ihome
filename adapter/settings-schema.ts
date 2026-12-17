@@ -20,6 +20,8 @@ export interface SettingsField {
   /** Optional server-side lookup that fills this string field from a sibling
    *  value (MAC from `host`, Telegram chat id from `token`). */
   lookup?: "mac" | "telegram-chat";
+  /** Optional action button next to the field. */
+  action?: "telegram-test";
   /** type: object */
   fields?: SettingsField[];
   /** type: object: at least one, at most one, of these nested fields. */
@@ -167,6 +169,10 @@ function fieldOf(
       return null;
     }
     def.lookup = value.lookup;
+  }
+  if (value.action !== undefined) {
+    if (value.action !== "telegram-test" || type !== "string") return null;
+    def.action = value.action;
   }
   if (value.options !== undefined) {
     if (type !== "select") return null;

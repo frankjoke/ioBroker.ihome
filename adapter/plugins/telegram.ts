@@ -29,6 +29,18 @@ export interface TelegramChatDetection {
   title?: string;
 }
 
+export interface TelegramSendSettings {
+  token?: unknown;
+  chatId?: unknown;
+  parseMode?: unknown;
+  silent?: unknown;
+}
+
+export interface TelegramSendResult {
+  ok: true;
+  messageId: number | null;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value);
 }
@@ -61,6 +73,14 @@ function tokenOf(raw: unknown, emptyMessage: string): string {
   return token;
 }
 
+function chatIdOf(raw: unknown): string {
+  return typeof raw === "number"
+    ? String(raw)
+    : typeof raw === "string"
+      ? raw.trim()
+      : "";
+}
+
 async function defaultFetch(
   url: string,
   init: TelegramFetchInit,
@@ -85,6 +105,16 @@ async function defaultFetch(
   }
 }
 
+function fetcher(
+  options: TelegramOptions,
+): (url: string, init: TelegramFetchInit) => Promise<{ status: number; body: unknown }> {
+  return (
+    options.fetch ??
+    ((url, init) =>
+      defaultFetch(url, init, options.timeoutMs ?? DEFAULT_TIMEOUT_MS))
+  );
+}
+
 function descriptionOf(body: Record<string, unknown>): string {
   return typeof body.description === "string" ? body.description : "";
 }
@@ -95,9 +125,7 @@ function apiError(status: number, body: unknown): Error {
     return new Error("Telegram rejected the bot token.");
   }
   const description = descriptionOf(data);
-  return new Error(
-    `Telegram API: ${description || `HTTP ${status}`}`,
-  );
+  return new Error(`Telegram API: ${description || `HTTP ${status}`}`);
 }
 
 function chatFromUpdate(update: unknown): Record<string, unknown> | null {
@@ -125,28 +153,32 @@ function chatTitle(chat: Record<string, unknown>): string | undefined {
   return parts.length ? parts.map((part) => part.trim()).join(" ") : undefined;
 }
 
-/** Read the latest chat that messaged the bot (getUpdates). */
-export async function detectTelegramChat(
-  rawToken: unknown,
-  options: TelegramOptions = {},
-): Promise<TelegramChatDetection> {
-  const token = tokenOf(rawToken, "Enter the Telegram bot token first.");
-  const callFetch =
-    options.fetch ??
-    ((url: string, init: TelegramFetchInit) =>
-      defaultFetch(url, init, options.timeoutMs ?? DEFAULT_TIMEOUT_MS));
-  let response: { status: number; body: unknown };
+async function callTelegram(
+  url: string,
+  init: TelegramFetchInit,
+  callFetch: (url: string, init: TelegramFetchInit) => Promise<{ status: number; body: unknown }>,
+): Promise<{ status: number; body: unknown }> {
   try {
-    response = await callFetch(`${API_BASE}${token}/getUpdates`, {
-      method: "GET",
-      headers: {},
-    });
+    return await callFetch(url, init);
   } catch (error) {
     if (error instanceof Error && /not reachable/.test(error.message)) {
       throw error;
     }
     throw networkError(error);
   }
+}
+
+/** Read the latest chat that messaged the bot (getUpdates). */
+export async function detectTelegramChat(
+  rawToken: unknown,
+  options: TelegramOptions = {},
+): Promise<TelegramChatDetection> {
+  const token = tokenOf(rawToken, "Enter the Telegram bot token first.");
+  const response = await callTelegram(
+    `${API_BASE}${token}/getUpdates`,
+    { method: "GET", headers: {} },
+    fetcher(options),
+  );
   const data = isRecord(response.body) ? response.body : {};
   const description = descriptionOf(data);
   if (
@@ -176,81 +208,86 @@ export async function detectTelegramChat(
   );
 }
 
+/** Send one Telegram message with explicit settings (plugin call or test). */
+export async function sendTelegramMessage(
+  settings: TelegramSendSettings,
+  payload: unknown,
+  options: TelegramOptions = {},
+): Promise<TelegramSendResult> {
+  const token = tokenOf(
+    settings.token,
+    "Telegram bot token is not configured.",
+  );
+  const request = isRecord(payload) ? payload : {};
+  const text = typeof request.text === "string" ? request.text : "";
+  if (!text.trim()) throw new Error("Telegram message text is required.");
+  const chatId =
+    chatIdOf(request.chatId) ||
+    chatIdOf(settings.chatId);
+  if (!chatId) throw new Error("Telegram chat ID is not configured.");
+  const rawParse =
+    typeof request.parseMode === "string"
+      ? request.parseMode
+      : settings.parseMode;
+  const parseMode =
+    typeof rawParse === "string" &&
+    ["HTML", "MarkdownV2"].includes(rawParse.trim())
+      ? rawParse.trim()
+      : undefined;
+  const silent =
+    typeof request.silent === "boolean"
+      ? request.silent
+      : settings.silent === true;
+  const body = {
+    chat_id: chatId,
+    text,
+    ...(parseMode ? { parse_mode: parseMode } : {}),
+    ...(silent ? { disable_notification: true } : {}),
+  };
+  const response = await callTelegram(
+    `${API_BASE}${token}/sendMessage`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    fetcher(options),
+  );
+  const data = isRecord(response.body) ? response.body : {};
+  if (response.status < 200 || response.status >= 300 || data.ok !== true) {
+    throw apiError(response.status, response.body);
+  }
+  const messageId =
+    isRecord(data.result) && typeof data.result.message_id === "number"
+      ? data.result.message_id
+      : null;
+  return { ok: true, messageId };
+}
+
+/** Send the settings test message; the text names the default chat id. */
+export async function sendTelegramTest(
+  rawToken: unknown,
+  rawChatId: unknown,
+  options: TelegramOptions = {},
+): Promise<TelegramSendResult> {
+  const chatId = chatIdOf(rawChatId);
+  if (!chatId) throw new Error("Telegram chat ID is not configured.");
+  return await sendTelegramMessage(
+    { token: rawToken, chatId },
+    { text: `iHome test message (chat ID ${chatId})` },
+    options,
+  );
+}
+
 export function createTelegramPlugins(
   options: TelegramOptions = {},
 ): Record<string, PluginFactory> {
-  const callFetch =
-    options.fetch ??
-    ((url: string, init: TelegramFetchInit) =>
-      defaultFetch(url, init, options.timeoutMs ?? DEFAULT_TIMEOUT_MS));
-
-  async function send(
-    api: PluginApi,
-    payload: unknown,
-  ): Promise<{ ok: true; messageId: number | null }> {
-    const token = tokenOf(api.settings.token, "Telegram bot token is not configured.");
-    const request = isRecord(payload) ? payload : {};
-    const text = typeof request.text === "string" ? request.text : "";
-    if (!text.trim()) throw new Error("Telegram message text is required.");
-    const rawChat =
-      request.chatId !== undefined && request.chatId !== null
-        ? request.chatId
-        : api.settings.chatId;
-    const chatId =
-      typeof rawChat === "number"
-        ? String(rawChat)
-        : typeof rawChat === "string"
-          ? rawChat.trim()
-          : "";
-    if (!chatId) throw new Error("Telegram chat ID is not configured.");
-    const rawParse =
-      typeof request.parseMode === "string"
-        ? request.parseMode
-        : api.settings.parseMode;
-    const parseMode =
-      typeof rawParse === "string" &&
-      ["HTML", "MarkdownV2"].includes(rawParse.trim())
-        ? rawParse.trim()
-        : undefined;
-    const silent =
-      typeof request.silent === "boolean"
-        ? request.silent
-        : api.settings.silent === true;
-    const body = {
-      chat_id: chatId,
-      text,
-      ...(parseMode ? { parse_mode: parseMode } : {}),
-      ...(silent ? { disable_notification: true } : {}),
-    };
-    let response: { status: number; body: unknown };
-    try {
-      response = await callFetch(`${API_BASE}${token}/sendMessage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-    } catch (error) {
-      if (error instanceof Error && /not reachable/.test(error.message)) {
-        throw error;
-      }
-      throw networkError(error);
-    }
-    const data = isRecord(response.body) ? response.body : {};
-    if (response.status < 200 || response.status >= 300 || data.ok !== true) {
-      throw apiError(response.status, response.body);
-    }
-    const messageId =
-      isRecord(data.result) && typeof data.result.message_id === "number"
-        ? data.result.message_id
-        : null;
-    api.log.info(`sent message to ${chatId}`);
-    return { ok: true, messageId };
-  }
-
   return {
-    telegram: (api) => ({
-      async call(payload: unknown) {
-        return await send(api, payload);
+    telegram: (api: PluginApi) => ({
+      async call(payload: unknown): Promise<TelegramSendResult> {
+        const result = await sendTelegramMessage(api.settings, payload, options);
+        api.log.info("message sent");
+        return result;
       },
       reload: () => undefined,
     }),
