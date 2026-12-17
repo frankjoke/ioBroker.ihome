@@ -291,19 +291,26 @@ export function createEngine(
     document: LogicDocument = currentDoc,
   ): string[] {
     const ids: string[] = [];
-    const add = (ref: string): void => {
-      const id = resolveStateId(ref) ?? producerOutputState(ref, document);
-      if (id) ids.push(id);
+    const add = (refs: string[]): void => {
+      for (const ref of refs) {
+        const id = resolveStateId(ref);
+        if (id) ids.push(id);
+      }
+      // Matches buildRuntime: only the first $logic producer output is kept
+      // for its startup value.
+      const fallback = refs
+        .map((ref) => producerOutputState(ref, document))
+        .find((id): id is string => !!id);
+      if (fallback) ids.push(fallback);
     };
     for (const input of Object.values(def.inputs ?? {})) {
       if (input.from.type !== "state") continue;
-      add(input.from.ref);
-      for (const ref of input.from.refs ?? []) add(ref);
+      add([input.from.ref, ...(input.from.refs ?? [])]);
     }
     if (def.kind === "machine") {
       for (const state of Object.values(def.states ?? {})) {
         for (const row of state.on ?? []) {
-          if (row.on.startsWith("$var.")) add(row.on.slice("$var.".length));
+          if (row.on.startsWith("$var.")) add([row.on.slice("$var.".length)]);
         }
       }
     }

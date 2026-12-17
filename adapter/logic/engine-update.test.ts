@@ -106,6 +106,40 @@ it("applies a log toggle without restarting the logic", () => {
   ).toBe(true);
 });
 
+it("keeps a logic with multiple $logic inputs unchanged on a log toggle", () => {
+  const document = (log: boolean): LogicDocument => ({
+    version: 3,
+    logics: [
+      fn("a", {
+        output: { scope: "state", ref: "0_userdata.0.A", type: "number" },
+      }),
+      fn("b", {
+        output: { scope: "state", ref: "0_userdata.0.B", type: "number" },
+      }),
+      fn("consumer", {
+        log,
+        mode: "statements",
+        inputs: {
+          lights: {
+            from: {
+              type: "state",
+              ref: "$logic.a",
+              refs: ["0_userdata.0.N", "$logic.b"],
+            },
+            kind: "event",
+          },
+        },
+        output: { scope: "memory" },
+        expr: code('return get("lights");'),
+      }),
+    ],
+  });
+  const { engine } = started(document(false), {
+    "0_userdata.0.N": 0,
+  });
+  expect(engine.update(document(true)).changed).toEqual([]);
+});
+
 it("restarts a changed logic cold and clears its memory output", () => {
   const document = (expr: Expr): LogicDocument => ({
     version: 3,
