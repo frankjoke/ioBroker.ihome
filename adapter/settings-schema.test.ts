@@ -140,4 +140,14 @@ it("accepts a mac lookup only on a string field", () => {
       { name: "mac", label: "MAC", type: "string", lookup: "other" },
     ]),
   ).toBeUndefined();
+  expect(
+    parseSettingsSchema([
+      { name: "chatId", label: "Chat ID", type: "string", lookup: "telegram-chat" },
+    ])?.[0],
+  ).toMatchObject({ lookup: "telegram-chat" });
+  expect(
+    parseSettingsSchema([
+      { name: "chatId", label: "Chat ID", type: "number", lookup: "telegram-chat" },
+    ]),
+  ).toBeUndefined();
 });

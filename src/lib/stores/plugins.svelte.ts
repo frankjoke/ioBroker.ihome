@@ -148,3 +148,18 @@ export async function lookupMac(host: string): Promise<string | undefined> {
   const result = await command<{ mac?: string | null }>("lookupMac", { host });
   return result.mac ?? undefined;
 }
+
+/** Ask the adapter to read the latest Telegram chat from getUpdates. */
+export async function lookupTelegramChat(
+  token: string,
+): Promise<{ chatId: string; title?: string }> {
+  const result = await command<{ chatId?: string; title?: string }>(
+    "lookupTelegramChat",
+    { token },
+  );
+  if (!result?.chatId) throw new Error("Telegram returned no chat ID.");
+  return {
+    chatId: result.chatId,
+    ...(result.title ? { title: result.title } : {}),
+  };
+}

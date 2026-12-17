@@ -17,9 +17,9 @@ export interface SettingsField {
   readonly?: boolean;
   /** Show only when a sibling field has this value. */
   visibleWhen?: { field: string; equals: string | number | boolean };
-  /** Optional server-side lookup that fills this string field from the same
-   *  object's `host` value. */
-  lookup?: "mac";
+  /** Optional server-side lookup that fills this string field from a sibling
+   *  value (MAC from `host`, Telegram chat id from `token`). */
+  lookup?: "mac" | "telegram-chat";
   /** type: object */
   fields?: SettingsField[];
   /** type: object: at least one, at most one, of these nested fields. */
@@ -160,8 +160,13 @@ function fieldOf(
     def.readonly = value.readonly;
   }
   if (value.lookup !== undefined) {
-    if (value.lookup !== "mac" || type !== "string") return null;
-    def.lookup = "mac";
+    if (
+      (value.lookup !== "mac" && value.lookup !== "telegram-chat") ||
+      type !== "string"
+    ) {
+      return null;
+    }
+    def.lookup = value.lookup;
   }
   if (value.options !== undefined) {
     if (type !== "select") return null;

@@ -123,6 +123,7 @@ import { createExternalAccessPlugins } from "./plugins/external-access";
 import { createHistoryPlugins } from "./plugins/history";
 import { createNetworkPlugins } from "./plugins/network";
 import { createTechnitiumPlugins } from "./plugins/technitium";
+import { createTelegramPlugins, detectTelegramChat } from "./plugins/telegram";
 import {
   locationText,
   mapUrl,
@@ -2189,6 +2190,7 @@ class IHome extends utils.Adapter {
         ...createHttpPlugins(),
         ...createExternalAccessPlugins(),
         ...createTechnitiumPlugins(),
+        ...createTelegramPlugins(),
       },
       (level, message) => this.log[level](message),
     );
@@ -2517,6 +2519,14 @@ class IHome extends utils.Adapter {
       const target = validNetworkHost(command.host);
       if (!target) return pluginError("invalid host");
       return pluginReply({ mac: (await discoverMac(target)) ?? null });
+    }
+
+    if (command.action === "lookupTelegramChat") {
+      try {
+        return pluginReply(await detectTelegramChat(command.token));
+      } catch (error) {
+        return pluginError(error);
+      }
     }
 
     if (command.action === "save") {

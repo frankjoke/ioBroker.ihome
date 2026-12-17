@@ -376,6 +376,19 @@ describe("seedBuiltinPlugins", () => {
         usage: BUILTIN_PLUGINS[3].usage,
         code: undefined,
       },
+      {
+        id: "telegram",
+        name: BUILTIN_PLUGINS[4].name,
+        enabled: true,
+        builtin: true,
+        timeoutMs: BUILTIN_PLUGINS[4].timeoutMs ?? DEFAULT_PLUGIN_TIMEOUT_MS,
+        debug: false,
+        secured: true,
+        help: BUILTIN_PLUGINS[4].help,
+        usage: BUILTIN_PLUGINS[4].usage,
+        settingsSchema: BUILTIN_PLUGINS[4].settingsSchema,
+        code: undefined,
+      },
     ]);
   });
 

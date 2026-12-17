@@ -421,6 +421,14 @@ describe("parsePluginsCommand", () => {
       command: { action: "remove", id: "u" },
     });
     expect(
+      parsePluginsCommand({ action: "lookupTelegramChat", token: " 123:abc " }),
+    ).toEqual({
+      command: { action: "lookupTelegramChat", token: "123:abc" },
+    });
+    expect(
+      parsePluginsCommand({ action: "lookupTelegramChat", token: "" }),
+    ).toMatchObject({ problem: expect.stringMatching(/token/i) });
+    expect(
       parsePluginsCommand({
         action: "remove",
         id: "u",

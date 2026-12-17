@@ -90,6 +90,7 @@ export type PluginsCommand =
       restore?: boolean;
     }
   | { action: "lookupMac"; host: string }
+  | { action: "lookupTelegramChat"; token: string }
   | { action: "remove"; id: string; removeCollectionStates?: boolean };
 
 /** The collection part of an install/apply reply. */
@@ -436,6 +437,14 @@ export function parsePluginsCommand(
       return { problem: "lookupMac needs a host" };
     }
     return { command: { action: "lookupMac", host: value.host.trim() } };
+  }
+  if (action === "lookupTelegramChat") {
+    if (typeof value.token !== "string" || !value.token.trim()) {
+      return { problem: "lookupTelegramChat needs a token" };
+    }
+    return {
+      command: { action: "lookupTelegramChat", token: value.token.trim() },
+    };
   }
   if (action === "remove") {
     if (typeof value.id !== "string" || !value.id.trim()) {

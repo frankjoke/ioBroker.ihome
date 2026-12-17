@@ -8,7 +8,10 @@
   } from "#lib/config/schema-values.ts";
   import SchemaFields from "./SchemaFields.svelte";
   import SchemaRows from "./SchemaRows.svelte";
-  import { lookupMac } from "#lib/stores/plugins.svelte.ts";
+  import {
+    lookupMac,
+    lookupTelegramChat,
+  } from "#lib/stores/plugins.svelte.ts";
   import IconButton from "#lib/components/common/IconButton.svelte";
 
   let {
@@ -37,16 +40,23 @@
 
   let lookupBusy = $state("");
   let lookupError = $state("");
+  let lookupErrorField = $state("");
+  let lookupNote = $state("");
+  let lookupNoteField = $state("");
 
   /** Fill a `lookup: "mac"` field from the same object's host. */
   async function findMac(field: SettingsField): Promise<void> {
     const host = String(value.host ?? "").trim();
     if (!host) {
+      lookupErrorField = field.name;
       lookupError = "Enter the host first.";
       return;
     }
     lookupBusy = field.name;
     lookupError = "";
+    lookupErrorField = field.name;
+    lookupNote = "";
+    lookupNoteField = "";
     try {
       const mac = await lookupMac(host);
       if (!mac) {
@@ -56,6 +66,34 @@
       set(field.name, mac);
     } catch (error) {
       lookupError = error instanceof Error ? error.message : String(error);
+    } finally {
+      lookupBusy = "";
+    }
+  }
+
+  /** Fill a `lookup: "telegram-chat"` field from the token's getUpdates. */
+  async function findTelegramChat(field: SettingsField): Promise<void> {
+    const token = String(value.token ?? "").trim();
+    if (!token) {
+      lookupErrorField = field.name;
+      lookupError = "Enter the bot token first.";
+      return;
+    }
+    lookupBusy = field.name;
+    lookupError = "";
+    lookupErrorField = "";
+    lookupNote = "";
+    lookupNoteField = "";
+    try {
+      const found = await lookupTelegramChat(token);
+      set(field.name, found.chatId);
+      lookupNote = found.title
+        ? `Detected chat ${found.chatId} (${found.title})`
+        : `Detected chat ${found.chatId}`;
+      lookupNoteField = field.name;
+    } catch (error) {
+      lookupError = error instanceof Error ? error.message : String(error);
+      lookupErrorField = field.name;
     } finally {
       lookupBusy = "";
     }
@@ -188,10 +226,22 @@
               disabled={lookupBusy === field.name || field.readonly}
               onclick={() => void findMac(field)}
             />
+          {:else if field.lookup === "telegram-chat"}
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              disabled={lookupBusy === field.name || field.readonly}
+              onclick={() => void findTelegramChat(field)}
+            >
+              {lookupBusy === field.name ? "Detecting…" : "Detect chat ID"}
+            </button>
           {/if}
         </div>
-        {#if field.lookup === "mac" && lookupError}
+        {#if lookupError && lookupErrorField === field.name}
           <span class="hint text-danger">{lookupError}</span>
+        {/if}
+        {#if lookupNote && lookupNoteField === field.name}
+          <span class="hint text-muted">{lookupNote}</span>
         {/if}
       {/if}
       {#if field.description}
@@ -237,6 +287,10 @@
   .lookup-row input {
     flex: 1 1 auto;
     min-width: 0;
+  }
+  .lookup-row .btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
   .json {
     width: 100%;
