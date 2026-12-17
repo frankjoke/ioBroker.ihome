@@ -44,12 +44,24 @@ describe("pluginEditorTabs", () => {
     ).toEqual(["settings", "help", "contributions", "code"]);
   });
 
-  it("keeps built-ins to Settings and Help", () => {
+  it("keeps built-ins to Settings and Help unless they ship contributions", () => {
     expect(
       pluginEditorTabs(view({ builtin: true, hasCode: false })).map(
         (tab) => tab.id,
       ),
     ).toEqual(["settings", "help"]);
+    expect(
+      pluginEditorTabs(
+        view({
+          builtin: true,
+          hasCode: false,
+          contributions: {
+            counts: { logic: 1, functions: 1 },
+            total: 2,
+          },
+        }),
+      ).map((tab) => tab.id),
+    ).toEqual(["settings", "help", "contributions"]);
   });
 
   it("keeps declared settings tabs after Settings", () => {

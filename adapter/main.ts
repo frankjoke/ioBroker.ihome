@@ -163,6 +163,10 @@ import {
   replyAndFlushNative,
 } from "./backup-native";
 import { restorePluginRuntime } from "./backup-plugins";
+import {
+  collectPluginFunctions,
+  pluginFunctionSignature,
+} from "./plugin-functions";
 import type { BackupPart } from "./backup-model";
 
 // JSON documents the dashboard reads and writes. The adapter owns the objects;
@@ -756,59 +760,67 @@ class IHome extends utils.Adapter {
     }
   }
 
-  /** Read the callable subset of the SPA function library. */
+  /** Read the callable subset of the SPA function library and enabled plugins. */
   private async loadFunctions(): Promise<CallableDefinition[]> {
     const target = `${CONFIG_FOLDER}.functionList`;
+    const out: CallableDefinition[] = [];
     try {
       let doc: unknown = (await this.getStateAsync(target))?.val;
       if (typeof doc === "string") {
         try {
           doc = JSON.parse(doc);
         } catch {
-          return [];
+          doc = null;
         }
       }
-      if (!isRecord(doc) || !Array.isArray(doc.functions)) return [];
-      const out: CallableDefinition[] = [];
-      for (const entry of doc.functions) {
-        if (!isRecord(entry) || entry.callable !== true) continue;
-        const id = typeof entry.id === "string" ? entry.id : "";
-        const name = typeof entry.name === "string" ? entry.name : "";
-        const code = typeof entry.code === "string" ? entry.code : "";
-        if (!id || !name || !code.trim()) continue;
-        const params = Array.isArray(entry.params)
-          ? entry.params.filter(
-              (param): param is string => typeof param === "string",
-            )
-          : [];
-        const optional = Array.isArray(entry.optional)
-          ? entry.optional.filter(
-              (param): param is string => typeof param === "string",
-            )
-          : [];
-        const defaults = isRecord(entry.defaults)
-          ? Object.fromEntries(
-              Object.entries(entry.defaults).filter(
-                (pair): pair is [string, string] => typeof pair[1] === "string",
-              ),
-            )
-          : {};
-        out.push({
-          id,
-          name,
-          mode: entry.mode === "statements" ? "statements" : "expression",
-          code,
-          callable: true,
-          params,
-          ...(optional.length ? { optional } : {}),
-          ...(Object.keys(defaults).length ? { defaults } : {}),
-        });
+      if (isRecord(doc) && Array.isArray(doc.functions)) {
+        for (const entry of doc.functions) {
+          if (!isRecord(entry) || entry.callable !== true) continue;
+          const id = typeof entry.id === "string" ? entry.id : "";
+          const name = typeof entry.name === "string" ? entry.name : "";
+          const code = typeof entry.code === "string" ? entry.code : "";
+          if (!id || !name || !code.trim()) continue;
+          const params = Array.isArray(entry.params)
+            ? entry.params.filter(
+                (param): param is string => typeof param === "string",
+              )
+            : [];
+          const optional = Array.isArray(entry.optional)
+            ? entry.optional.filter(
+                (param): param is string => typeof param === "string",
+              )
+            : [];
+          const defaults = isRecord(entry.defaults)
+            ? Object.fromEntries(
+                Object.entries(entry.defaults).filter(
+                  (pair): pair is [string, string] =>
+                    typeof pair[1] === "string",
+                ),
+              )
+            : {};
+          out.push({
+            id,
+            name,
+            mode: entry.mode === "statements" ? "statements" : "expression",
+            code,
+            callable: true,
+            params,
+            ...(optional.length ? { optional } : {}),
+            ...(Object.keys(defaults).length ? { defaults } : {}),
+          });
+        }
       }
-      return out;
     } catch (error) {
       this.log.warn(`cannot read ${target}: ${String(error)}`);
-      return [];
     }
+    out.push(
+      ...collectPluginFunctions(
+        this.pluginConfig,
+        out.map((entry) => entry.name),
+        (message) => this.log.warn(message),
+      ),
+    );
+    return out;
   }
 
   private async loadLogics(): Promise<void> {
@@ -1739,6 +1751,7 @@ class IHome extends utils.Adapter {
     text = JSON.stringify(doc),
   ): Promise<void> {
     const previous = this.pluginConfig;
+    const previousFunctions = pluginFunctionSignature(previous);
     const next = mergePluginSettings(previous, doc);
     const host = this.pluginHost;
     for (const plugin of next) {
@@ -1762,7 +1775,12 @@ class IHome extends utils.Adapter {
     this.pluginConfig = next;
     this.pluginSettings = doc;
     this.pluginSettingsText = text;
-    if (this.running) await this.reloadNetworkDevices();
+    if (this.running) {
+      await this.reloadNetworkDevices();
+      if (pluginFunctionSignature(next) !== previousFunctions) {
+        await this.loadLogics();
+      }
+    }
   }
 
   private pluginViewOf(plugin: AdapterPlugin): PluginView {
@@ -2612,6 +2630,7 @@ class IHome extends utils.Adapter {
       }
 
       let active = this.pluginConfig;
+      const previousFunctions = pluginFunctionSignature(this.pluginConfig);
       if (activePatches.length > 0) {
         const previous = this.pluginConfig;
         const patched = applyPluginPatches(active, activePatches, [
@@ -2674,6 +2693,12 @@ class IHome extends utils.Adapter {
         )
       ) {
         await this.reloadNetworkDevices();
+      }
+      if (
+        this.running &&
+        pluginFunctionSignature(active) !== previousFunctions
+      ) {
+        await this.loadLogics();
       }
       const views = this.pluginViews();
       return pluginReply({

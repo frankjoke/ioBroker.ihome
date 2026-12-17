@@ -525,23 +525,30 @@
     {#if contributionProblems.length}
       <p class="text-danger hint">{contributionProblems.join(" ")}</p>
     {/if}
-    <label class="field">
-      <span class="label-mono">Contributions (JSON)</span>
-      <textarea
-        class="mono plugin-code"
-        rows="12"
-        spellcheck="false"
-        bind:value={contributionsText}
-      ></textarea>
-    </label>
-    {#if contributionsError}
-      <p class="text-danger hint">{contributionsError}</p>
+    {#if plugin.builtin}
+      <p class="hint text-muted">
+        Built-in contributions are shipped with iHome; disable the plugin to
+        hide them.
+      </p>
+    {:else}
+      <label class="field">
+        <span class="label-mono">Contributions (JSON)</span>
+        <textarea
+          class="mono plugin-code"
+          rows="12"
+          spellcheck="false"
+          bind:value={contributionsText}
+        ></textarea>
+      </label>
+      {#if contributionsError}
+        <p class="text-danger hint">{contributionsError}</p>
+      {/if}
+      <p class="hint text-muted">
+        Tiles, bundles, logic, formulas, functions and copyable snippets this
+        plugin offers. The adapter validates ids, sizes and the envelope when
+        you save; applying a template creates your own copy.
+      </p>
     {/if}
-    <p class="hint text-muted">
-      Tiles, bundles, logic, formulas, functions and copyable snippets this
-      plugin offers. The adapter validates ids, sizes and the envelope when you
-      save; applying a template creates your own copy.
-    </p>
   {:else if activeTab === "collection"}
     <p class="hint text-muted">
       This plugin owns {plugin.collection?.states ?? 0} state(s),

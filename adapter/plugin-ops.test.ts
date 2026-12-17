@@ -387,6 +387,7 @@ describe("seedBuiltinPlugins", () => {
         help: BUILTIN_PLUGINS[4].help,
         usage: BUILTIN_PLUGINS[4].usage,
         settingsSchema: BUILTIN_PLUGINS[4].settingsSchema,
+        contributions: BUILTIN_PLUGINS[4].contributions,
         code: undefined,
       },
     ]);

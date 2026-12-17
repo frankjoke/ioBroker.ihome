@@ -6,6 +6,8 @@ import { BUILTIN_TEMPLATES } from "#logic/templates.ts";
 import catalog from "../../../static/plugins/external-access.json";
 import pvCatalog from "../../../static/plugins/pvforecast.json";
 import { logicTemplateProblem } from "./logic-templates";
+import { functionTemplateProblem } from "./functions";
+import { BUILTIN_PLUGINS } from "../../../adapter/plugin-ops";
 import {
   contributionKey,
   readPluginContributions,
@@ -232,6 +234,33 @@ describe("readPluginContributions", () => {
     expect(contributions.snippets[1].code).toContain(
       'call("pvforecast", { action: "fetch" }',
     );
+  });
+
+  it("ships a valid Telegram notification template and TelegramSend function", () => {
+    const telegram = BUILTIN_PLUGINS.find((plugin) => plugin.id === "telegram");
+    expect(telegram?.contributions?.logic).toHaveLength(1);
+    expect(telegram?.contributions?.functions).toHaveLength(1);
+    const set = readPluginContributions({
+      plugins: [
+        {
+          id: "telegram",
+          name: "Telegram",
+          enabled: true,
+          contributions: telegram!.contributions,
+        },
+      ],
+    });
+    expect(set.problems).toEqual([]);
+    expect(set.logic).toHaveLength(1);
+    expect(set.functions).toHaveLength(1);
+    expect(
+      logicTemplateProblem(set.logic[0].value as any, [], []),
+    ).toBeNull();
+    expect(
+      functionTemplateProblem(set.functions[0].value as any),
+    ).toBeNull();
+    expect((set.functions[0].value as any).callable).toBe(true);
+    expect((set.functions[0].value as any).name).toBe("TelegramSend");
   });
 
   it("does not throw on a malformed reply", () => {

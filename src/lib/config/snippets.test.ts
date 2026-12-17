@@ -102,6 +102,7 @@ describe("plugin code templates", () => {
         expect.objectContaining({
           id: "plugin:ext:functions:fn",
           name: expect.stringContaining("Ext"),
+          callName: "Fn",
           code: "x",
         }),
       ]),

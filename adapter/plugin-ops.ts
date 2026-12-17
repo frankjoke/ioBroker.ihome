@@ -112,6 +112,8 @@ export interface BuiltinPluginDef {
   usage?: string;
   settingsSchema?: PluginSettingDef[];
   settingsTabs?: SettingsTabDef[];
+  /** Templates/functions/snippets built into the shipped plugin. */
+  contributions?: PluginContributions;
 }
 
 export type PluginReply =
@@ -503,6 +505,11 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDef[] = [
       "- `parseMode`: `HTML` or `MarkdownV2` (overrides the setting).",
       "- `silent`: `true` sends without a notification sound.",
       "",
+      "**Template and function**",
+      "",
+      "- **Templates → Logic → Telegram notification** sends the new value of a chosen state whenever it changes.",
+      "- The callable function `TelegramSend(text)` is offered in the code picker as `fn(\"TelegramSend\", text)`; it schedules the plugin call and returns immediately.",
+      "",
       "A bot can only message a user who pressed Start or a group it was added to. If Telegram returns 409, another client (such as the old ioBroker Telegram adapter) is still polling the bot token.",
     ].join("\n"),
     settingsSchema: [
@@ -543,6 +550,52 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDef[] = [
         description: "Send messages without a notification sound.",
       },
     ],
+    contributions: {
+      logic: [
+        {
+          id: "telegram-notification",
+          name: "Telegram notification",
+          description:
+            "Sends the new state value to Telegram whenever the selected state changes.",
+          help: "Sends a message through the enabled Telegram plugin whenever the trigger state changes. The message starts with `iHome: ` and includes the new value. Apply the template, then edit the logic to change the text, add a condition, or choose another trigger.",
+          params: [
+            {
+              name: "trigger",
+              label: "Trigger state",
+              type: "state",
+              description: "The state whose changes send a Telegram message.",
+            },
+          ],
+          logic: {
+            id: "telegram-notification",
+            name: "Telegram notification",
+            kind: "function",
+            inputs: {
+              trigger: {
+                from: { type: "state", ref: "{{trigger}}" },
+                kind: "event",
+              },
+            },
+            mode: "statements",
+            expr: {
+              code: 'call("telegram", { text: "iHome: " + String(get("trigger")) }, (data, error) => {\n  if (error) log("Telegram: " + error, "warn");\n});',
+            },
+          },
+        },
+      ],
+      functions: [
+        {
+          id: "send-message",
+          name: "TelegramSend",
+          description:
+            "Send a Telegram message through the Telegram plugin.",
+          mode: "statements",
+          callable: true,
+          params: ["text"],
+          code: 'call("telegram", { text: String(text) }, (data, error) => {\n  if (error) log("Telegram: " + error, "warn");\n});\nreturn true;',
+        },
+      ],
+    },
   },
 ];
 
@@ -880,6 +933,7 @@ function validEntry(
       ...(def.usage ? { usage: def.usage } : {}),
       ...(def.settingsSchema ? { settingsSchema: def.settingsSchema } : {}),
       ...(def.settingsTabs ? { settingsTabs: def.settingsTabs } : {}),
+      ...(def.contributions ? { contributions: def.contributions } : {}),
       ...(settings ? { settings } : {}),
       code: undefined,
     };
@@ -985,6 +1039,7 @@ export function seedBuiltinPlugins(
         ? { settingsSchema: builtin.settingsSchema }
         : {}),
       ...(builtin.settingsTabs ? { settingsTabs: builtin.settingsTabs } : {}),
+      ...(builtin.contributions ? { contributions: builtin.contributions } : {}),
       code: undefined,
     });
   }

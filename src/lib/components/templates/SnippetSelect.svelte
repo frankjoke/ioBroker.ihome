@@ -46,10 +46,11 @@
 
   function pick(choice: (typeof choices)[number]): void {
     if (choice.callable === true) {
+      const name = choice.callName ?? choice.name;
       const args = choice.params ?? [];
       const prefix = args.length
-        ? `fn(${JSON.stringify(choice.name)}, `
-        : `fn(${JSON.stringify(choice.name)}`;
+        ? `fn(${JSON.stringify(name)}, `
+        : `fn(${JSON.stringify(name)}`;
       const text = args.length ? `${prefix}${args.join(", ")})` : `${prefix})`;
       const selection = args.length
         ? { from: prefix.length, to: prefix.length + args[0].length }

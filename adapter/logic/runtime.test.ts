@@ -703,6 +703,34 @@ describe("fetchJson", () => {
     expect(writes).toEqual([["out", 5, false, undefined, 1]]);
   });
 
+  it("a callable function can schedule a plugin call and return synchronously", () => {
+    const pluginCalls: unknown[][] = [];
+    const runtime = createLogicRuntime(
+      logic("1"),
+      {
+        ...blockHooks([]),
+        callPlugin: (...args) => pluginCalls.push(args),
+      },
+      {
+        functions: [
+          {
+            id: "plugin:telegram:send-message",
+            name: "TelegramSend",
+            mode: "statements",
+            callable: true,
+            params: ["text"],
+            code: 'call("telegram", { text: String(text) }, () => {});\nreturn true;',
+          },
+        ],
+      },
+    );
+    expect(runtime.callFunction("TelegramSend", ["hello"], undefined)).toBe(
+      true,
+    );
+    expect(pluginCalls[0][0]).toBe("telegram");
+    expect(pluginCalls[0][1]).toEqual({ text: "hello" });
+  });
+
   it('set("$self") bypasses the read-only pseudo input', () => {
     const names = {
       $self: {

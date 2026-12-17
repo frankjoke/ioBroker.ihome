@@ -5,6 +5,12 @@ import type { Sourced } from "./plugin-contributions";
 
 export type SnippetMode = "expression" | "statements" | "both";
 
+/** A picker entry; plugin entries show their owner in `name` but call the raw
+ *  function name. */
+export interface LibraryChoice extends FunctionTemplate {
+  callName?: string;
+}
+
 /** Built-ins first, then user snippets, filtered by the field's mode. */
 export function snippetChoices(
   user: FunctionTemplate[],
@@ -53,10 +59,10 @@ export function libraryChoices(
   pluginFunctions: Sourced<FunctionTemplate>[] = [],
   pluginFormulas: Sourced<FormulaTemplate>[] = [],
   allowFunctions = false,
-): FunctionTemplate[] {
+): LibraryChoice[] {
   const modeOk = (entry: FunctionTemplate) =>
     mode === "both" || entry.mode === mode;
-  const out: FunctionTemplate[] = [];
+  const out: LibraryChoice[] = [];
   const snippetCodes = new Set<string>();
   const addSnippet = (entry: FunctionTemplate) => {
     const code = String(entry.code ?? "").trim();
@@ -73,10 +79,11 @@ export function libraryChoices(
     }
   }
   for (const source of pluginFunctions) {
-    const entry = {
+    const entry: LibraryChoice = {
       ...source.value,
       id: source.key,
       name: `${source.value.name} — ${source.plugin.name}`,
+      callName: source.value.name,
     };
     if (entry.callable === true) {
       if (allowFunctions) out.push(entry);
@@ -107,7 +114,7 @@ export function codeTemplateChoices(
   mode: SnippetMode,
   pluginFunctions: Sourced<FunctionTemplate>[] = [],
   pluginFormulas: Sourced<FormulaTemplate>[] = [],
-): FunctionTemplate[] {
+): LibraryChoice[] {
   return libraryChoices(
     functions,
     mode,

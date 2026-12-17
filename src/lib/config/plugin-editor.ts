@@ -24,7 +24,7 @@ export function pluginEditorTabs(plugin: PluginView): PluginEditorTab[] {
     { id: "settings", label: "Settings", hint: "Runtime and plugin settings" },
     ...declared,
     { id: "help", label: "Help", hint: "Setup, usage and examples" },
-    ...(plugin.builtin
+    ...(plugin.builtin && !plugin.contributions
       ? []
       : [
           {
