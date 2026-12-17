@@ -116,6 +116,19 @@ describe("createTelegramPlugins", () => {
     expect(called).toBe(false);
   });
 
+  it("reports fetch failures with their cause and supports hot settings", async () => {
+    const plugin = createTelegramPlugins({
+      fetch: async () => {
+        throw new TypeError("fetch failed", { cause: { code: "ENOTFOUND" } });
+      },
+    }).telegram(fakeApi({ token: TOKEN, chatId: "1" }));
+    await expect(plugin.call?.({ text: "x" })).rejects.toThrow(
+      /Telegram is not reachable: fetch failed \(ENOTFOUND\)/,
+    );
+    expect(typeof plugin.reload).toBe("function");
+    expect(plugin.reload!()).toBeUndefined();
+  });
+
   it("surfaces Telegram errors without echoing the token", async () => {
     const fakeFetch: TelegramFetch = async () => ({
       status: 400,

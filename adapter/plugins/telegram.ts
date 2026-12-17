@@ -37,6 +37,21 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+function networkError(error: unknown): Error {
+  const cause =
+    error instanceof Error
+      ? (error as Error & { cause?: { code?: unknown; message?: unknown } })
+          .cause
+      : undefined;
+  const detail =
+    typeof cause?.code === "string" && cause.code
+      ? `${messageOf(error)} (${cause.code})`
+      : typeof cause?.message === "string" && cause.message
+        ? `${messageOf(error)} (${cause.message})`
+        : messageOf(error);
+  return new Error(`Telegram is not reachable: ${detail}`);
+}
+
 function tokenOf(raw: unknown, emptyMessage: string): string {
   const token = typeof raw === "string" ? raw.trim() : "";
   if (!token) throw new Error(emptyMessage);
@@ -64,7 +79,7 @@ async function defaultFetch(
     }
     return { status: response.status, body };
   } catch (error) {
-    throw new Error(`Telegram is not reachable: ${messageOf(error)}`);
+    throw networkError(error);
   } finally {
     clearTimeout(timer);
   }
@@ -130,7 +145,7 @@ export async function detectTelegramChat(
     if (error instanceof Error && /not reachable/.test(error.message)) {
       throw error;
     }
-    throw new Error(`Telegram is not reachable: ${messageOf(error)}`);
+    throw networkError(error);
   }
   const data = isRecord(response.body) ? response.body : {};
   const description = descriptionOf(data);
@@ -218,7 +233,7 @@ export function createTelegramPlugins(
       if (error instanceof Error && /not reachable/.test(error.message)) {
         throw error;
       }
-      throw new Error(`Telegram is not reachable: ${messageOf(error)}`);
+      throw networkError(error);
     }
     const data = isRecord(response.body) ? response.body : {};
     if (response.status < 200 || response.status >= 300 || data.ok !== true) {
@@ -237,6 +252,7 @@ export function createTelegramPlugins(
       async call(payload: unknown) {
         return await send(api, payload);
       },
+      reload: () => undefined,
     }),
   };
 }
