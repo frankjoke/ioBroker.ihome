@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.33",
+    "version": "0.6.34",
     "news": {
+      "0.6.34": {
+        "en": "Slider values are now larger and bold, placed at the left edge when the value is in the upper half of the range and at the right edge when it is in the lower half, keeping the reading away from the thumb.",
+        "de": "Slider-Werte sind jetzt größer und fett und stehen am linken Rand, wenn der Wert in der oberen Hälfte des Bereichs liegt, bzw. am rechten Rand in der unteren Hälfte – so bleibt die Anzeige vom Regler fern."
+      },
       "0.6.33": {
         "en": "Logic logging toggle: toggling the log checkbox on a logic no longer falsely restarts logic referencing $logic outputs (such as AllOff). A log-only save keeps every running logic unchanged and only updates that logic's log flag.",
         "de": "Log-Schalter der Logik: Das Umschalten des Log-Kontrollkästchens startet keine Logiken mehr fälschlich neu, die $logic-Ausgaben verwenden (z. B. AllOff). Ein reiner Log-Speichervorgang lässt alle laufenden Logiken unverändert und aktualisiert nur das Log-Flag der jeweiligen Logik."
@@ -78,10 +82,6 @@
       "0.6.15": {
         "en": "The States & Logic tool now uses CodeMirror for its code fields: syntax highlighting with an iHome palette, right-click and long-press actions (insert a state, comment, format the code), and editor settings under Settings → Interface (font, size, colour scheme, tab size, line numbers, wrap). The logic editor is reorganised: a state opens on Timeout, the machine's States are the first tab with a + State button, events carry log and continue on their line, and conditions live in a removable subpanel with a + Condition button. The output block shows the current value and target on one line. Settings also initialises the stores its tabs need, so template editors load and save, and applying a template opens the logic it created.",
         "de": "Das States & Logic-Tool nutzt für seine Code-Felder jetzt CodeMirror: Syntaxhervorhebung mit einer iHome-Palette, Aktionen per Rechtsklick und Langdruck (State einfügen, kommentieren, Code formatieren) sowie Editor-Einstellungen unter Settings → Interface (Schrift, Größe, Farbschema, Tabulator, Zeilennummern, Umbruch). Der Logic-Editor ist neu geordnet: ein State öffnet auf Timeout, die States sind der erste Tab mit + State, Events tragen Log und Continue in ihrer Zeile, und Bedingungen liegen in einem entfernbaren Unterpanel mit + Condition. Der Ausgabe-Block zeigt aktuellen Wert und Ziel in einer Zeile. Settings initialisiert außerdem die Stores seiner Tabs, sodass Vorlagen-Editoren laden und speichern, und das Anwenden einer Vorlage öffnet die erzeugte Logic."
-      },
-      "0.6.14": {
-        "en": "The States & Logic Workbench gained a folding state detail: State, override and history lines carry their icon, live value and sparkline, with Save/Cancel on the line and a confirmation before a red trash. History offers a 2-day range, toasts name the item they saved, and overrides round their current value to the set decimals. On touch screens the cog menu opens a tool in a new tab with a dedicated button. The old States, Logic and Variables links redirect into the Workbench and deep links select the state or logic they name; the cog no longer lists the old pages. The Settings tool now initialises the stores its tabs need (templates, icons, pages, formulas, logic), so their editors load and save, and applying a template opens the logic or action it created.",
-        "de": "Das States & Logic-Workbench hat eine aufklappbare State-Detailansicht: State-, Override- und History-Zeilen tragen ihr Icon, den Live-Wert und eine Sparkline, Save/Cancel stehen in der Zeile und ein roter Papierkorb fragt nach. History bietet einen 2-Tage-Bereich, Meldungen nennen das gespeicherte Element, und Overrides runden ihren aktuellen Wert auf die eingestellten Dezimalstellen. Auf Touch-Geräten öffnet das Zahnradmenü ein Tool über eine eigene Schaltfläche in einem neuen Tab. Alte States-, Logic- und Variables-Links leiten in die Workbench um, Deep-Links wählen den genannten State bzw. Logic aus; das Zahnrad listet die alten Seiten nicht mehr. Das Settings-Tool initialisiert nun die Stores seiner Tabs (Templates, Icons, Pages, Formulas, Logic), sodass deren Editoren laden und speichern, und das Anwenden einer Vorlage öffnet die erzeugte Logic bzw. Action."
       }
     },
     "titleLang": {

@@ -307,6 +307,16 @@ export function levelRange(
   };
 }
 
+/** Where a level slider's reading sits so it stays opposite the thumb. */
+export function levelValueSide(
+  value: unknown,
+  range: { min: number; max: number },
+): "left" | "right" | "center" {
+  const number = Number(value);
+  if (!Number.isFinite(number) || range.max <= range.min) return "center";
+  return number >= range.min + (range.max - range.min) / 2 ? "left" : "right";
+}
+
 /** Default label from a state's role tail, capitalised (value.humidity → Humidity). */
 export function roleLabel(obj: any): string {
   const role = String(obj?.common?.role ?? "");

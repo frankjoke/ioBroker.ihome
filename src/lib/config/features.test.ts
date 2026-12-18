@@ -10,6 +10,7 @@ import {
   featureDef,
   featureForType,
   levelRange,
+  levelValueSide,
 } from "#lib/config/features.ts";
 
 it("takes the role tail, capitalised, as the label", () => {
@@ -129,6 +130,18 @@ it("levelRange: falls back to 0/100/1 and ignores a bad step", () => {
     max: 100,
     step: 2,
   });
+});
+
+it("levelValueSide: upper half left, lower half right, invalid center", () => {
+  const range = { min: 0, max: 100 };
+  expect(levelValueSide(50, range)).toBe("left");
+  expect(levelValueSide(100, range)).toBe("left");
+  expect(levelValueSide(49.9, range)).toBe("right");
+  expect(levelValueSide(0, range)).toBe("right");
+  expect(levelValueSide(50, { min: -100, max: 100 })).toBe("left");
+  expect(levelValueSide(undefined, range)).toBe("center");
+  expect(levelValueSide("x", range)).toBe("center");
+  expect(levelValueSide(5, { min: 0, max: 0 })).toBe("center");
 });
 
 it("marks the primary feature per built-in type", () => {

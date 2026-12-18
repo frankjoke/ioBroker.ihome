@@ -8,7 +8,7 @@
     normalizeStates,
     unitFor,
   } from "#lib/config/state-meta.ts";
-  import { levelRange } from "#lib/config/features.ts";
+  import { levelRange, levelValueSide } from "#lib/config/features.ts";
   import { valueShown } from "#lib/config/tile-parts.ts";
   import type { EnrichedControl, Widget } from "#lib/types/device.ts";
 
@@ -69,6 +69,9 @@
   /** The value under the thumb while a drag is in flight; `null` = live value. */
   let dragValue = $state<number | null>(null);
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
+  const levelSide = $derived(
+    levelValueSide(dragValue ?? control.liveValue, range),
+  );
 
   function settle(value: number): void {
     write(value);
@@ -152,7 +155,12 @@
         onblur={() => (dragValue = null)}
       />
       {#if showValue}
-        <span class="level-value" class:modal={home === "modal"}
+        <span
+          class="level-value"
+          class:modal={home === "modal"}
+          class:left={levelSide === "left"}
+          class:right={levelSide === "right"}
+          class:center={levelSide === "center"}
           >{@render reading(dragValue ?? control.liveValue)}</span
         >
       {/if}
@@ -250,12 +258,10 @@
   /* The reading sits over the track, out of the drag's way. */
   .level-value {
     position: absolute;
-    left: 50%;
     top: 50%;
-    transform: translate(-50%, -50%);
     pointer-events: none;
     font-family: var(--ui-font-value, var(--font-family));
-    font-size: var(--body-sm);
+    font-size: var(--body-md);
     font-weight: 400;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -263,6 +269,25 @@
     text-shadow:
       0 0 3px var(--surface-color),
       0 0 1px var(--surface-color);
+  }
+
+  .level-value .num {
+    font-weight: 600;
+  }
+
+  .level-value.left {
+    left: 0;
+    transform: translateY(-50%);
+  }
+
+  .level-value.right {
+    right: 0;
+    transform: translateY(-50%);
+  }
+
+  .level-value.center {
+    left: 50%;
+    transform: translate(-50%, -50%);
   }
 
   .color {
