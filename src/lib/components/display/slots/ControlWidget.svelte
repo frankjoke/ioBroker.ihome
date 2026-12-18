@@ -261,7 +261,7 @@
     top: 50%;
     pointer-events: none;
     font-family: var(--ui-font-value, var(--font-family));
-    font-size: var(--body-md);
+    font-size: var(--body-lg);
     font-weight: 400;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
