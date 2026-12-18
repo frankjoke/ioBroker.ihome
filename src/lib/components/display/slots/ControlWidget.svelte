@@ -266,6 +266,9 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     color: var(--text-color);
+    background-color: var(--surface-container-high-translucent);
+    border-radius: var(--border-radius-pill);
+    padding: 0 0.25rem;
     text-shadow:
       0 0 3px var(--surface-color),
       0 0 1px var(--surface-color);
