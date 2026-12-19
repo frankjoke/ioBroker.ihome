@@ -407,14 +407,14 @@
    * and the sparkline ends therefore line up on PC and mobile alike. */
   .row.detail-row {
     display: grid;
-    grid-template-columns: 22px 5rem minmax(0, 1fr) 4rem;
+    grid-template-columns: 22px 5.5rem minmax(0, 1fr) 4rem;
     column-gap: 0.5rem;
   }
 
   /* No chart: the control (a slider, switch, …) takes the freed middle and
    * starts after the same fixed label, so every slider is the same length. */
   .row.detail-row:not(.has-chart) {
-    grid-template-columns: 22px 5rem minmax(0, 1fr);
+    grid-template-columns: 22px 5.5rem minmax(0, 1fr);
   }
 
   .row.detail-row > .row-icon {
@@ -445,7 +445,7 @@
    * gap keep the icon/label edge aligned with full rows and the second half's
    * slider equally long. */
   .row.detail-row.half {
-    grid-template-columns: 22px 5rem minmax(0, 1fr);
+    grid-template-columns: 22px 5.5rem minmax(0, 1fr);
   }
 
   /* The frame's row: full width and no label column. Its height is the panel's
