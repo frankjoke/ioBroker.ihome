@@ -1,3 +1,5 @@
+import JSON5 from "json5";
+
 /** Request options accepted from logic code. */
 export interface FetchOptions {
   method?: string;
@@ -116,7 +118,12 @@ export function createTaskQueue(
         try {
           data = JSON.parse(text);
         } catch (parseError) {
-          throw new Error(`invalid JSON: ${errorText(parseError)}`);
+          // Some devices return relaxed JSON5-like objects (e.g. {result: "ok"}).
+          try {
+            data = JSON5.parse(text);
+          } catch {
+            throw new Error(`invalid JSON: ${errorText(parseError)}`);
+          }
         }
       }
     } catch (failure) {

@@ -133,6 +133,21 @@ describe("createTaskQueue", () => {
     expect(settled[0][2]).toBe("boom");
   });
 
+  it("parses JSON5-style object responses", async () => {
+    const settled: unknown[][] = [];
+    const queue = createTaskQueue(
+      (...args) => settled.push(args),
+      () => {},
+      async () => response('{result: "ok"}'),
+    );
+
+    queue.enqueue(task("https://api.test/x"));
+    await flush();
+
+    expect(settled[0][1]).toEqual({ result: "ok" });
+    expect(settled[0][2]).toBeNull();
+  });
+
   it("reports invalid JSON", async () => {
     const settled: unknown[][] = [];
     const queue = createTaskQueue(

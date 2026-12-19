@@ -29,6 +29,7 @@
     "@iobroker/adapter-core": "^3.4.3",
     "acorn": "^8.19.0",
     "bcryptjs": "^3.0.3",
+    "json5": "^2.2.3",
     "suncalc": "^2.1.1",
     "web-push": "^3.6.7"
   },
