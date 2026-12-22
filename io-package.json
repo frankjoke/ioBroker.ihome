@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.36",
+    "version": "0.6.37",
     "news": {
+      "0.6.37": {
+        "en": "User management and access control: personal token links, optional local ?user= links, revocable tokens, roles (admin/config/ui/guest), guest page allowlists, separate UI and config PINs with static or date/time-derived variable PINs, optional ioBroker credentials and user-stamped state writes. Also adds the Fronius sun gate, unified logic names, mobile tab alignment, unified loading spinner and various display/logic fixes.",
+        "de": "Benutzerverwaltung und Zugriffskontrolle: persönliche Token-Links, optionale lokale ?user=-Links, widerrufbare Tokens, Rollen (Admin/Config/UI/Gast), Seitenfreigaben für Gäste, getrennte UI- und Config-PINs als feste oder aus Datum/Uhrzeit abgeleitete Variablen, optionale ioBroker-Zugangsdaten und benutzerkennzeichnete State-Schreibzugriffe. Zusätzlich Fronius-Sonnen-Gate, vereinheitlichte Logik-Namen, mobile Tab-Ausrichtung, vereinheitlichter Ladespinner und diverse Anzeige-/Logik-Korrekturen."
+      },
       "0.6.36": {
         "en": "Slider values now have a subtle translucent pill background so they stay readable over the filled slider track.",
         "de": "Slider-Werte haben jetzt einen dezenten halbtransparenten Hintergrund, damit sie auch über der gefüllten Slider-Spur gut lesbar bleiben."
