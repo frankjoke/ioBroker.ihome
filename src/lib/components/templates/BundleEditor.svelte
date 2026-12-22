@@ -208,24 +208,6 @@
     ></textarea></label
   >
 
-  {#if local && !builtin}
-    <label
-      class="check"
-      class:check-danger={draft.secured === true}
-      title="Hidden from every list when iHome is opened through external access (https)."
-    >
-      <input
-        type="checkbox"
-        checked={draft.secured === true}
-        disabled={!writable}
-        onchange={(event) => {
-          draft.secured = event.currentTarget.checked ? true : undefined;
-        }}
-      />
-      <span>Secured</span>
-    </label>
-  {/if}
-
   {#if !writable}
     <p class="text-danger hint">
       Combined templates could not be loaded — saving is disabled.

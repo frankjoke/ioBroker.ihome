@@ -20,6 +20,7 @@
   } from "#lib/picker-state.svelte.js";
   import { SvelteMap, SvelteSet } from "svelte/reactivity";
   import StateTree from "./StateTree.svelte";
+  import IconButton from "#lib/components/common/IconButton.svelte";
   import MultiSelect from "#lib/components/common/MultiSelect.svelte";
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import SourceOverrideModal from "#lib/components/overrides/SourceOverrideModal.svelte";
@@ -172,7 +173,11 @@
       getVariables()
         .filter((v) => v.stateId)
         .filter((v) =>
-          variableMatches(v, objects.get(v.stateId!), pickerFilters.search ?? ""),
+          variableMatches(
+            v,
+            objects.get(v.stateId!),
+            pickerFilters.search ?? "",
+          ),
         ),
       objects,
     ),
@@ -220,21 +225,20 @@
     if (!logicPick) return [];
     return logics
       .filter(
-        (logic) =>
-          !searchText ||
-          logic.id.toLowerCase().includes(searchText) ||
-          logic.name.toLowerCase().includes(searchText),
+        (logic) => !searchText || logic.id.toLowerCase().includes(searchText),
       )
       .map((logic) => {
-        let ref: string | undefined;
-        if (logicPick === "trigger") ref = `$logic.${logic.id}`;
-        else if (logic.output?.scope === "state") ref = logic.output.ref;
+        let targetRef: string | undefined;
+        if (logic.output?.scope === "state") targetRef = logic.output.ref;
         else if (logic.output?.scope === "logic" && ioBroker.namespace) {
-          ref = `${ioBroker.namespace}.Logic.${logic.id}`;
+          targetRef = `${ioBroker.namespace}.Logic.${logic.id}`;
         }
-        return ref ? { id: logic.id, name: logic.name || logic.id, ref } : null;
+        const ref = logicPick === "trigger" ? `$logic.${logic.id}` : targetRef;
+        return ref
+          ? { id: logic.id, name: logic.id, ref, targetRef }
+          : null;
       })
-      .filter((row): row is { id: string; name: string; ref: string } => !!row)
+      .filter((row) => row !== null)
       .sort(
         (a, b) =>
           a.name.localeCompare(b.name, undefined, {
@@ -635,7 +639,7 @@
     {:else}
       <ul class="logic-list">
         {#each logicRows as row (row.id)}
-          <li>
+          <li class="logic-item">
             <button
               type="button"
               class="logic-row"
@@ -645,6 +649,14 @@
               <span class="logic-name">{row.name}</span>
               <span class="logic-ref">{row.ref}</span>
             </button>
+            {#if row.targetRef && row.targetRef !== row.ref}
+              <IconButton
+                icon="arrow_outward"
+                label={`Select target state ${row.targetRef}`}
+                title={`Target state: ${row.targetRef}`}
+                onclick={() => pick(row.targetRef!)}
+              />
+            {/if}
           </li>
         {/each}
       </ul>
@@ -789,11 +801,18 @@
     gap: 0.2rem;
   }
 
+  .logic-item {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+  }
+
   .logic-row {
     display: flex;
     align-items: baseline;
+    flex: 1 1 auto;
+    min-width: 0;
     gap: 0.5rem;
-    width: 100%;
     padding: 0.2rem 0.35rem;
     border: none;
     border-radius: var(--border-radius-sm, 4px);

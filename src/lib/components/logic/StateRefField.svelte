@@ -31,7 +31,7 @@
     if (!value.startsWith("$logic."))
       return variableNameFor(value, getVariables());
     const id = value.slice("$logic.".length);
-    return logics.find((logic) => logic.id === id)?.name ?? id;
+    return id;
   });
 
   const stateId = $derived(

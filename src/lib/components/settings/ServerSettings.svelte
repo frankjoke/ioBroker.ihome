@@ -2,32 +2,21 @@
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import { untrack } from "svelte";
   import { getStorage } from "#lib/tools.svelte.js";
-  import PinModal from "#lib/components/common/PinModal.svelte";
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import Icon from "#lib/components/common/Icon.svelte";
   import { iHomeInstanceIds } from "#lib/config/instance-options.ts";
   import { profileUrl } from "#lib/config/profile-url.ts";
   import { NAMESPACE_PATTERN } from "#lib/config/namespace-profile.ts";
   import {
-    effectivePin,
-    isDefaultPin,
-    isUnlocked,
-  } from "#lib/config/pin.svelte.ts";
-  import {
     settingsSaveFailed,
     updateSettings,
   } from "#lib/stores/settings.svelte.ts";
   import { appBaseUrl } from "#lib/config/frame-url.ts";
   import { adminUrlBase } from "#lib/transport.ts";
-  import {
-    pinCacheFor,
-    withPinCache,
-    type PinCache,
-  } from "#lib/config/pin-cache.ts";
   import ioPackage from "../../../../io-package.json";
   import PhoneCard from "#lib/components/config/PhoneCard.svelte";
   import ExternalAccessCard from "#lib/components/config/ExternalAccessCard.svelte";
-  import ExternalSessionsCard from "#lib/components/config/ExternalSessionsCard.svelte";
+  import UsersCard from "#lib/components/config/UsersCard.svelte";
   import BackupRestoreCard from "#lib/components/config/BackupRestoreCard.svelte";
   import { getPlugins, loadPlugins } from "#lib/stores/plugins.svelte.ts";
   import { push, regeneratePushKeys } from "#lib/stores/push.svelte.ts";
@@ -48,7 +37,6 @@
   const namespaceValid = $derived(
     NAMESPACE_PATTERN.test(namespaceDraft.trim()),
   );
-  const pinCache = $derived(pinCacheFor(storage.pinCache, ioBroker.namespace));
   const isConnected = $derived(!!ioBroker.connected);
   const installedInstances = $derived.by(() => {
     const objects = ioBroker.objects as Map<string, any>;
@@ -61,15 +49,8 @@
       !!namespaceDraft.trim() &&
       !installedInstances.includes(namespaceDraft.trim()),
   );
-  function setPinCache(patch: Partial<PinCache>): void {
-    storage.pinCache = withPinCache(
-      storage.pinCache,
-      ioBroker.namespace,
-      patch,
-    );
-  }
-  /** The fieldset is editable after an unlock, or when the PIN is skipped. */
-  const locked = $derived(!isUnlocked() && pinCache.pinDisabled !== true);
+  /** The route gate already asked for the config PIN when one is required. */
+  const locked = $derived(false);
   /** The plugin card is optional; the core policy card must stay reachable,
    *  including while force-external is on (it is the only way back). */
   const caddyPlugin = $derived(
@@ -102,8 +83,7 @@
     if (!section) return true;
     if (section === "security") {
       return (
-        name === "security" ||
-        name === "external" ||
+        name === "users" ||
         name === "caddy" ||
         name === "push" ||
         name === "backup"
@@ -176,17 +156,9 @@
     toggle(id);
   }
 
-  let askingPin = $state(false);
-  /** The change flow: current PIN first, then the new one. */
-  let pinStep = $state<"off" | "verify" | "new">("off");
   /** Push keys: rotate only after an explicit confirmation. */
   let askRegenerate = $state(false);
   let pushMessage = $state("");
-
-  /** True while the shipped default (or a missing/malformed value) is in force. */
-  const pinIsDefault = $derived(isDefaultPin(pinCache.pin));
-  /** What the prompt compares an entry against. */
-  const storedPin = $derived(effectivePin(pinCache.pin));
 
   /** Empty, `/*` or a leading `/` means "derive the host; page only". */
   const adminUrlValid = $derived.by(() => {
@@ -207,10 +179,6 @@
   function saveConnection() {
     if (!namespaceValid) {
       profileMessage = "Namespace must look like ihome.0 or ihome.1.";
-      return;
-    }
-    if (pinIsDefault) {
-      askingPin = true;
       return;
     }
     applyAndReload();
@@ -389,76 +357,23 @@
 
       <div
         class="item"
-        class:open={openSection === "security"}
-        class:section-hidden={!visible("security")}
+        class:open={openSection === "users"}
+        class:section-hidden={!visible("users")}
       >
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div class="item-line" onclick={(e) => onLineClick(e, "security")}>
-          <Icon value="lock" size={18} />
+        <div class="item-line" onclick={(e) => onLineClick(e, "users")}>
+          <Icon value="group" size={18} />
           <button
             type="button"
             class="name"
-            aria-expanded={openSection === "security"}
-            onclick={() => toggle("security")}>Security Pin</button
+            aria-expanded={openSection === "users"}
+            onclick={() => toggle("users")}>Users</button
           >
-          <span class="item-actions">
-            <span
-              class="badge"
-              class:badge-warning={pinIsDefault}
-              class:badge-secondary={!pinIsDefault}
-              >{pinIsDefault ? "default PIN" : "PIN set"}</span
-            >
-          </span>
         </div>
-        {#if openSection === "security"}
+        {#if openSection === "users"}
           <div class="item-editor settings-card-body">
-            <p class="text-muted hint">
-              {pinIsDefault
-                ? "The shipped default PIN is still in use — change it to your own. It guards the whole configuration of this ioBroker for every device, and it is a convenience lock, not a security boundary."
-                : "A PIN guards the whole configuration of this ioBroker for every device. It is a convenience lock, not a security boundary."}
-            </p>
-            <p class="text-danger hint">
-              Change the shipped default PIN once, then leave the PIN rules as
-              they are.
-            </p>
-            <label class="check">
-              <input
-                type="checkbox"
-                checked={pinCache.lockPencil === true}
-                onchange={(event) => {
-                  setPinCache({ lockPencil: event.currentTarget.checked });
-                  void updateSettings({
-                    lockPencil: event.currentTarget.checked,
-                  });
-                }}
-              />
-              <span
-                >Ask for the PIN before the layout editor (the pencil) opens</span
-              >
-            </label>
-            <label class="check">
-              <input
-                type="checkbox"
-                checked={pinCache.pinDisabled === true}
-                onchange={(event) => {
-                  setPinCache({ pinDisabled: event.currentTarget.checked });
-                  void updateSettings({
-                    pinDisabled: event.currentTarget.checked,
-                  });
-                }}
-              />
-              <span
-                >Skip the PIN for the configuration pages (testing only — anyone
-                on this browser can change the setup)</span
-              >
-            </label>
-            {#if settingsSaveFailed()}
-              <p class="text-danger hint">Not saved — ioBroker unreachable.</p>
-            {/if}
-            <button class="btn btn-primary" onclick={() => (pinStep = "verify")}
-              >Change PIN</button
-            >
+            <UsersCard />
           </div>
         {/if}
       </div>
@@ -531,34 +446,6 @@
       </div>
 
       {#if showExternalCard}
-        <div
-          class="item"
-          class:open={openSection === "external"}
-          class:section-hidden={!visible("external")}
-        >
-          <!-- svelte-ignore a11y_click_events_have_key_events -->
-          <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <div class="item-line" onclick={(e) => onLineClick(e, "external")}>
-            <Icon value="shield_lock" size={18} />
-            <button
-              type="button"
-              class="name"
-              aria-expanded={openSection === "external"}
-              onclick={() => toggle("external")}>External sessions</button
-            >
-            <span class="item-actions"
-              ><span class="badge badge-secondary"
-                >{session.external ? "external" : "local"}</span
-              ></span
-            >
-          </div>
-          {#if openSection === "external"}
-            <div class="item-editor settings-card-body">
-              <ExternalSessionsCard />
-            </div>
-          {/if}
-        </div>
-
         {#if caddyPlugin}
           <div
             class="item"
@@ -616,51 +503,6 @@
         {/if}
       </div>
     </div>
-
-    {#if askingPin}
-      <PinModal
-        title="Choose a new PIN"
-        hint="The shipped default PIN is still in use — set your own before the connection can be saved."
-        confirmLabel="Save PIN"
-        onSubmit={(pin) => {
-          setPinCache({ pin });
-          askingPin = false;
-          // The reload must not beat the broker write, or the new PIN never
-          // reaches the settings document; a failed write keeps the page open
-          // (the Security card reports it) instead of saving the connection
-          // behind a PIN the document does not know.
-          void updateSettings({ pin }).then((ok) => {
-            if (ok) applyAndReload();
-          });
-        }}
-        onCancel={() => (askingPin = false)}
-      />
-    {/if}
-
-    {#if pinStep === "verify"}
-      <PinModal
-        title="Change PIN"
-        hint="Enter your current PIN first."
-        confirmLabel="Continue"
-        expected={storedPin}
-        onSubmit={() => (pinStep = "new")}
-        onCancel={() => (pinStep = "off")}
-      />
-    {/if}
-
-    {#if pinStep === "new"}
-      <PinModal
-        title="Choose a new PIN"
-        hint="Digits only, 4 to 6 characters. It guards the configuration on every device."
-        confirmLabel="Save PIN"
-        onSubmit={(pin) => {
-          setPinCache({ pin });
-          void updateSettings({ pin });
-          pinStep = "off";
-        }}
-        onCancel={() => (pinStep = "off")}
-      />
-    {/if}
 
     {#if askRegenerate}
       <ConfirmModal

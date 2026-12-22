@@ -1,6 +1,7 @@
 import {
   dropIndex,
   movePlacement,
+  moveSection,
   type PlacementAnchor,
 } from "#lib/config/layout-ops.ts";
 import type { PageRegistry } from "#lib/types/display.ts";
@@ -43,6 +44,22 @@ export interface DropPlan {
   from: PlacementAnchor;
   to: PlacementAnchor;
   /** The moved placement's title, for the toast. */
+  title: string;
+}
+
+export interface SectionDropTarget {
+  pageId: string;
+  /** The gap index before which the section is inserted. */
+  index: number;
+  line: { left: number; top: number; height: number };
+}
+
+export interface SectionDropPlan {
+  before: PageRegistry;
+  after: PageRegistry;
+  from: { pageId: string; sectionId: string };
+  to: { pageId: string; sectionId: string };
+  /** The moved section's title, for the toast. */
   title: string;
 }
 
@@ -113,6 +130,57 @@ export function dropTargetFrom(
   };
 }
 
+/** Where a dragged section would land: before or after the section under the
+ *  pointer by its horizontal half. */
+export function sectionDropTargetFrom(
+  sections: DragSection[],
+  x: number,
+  y: number,
+): SectionDropTarget | null {
+  let hit: DragSection | undefined;
+  for (const section of sections) {
+    if (contains(section.rect, x, y)) hit = section;
+  }
+  if (!hit) return null;
+  const pageSections = sections.filter((entry) => entry.pageId === hit.pageId);
+  const index = pageSections.indexOf(hit);
+  const before = x < hit.rect.left + hit.rect.width / 2;
+  return {
+    pageId: hit.pageId,
+    index: before ? index : index + 1,
+    line: {
+      left: before ? hit.rect.left - 4 : hit.rect.right + 4,
+      top: hit.rect.top,
+      height: hit.rect.height,
+    },
+  };
+}
+
+/** Plan a section drop against the registry; null when it is a no-op or stale. */
+export function planSectionDrop(
+  registry: PageRegistry,
+  pageId: string,
+  sectionId: string,
+  target: SectionDropTarget,
+): SectionDropPlan | null {
+  if (target.pageId !== pageId) return null;
+  const group = registry.pages.find((page) => page.id === pageId)?.groups ?? [];
+  const fromIndex = group.findIndex((section) => section.id === sectionId);
+  if (fromIndex < 0) return null;
+  const toIndex = dropIndex(fromIndex, target.index, true);
+  if (toIndex === fromIndex || toIndex < 0 || toIndex >= group.length) {
+    return null;
+  }
+  const after = moveSection(registry, pageId, fromIndex, toIndex);
+  return {
+    before: registry,
+    after,
+    from: { pageId, sectionId },
+    to: { pageId, sectionId },
+    title: group[fromIndex].title?.trim() || "Section",
+  };
+}
+
 /** Plan a drag drop against the registry; null when it is a no-op or stale. */
 export function planDrop(
   registry: PageRegistry,
@@ -166,7 +234,7 @@ export function planDrop(
  *  `committed` is the registry object returned by the store **after** the drop
  *  (Svelte wraps it in a proxy, so it is not the raw `plan.after`). */
 export function planUndo(
-  plan: DropPlan,
+  plan: { before: PageRegistry },
   committed: PageRegistry,
   current: PageRegistry,
 ): PageRegistry | null {

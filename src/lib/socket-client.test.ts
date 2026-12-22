@@ -31,6 +31,31 @@ it("the ws transport keeps today's call untouched", () => {
   });
 });
 
+it("appends broker credentials as encoded query parameters", () => {
+  expect(
+    connectPlan(
+      {
+        transport: "io2",
+        url: "https://host",
+        query: "key=abc",
+      },
+      { user: "alice", password: "p&ss=1" },
+    ).options,
+  ).toEqual({
+    query: "key=abc&user=alice&pass=p%26ss%3D1",
+    reconnection: true,
+  });
+  expect(
+    connectPlan(
+      { transport: "ws", url: "ws://host:8081/socket.io" },
+      { user: "alice", password: "p&ss=1" },
+    ).url,
+  ).toBe("ws://host:8081/socket.io?user=alice&pass=p%26ss%3D1");
+  expect(connectPlan({ transport: "ws", url: "ws://host/socket.io" }, {}).url).toBe(
+    "ws://host/socket.io",
+  );
+});
+
 it("loads the page's client and hands the ws global back (needs a DOM)", async () => {
   // `@iobroker/ws` installs `globalThis.io` at import; the socket.io bundle
   // claims the same name. The restore is load-bearing for the ws path, so it

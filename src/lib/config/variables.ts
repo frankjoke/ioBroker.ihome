@@ -81,9 +81,10 @@ export function restrictName(raw: string): string {
   return /^[0-9]/.test(cleaned) ? `v_${cleaned}` : cleaned;
 }
 
-/** A name that can be saved: at least one letter or digit. */
+/** A name that can be saved: one word of letters, digits and underscores. */
 export function validName(name: string): boolean {
-  return /[A-Za-z0-9]/.test(String(name ?? ""));
+  const text = String(name ?? "");
+  return /^[A-Za-z0-9_]+$/.test(text) && /[A-Za-z0-9]/.test(text);
 }
 
 /**

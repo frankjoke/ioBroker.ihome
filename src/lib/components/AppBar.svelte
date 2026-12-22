@@ -26,7 +26,8 @@
   } from "#lib/pages.js";
   import Icon from "#lib/components/common/Icon.svelte";
   import { adapterIcon, pluginPageIcon } from "#lib/config/icon-ops.ts";
-  import PinModal from "#lib/components/common/PinModal.svelte";
+  import UserPinGate from "#lib/components/common/UserPinGate.svelte";
+  import { getActiveUser, unlockConfig } from "#lib/config/access.svelte.ts";
   import MobileTabMenu from "#lib/components/common/MobileTabMenu.svelte";
   import { contrastColor } from "#lib/config/format.ts";
   import { inspectGradient, isHexColor } from "#lib/config/appearance.ts";
@@ -49,9 +50,8 @@
   import { toolHostPath } from "#lib/iplugin/tool-links.ts";
   import type { IPluginManifest } from "#lib/iplugin/manifest.ts";
   import { getActiveTool } from "#lib/stores/tool-view.svelte.ts";
-  import { getStorage } from "#lib/tools.svelte.js";
-  import { pinCacheFor } from "#lib/config/pin-cache.ts";
-  import { effectivePin, unlock } from "#lib/config/pin.svelte.ts";
+  import { canAdmin, canConfigure, visiblePages } from "#lib/config/users.ts";
+
   import {
     getSettings,
     isSettingsLoaded,
@@ -69,6 +69,7 @@
    * right half — theme, connection, system settings — never moves.
    */
   const routeId = $derived(route.route?.id ?? "/");
+  const activeUser = $derived(getActiveUser());
   const appBasePath = $derived(appBase().replace(/\/$/, ""));
   const isDisplay = $derived(routeId === "/" || routeId.startsWith("/p/"));
   /** An external session over plain http is the unsafe exposure case. */
@@ -87,11 +88,32 @@
     return tab === "objects" || tab === "enums" ? tab : "overview";
   });
   const currentConfig = $derived(configPages.find((p) => p.id === routeId));
-  const builtinPages = $derived(withoutSecured(BUILTIN_PAGES, isLocalUi()));
-  const pluginPageList = $derived(getPluginPages().pages);
+  const builtinPages = $derived(
+    canAdmin(activeUser) ? withoutSecured(BUILTIN_PAGES, true) : [],
+  );
+  const pluginPageList = $derived(
+    canAdmin(activeUser) ? getPluginPages().pages : [],
+  );
   const ipluginIndex = $derived(getIPluginIndex());
-  const toolList = $derived(getToolList());
+  const toolList = $derived.by(() => {
+    if (canAdmin(activeUser)) return getToolList();
+    if (activeUser?.role === "config") {
+      return getToolList().filter((tool) =>
+        ["settings", "workbench"].includes(tool.id),
+      );
+    }
+    return [];
+  });
   const activeTool = $derived(getActiveTool());
+  const toolTabs = $derived(
+    activeTool
+      ? activeTool.id === "settings" && !canAdmin(activeUser)
+        ? activeTool.tabs.filter((tab) =>
+            ["interface", "pages", "templates", "icons"].includes(tab.id),
+          )
+        : activeTool.tabs
+      : [],
+  );
   const currentPluginPage = $derived.by(() => {
     if (routeId !== "/plugin/[id]") return undefined;
     const id = route.params?.id ?? "";
@@ -169,7 +191,9 @@
     pageMenuOpen = false;
   });
 
-  const treePages = $derived(getPageRegistry().pages ?? []);
+  const treePages = $derived(
+    visiblePages(activeUser, getPageRegistry().pages ?? []),
+  );
   /**
    * Which tree page the display is showing (a bookmarked id, else the last one).
    * A stale or empty value — the page it names was deleted meanwhile — falls back
@@ -219,7 +243,9 @@
   /** The UI page can hide the pencil for everyone; until the settings document
    *  is read, hide it — an unauthorized pencil must not flash in. */
   const hidePencil = $derived(
-    !isSettingsLoaded() || effectiveHidePencil(getSettings().hidePencil),
+    !canConfigure(activeUser) ||
+      !isSettingsLoaded() ||
+      effectiveHidePencil(getSettings().hidePencil),
   );
 
   /**
@@ -247,10 +273,6 @@
     const fg = colour ? `; --tab-fg: ${contrastColor(colour)}` : "";
     return `--tab-page: ${page_}; --tab-bg: ${fill}${fg};`;
   }
-
-  const storage = getStorage();
-  const pinCache = $derived(pinCacheFor(storage.pinCache, ioBroker.namespace));
-  const storedPin = $derived(effectivePin(pinCache.pin));
 
   /** Ctrl/Cmd+click a page tab → open that page in the layout sheet.
    *  Capture phase: SvelteKit's router listens earlier than a delegated
@@ -353,7 +375,7 @@
         role="navigation"
         aria-label={activeTool.title}
       >
-        {#each activeTool.tabs as t (t.id)}
+        {#each toolTabs as t (t.id)}
           <button
             type="button"
             class="tab"
@@ -407,17 +429,17 @@
         {/each}
       </div>
     {/if}
-  </nav>
 
-  {#if activeTool && activeTool.tabs.length > 3}
-    <MobileTabMenu
-      tabs={activeTool.tabs}
-      current={activeTool.current}
-      label={activeTool.title}
-      variant="bar"
-      onselect={(id) => activeTool.select(id)}
-    />
-  {/if}
+    {#if activeTool && toolTabs.length > 3}
+      <MobileTabMenu
+        tabs={toolTabs}
+        current={activeTool.current}
+        label={activeTool.title}
+        variant="bar"
+        onselect={(id) => activeTool.select(id)}
+      />
+    {/if}
+  </nav>
 
   {#if isDisplay && treePages.length > 3}
     <div class="config-menu">
@@ -505,6 +527,7 @@
       </span>
     {/if}
 
+    {#if canConfigure(activeUser)}
     <div class="cog-menu">
       <button
         type="button"
@@ -668,6 +691,7 @@
         </nav>
       {/if}
     </div>
+    {/if}
   </div>
 </header>
 
@@ -683,13 +707,12 @@
   ></button>
 {/if}
 
-{#if isPinAsked()}
-  <PinModal
+{#if isPinAsked() && activeUser?.configPin}
+  <UserPinGate
+    pin={activeUser.configPin}
     title={pinAskTitle()}
-    expected={storedPin}
-    onSubmit={() => {
-      unlock();
-      resolvePinAsk(true);
+    onSubmit={(entry) => {
+      if (unlockConfig(entry)) resolvePinAsk(true);
     }}
     onCancel={() => {
       // The entrance already handed its target over; a cancelled ask drops it,

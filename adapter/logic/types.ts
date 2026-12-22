@@ -186,9 +186,10 @@ export interface CollectionMarker {
 }
 
 export interface LogicBase {
-  /** Stable and unique: [a-z0-9-]. */
+  /** Stable and unique: [a-z0-9-]. Also the logic's only name. */
   id: string;
-  name: string;
+  /** Legacy display label; ignored and dropped on save. */
+  name?: string;
   /** Free-text one-line note; the list shows its start after the readings. */
   description?: string;
   /** Default true. */

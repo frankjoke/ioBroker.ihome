@@ -172,8 +172,7 @@
             const id = stateIdFor(ref, variables);
             return idWithName(label, ioBroker.objects.get(id));
           }
-          const sourceId = ref.slice("$logic.".length);
-          return logics.find((source) => source.id === sourceId)?.name ?? ref;
+          return ref.slice("$logic.".length);
         });
       const timers = (input.timers ?? []).map((timer) => timerLabel(timer));
       const all = [...states, ...timers];

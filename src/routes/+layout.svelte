@@ -1,6 +1,6 @@
 <script>
   import "../app.css";
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { appBase } from "#lib/config/app-base.ts";
   import { afterNavigate, beforeNavigate, goto } from "$app/navigation";
   import { page } from "$app/state";
@@ -12,14 +12,19 @@
   import { FALLBACK_BROKER } from "#lib/broker-config.ts";
   import { cloudPageUrl, shouldJumpToCloud } from "#lib/transport.ts";
   import { resolveNamespace } from "#lib/config/namespace-profile.ts";
-  import { pinCacheFor, withPinCache } from "#lib/config/pin-cache.ts";
+  import { withPinCache } from "#lib/config/pin-cache.ts";
   import { SIZE_UNIT } from "#lib/config/size-ops.ts";
   import {
     APP_STORAGE_OPTIONS,
     defineStorage,
     canReload,
   } from "#lib/tools.svelte.js";
-  import { loadUsedStates, reloadUsedStates } from "#lib/states.svelte.js";
+  import {
+    loadUsedStates,
+    reloadUsedStates,
+    statesAreReady,
+  } from "#lib/states.svelte.js";
+  import { getPagesLoadKind } from "#lib/stores/pages.svelte.js";
   import {
     getCanonicalRegistry,
     getUsedStateIds,
@@ -51,13 +56,21 @@
   import { getTemplateRegistry } from "#lib/stores/templates.svelte.js";
   import { seedPages } from "#lib/config/pages-ops.ts";
   import { applyTheme, getTheme, themeStorage } from "#lib/theme.svelte.js";
+  import { isValidPin } from "#lib/config/pin.svelte.ts";
   import {
-    configNeedsPin,
-    effectivePin,
-    isUnlocked,
-    isValidPin,
-    unlock,
-  } from "#lib/config/pin.svelte.ts";
+    configGateNeeded,
+    getActiveUser,
+    initAccess,
+    isAccessDenied,
+    isAccessReady,
+    needsUiPin,
+    refreshAccess,
+    unlockConfig,
+    unlockUi,
+  } from "#lib/config/access.svelte.ts";
+  import { getUserList } from "#lib/stores/users.svelte.ts";
+  import { routeAllowed } from "#lib/config/users.ts";
+  import UserPinGate from "#lib/components/common/UserPinGate.svelte";
   import { effectiveUi, uiCss } from "#lib/config/ui-settings.ts";
   import { setAgeHalf } from "#lib/config/format.ts";
   import {
@@ -66,7 +79,6 @@
     updateSettings,
   } from "#lib/stores/settings.svelte.ts";
   import AppBar from "#lib/components/AppBar.svelte";
-  import PinModal from "#lib/components/common/PinModal.svelte";
   import ToastHost from "#lib/components/common/ToastHost.svelte";
   import MessageToasts from "#lib/components/common/MessageToasts.svelte";
   import StateIdMenuHost from "#lib/components/common/StateIdMenuHost.svelte";
@@ -292,6 +304,13 @@
   });
 
   const current = $derived(String(page.route?.id ?? "/"));
+  const accessRoute = $derived.by(() => {
+    if (current !== "/tool/[id]") return current;
+    const toolId = page.params?.id ?? "";
+    const hash = page.url.hash;
+    const query = hash.includes("?") ? hash.slice(hash.indexOf("?") + 1) : "";
+    return `/tool/${toolId}${query ? `?${query}` : ""}`;
+  });
   const isConnected = $derived(!!ioBroker.connected);
   // The display routes own the whole viewport: no config header, no page
   // padding, no max width (spec §3). Their own slim bar is inside the page.
@@ -308,17 +327,24 @@
       current.startsWith("/tool/"),
   );
 
-  /**
-   * Everything but the display is configuration and sits behind the PIN
-   * (pin.svelte.ts). One gate here covers every entrance — the cog, the config
-   * tabs, a Ctrl/Cmd+click shortcut, a bookmark, a reload — so no page has to
-   * repeat it. The route's content is not rendered while locked: the page
-   * cannot mount, so nothing in it can run. Cancelling goes back to the display.
-   */
-  const pinCache = $derived(pinCacheFor(storage.pinCache, namespace));
-  const storedPin = $derived(effectivePin(pinCache.pin));
-  const configLocked = $derived(
-    configNeedsPin(isDisplay, isUnlocked(), pinCache.pinDisabled === true),
+  const activeUser = $derived(getActiveUser());
+  const accessReady = $derived(isAccessReady());
+  const accessDenied = $derived(isAccessDenied());
+  const uiPinNeeded = $derived(needsUiPin());
+  const configPinNeeded = $derived(!isDisplay && configGateNeeded());
+  const routeOk = $derived(routeAllowed(activeUser, accessRoute));
+  const pageLoading = $derived(
+    isDisplay &&
+      accessReady &&
+      !accessDenied &&
+      uiPinNeeded === false &&
+      routeOk &&
+      (!isConnected ||
+        getPagesLoadKind() === null ||
+        !statesAreReady()),
+  );
+  const connectMessage = $derived(
+    !accessReady || !isConnected ? "Trying to connect…" : "Loading page…",
   );
   function setPinCache(patch) {
     storage.pinCache = withPinCache(storage.pinCache, namespace, patch);
@@ -363,8 +389,14 @@
   // tile is left without live values. The connect itself subscribes once; this
   // covers everything after it, and a reconnect re-arms the same set.
   $effect(() => {
+    void getUserList();
+    untrack(() => refreshAccess());
+  });
+
+  $effect(() => {
     getUsedStateIds(); // tracked: the $state version and the id sets
     if (!ioBroker.connected) return;
+    void initAccess(storage);
     ioBroker.syncSubscriptions();
     // Reconcile the push subscription on every app open, not only when the
     // Security tab's phone card happens to mount.
@@ -566,12 +598,40 @@
   <StateIdMenuHost />
 
   <main class="app-main" class:full-bleed={isFramePage}>
-    {#if configLocked}
-      <PinModal
+    {#if !accessReady || pageLoading}
+      <div class="center-loading" role="status">
+        <span class="spinner material-symbols-outlined" aria-hidden="true"
+          >progress_activity</span
+        >
+        <span>{connectMessage}</span>
+      </div>
+    {:else if accessDenied}
+      <div class="card access-denied">
+        <h2>Access denied</h2>
+        <p class="text-muted">Open your personal iHome link to continue.</p>
+      </div>
+    {:else if uiPinNeeded && activeUser?.uiPin}
+      <UserPinGate
+        pin={activeUser.uiPin}
+        title="Enter your iHome PIN"
+        hint="The PIN is required to open the UI."
+        onSubmit={(entry) => {
+          unlockUi(entry);
+        }}
+      />
+    {:else if !routeOk}
+      <div class="card access-denied">
+        <h2>Access denied</h2>
+        <p class="text-muted">This page is not available for your user.</p>
+      </div>
+    {:else if configPinNeeded && activeUser?.configPin}
+      <UserPinGate
+        pin={activeUser.configPin}
         title="Enter PIN for the configuration"
         hint="The display stays open; changing its configuration needs the PIN."
-        expected={storedPin}
-        onSubmit={() => unlock()}
+        onSubmit={(entry) => {
+          unlockConfig(entry);
+        }}
         onCancel={() => void goto("#/")}
       />
     {:else}
@@ -646,6 +706,29 @@
     max-width: none;
     margin: 0;
     padding: 0;
+  }
+
+  .center-loading {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 55vh;
+    padding: 2rem;
+    color: var(--text-muted);
+  }
+
+  .center-loading .spinner {
+    font-size: 2.25rem;
+    animation: loading-spin 1.2s linear infinite;
+  }
+
+  @keyframes loading-spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   /* The logic log drawer is a split view only where it leaves enough page. */

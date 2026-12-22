@@ -1,20 +1,18 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-let settingsLoaded = true;
-let lockPencil = false;
-let unlocked = false;
+let canConfigure = true;
+let gateNeeded = false;
 
 beforeEach(() => {
   vi.resetModules();
-  settingsLoaded = true;
-  lockPencil = false;
-  unlocked = false;
-  vi.doMock("#lib/stores/settings.svelte.ts", () => ({
-    isSettingsLoaded: () => settingsLoaded,
-    getSettings: () => ({ lockPencil }),
+  canConfigure = true;
+  gateNeeded = false;
+  vi.doMock("#lib/config/users.ts", () => ({
+    canConfigure: () => canConfigure,
   }));
-  vi.doMock("#lib/config/pin.svelte.ts", () => ({
-    isUnlocked: () => unlocked,
+  vi.doMock("#lib/config/access.svelte.ts", () => ({
+    configGateNeeded: () => gateNeeded,
+    getActiveUser: () => (canConfigure ? { name: "admin", role: "admin" } : null),
   }));
 });
 
@@ -22,15 +20,15 @@ async function gate() {
   return import("#lib/stores/sheet.svelte.ts");
 }
 
-it("opens the sheet directly while the pencil lock is off", async () => {
+it("opens the sheet directly when no config PIN is required", async () => {
   const { openSheetGated, isPinAsked, sheet } = await gate();
   openSheetGated();
   expect(sheet.open).toBe(true);
   expect(isPinAsked()).toBe(false);
 });
 
-it("asks before opening the sheet while the pencil lock is on", async () => {
-  lockPencil = true;
+it("asks before opening the sheet when a config PIN is required", async () => {
+  gateNeeded = true;
   const { openSheetGated, isPinAsked, pinAskTitle, resolvePinAsk, sheet } =
     await gate();
   openSheetGated();
@@ -44,7 +42,7 @@ it("asks before opening the sheet while the pencil lock is on", async () => {
 });
 
 it("runs a gated action after the PIN and only once", async () => {
-  lockPencil = true;
+  gateNeeded = true;
   let calls = 0;
   const { isPinAsked, pinAskTitle, resolvePinAsk, runSheetGated } =
     await gate();
@@ -60,7 +58,7 @@ it("runs a gated action after the PIN and only once", async () => {
 });
 
 it("drops a gated action when the ask is cancelled", async () => {
-  lockPencil = true;
+  gateNeeded = true;
   let calls = 0;
   const { isPinAsked, resolvePinAsk, runSheetGated } = await gate();
   runSheetGated(() => calls++);
@@ -69,9 +67,8 @@ it("drops a gated action when the ask is cancelled", async () => {
   expect(isPinAsked()).toBe(false);
 });
 
-it("runs a gated action directly once the session is unlocked", async () => {
-  lockPencil = true;
-  unlocked = true;
+it("runs a gated action directly once the config is unlocked", async () => {
+  gateNeeded = false;
   let calls = 0;
   const { isPinAsked, runSheetGated } = await gate();
   runSheetGated(() => calls++);
@@ -79,13 +76,14 @@ it("runs a gated action directly once the session is unlocked", async () => {
   expect(isPinAsked()).toBe(false);
 });
 
-it("asks while the settings document has not been read", async () => {
-  settingsLoaded = false;
+it("does nothing without the config role", async () => {
+  canConfigure = false;
+  gateNeeded = true;
   let calls = 0;
   const { isPinAsked, runSheetGated } = await gate();
   runSheetGated(() => calls++);
   expect(calls).toBe(0);
-  expect(isPinAsked()).toBe(true);
+  expect(isPinAsked()).toBe(false);
 });
 
 it("opens the sheet with a pending add-tile target", async () => {
@@ -96,7 +94,7 @@ it("opens the sheet with a pending add-tile target", async () => {
 });
 
 it("drops the pending add-tile target when the ask is cancelled", async () => {
-  lockPencil = true;
+  gateNeeded = true;
   const { isPinAsked, openSheetForNewTile, resolvePinAsk, sheet } =
     await gate();
   openSheetForNewTile({ pageId: "p", sectionId: "s" });

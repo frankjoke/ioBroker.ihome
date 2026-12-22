@@ -1,5 +1,9 @@
 import { it, expect } from "vitest";
-import { writeControl, resetWriteLocks } from "#lib/utils/control-write.ts";
+import {
+  enumWriteValue,
+  writeControl,
+  resetWriteLocks,
+} from "#lib/utils/control-write.ts";
 
 function fakeClient() {
   const writes: unknown[] = [];
@@ -115,4 +119,11 @@ it("holds a toggle until the broker confirms it, not for a fixed time", () => {
   live.liveValue = false;
   expect(writeControl(client, live, true, 9000, { lockMs: 3000 })).toBe(true);
   expect(client.writes).toEqual([true, false, true]);
+});
+
+it("coerces enum select strings for numeric and multistate states", () => {
+  expect(enumWriteValue("number", "4")).toBe(4);
+  expect(enumWriteValue("multistate", "0")).toBe(0);
+  expect(enumWriteValue("string", "4")).toBe("4");
+  expect(enumWriteValue("number", "abc")).toBe("abc");
 });

@@ -230,7 +230,7 @@
       inputs={draft.inputs ?? {}}
       onchange={(inputs) => patch({ inputs })}
       onRename={renameInput}
-      where={draft.name}
+      where={draft.id}
       {logics}
       selfId={draft.id}
       bind:editing={inputRow}

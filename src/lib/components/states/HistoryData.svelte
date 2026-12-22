@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { currentStateFrom } from "#lib/config/user-from.ts";
   import {
     chartPointsFromRows,
     deleteAllPayload,
@@ -70,6 +71,7 @@
     { value: "720", label: "30 days" },
     { value: "2160", label: "90 days" },
     { value: "8760", label: "1 year" },
+    { value: "custom", label: "From/To range" },
   ];
   const FORMAT_TABS = [
     {
@@ -424,10 +426,18 @@
     if (!rows.length) return;
     const safe = stateId.replace(/[^A-Za-z0-9._-]+/g, "-");
     downloadText(
-      `${safe}-history-${duration}h.csv`,
+      duration === "custom"
+        ? rangeFileName("csv", rangeBounds.start, rangeBounds.end)
+        : `${safe}-history-${duration}h.csv`,
       csvText(rows),
       "text/csv;charset=utf-8",
     );
+  }
+
+  function showRange(): void {
+    if (!rangeBounds.valid) return;
+    duration = "custom";
+    void loadChart();
   }
 
   function toggle(key: string): void {
@@ -527,13 +537,23 @@
     if (!adapter || !hasHistoryFeature(featuresReply, "getHistory")) {
       return;
     }
+    if (duration === "custom" && !rangeBounds.valid) {
+      error = "Set a valid From/To range first.";
+      return;
+    }
     loading = true;
     error = "";
     try {
-      // Anchor the range at the stored end, not at now: future market prices
-      // are planned values and must appear in the graph and the table.
-      const end = (await newestStoredTs()) ?? Date.now();
-      const start = end - Number(duration) * 3600_000;
+      // Anchor a preset range at the stored end, not at now: future market
+      // prices are planned values and must appear in the graph and the table.
+      const end =
+        duration === "custom"
+          ? rangeBounds.end
+          : ((await newestStoredTs()) ?? Date.now());
+      const start =
+        duration === "custom"
+          ? rangeBounds.start
+          : end - Number(duration) * 3600_000;
       const reply = await ioBroker.sendTo(adapter, "getHistory", {
         id: stateId,
         options: {
@@ -721,7 +741,7 @@
           ts: row.ts,
           val: row.val,
           ack: true,
-          from: ioBroker.namespace,
+          from: currentStateFrom(ioBroker.namespace),
         }));
         const reply = await withTimeout(
           ioBroker.sendTo(adapter, "storeState", {
@@ -1119,7 +1139,11 @@
                         onchange={() => void loadChart()}
                       >
                         {#each DURATIONS as option (option.value)}
-                          <option value={option.value}>{option.label}</option>
+                          <option
+                            value={option.value}
+                            disabled={option.value === "custom" &&
+                              !rangeBounds.valid}>{option.label}</option
+                          >
                         {/each}
                       </select>
                     </label>
@@ -1212,6 +1236,15 @@
                     oninput={() => (rangeTouched = true)}
                   />
                 </label>
+                {#if hasHistoryFeature(featuresReply, "getHistory")}
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    disabled={loading || !rangeBounds.valid}
+                    title="Show the From/To range in Graphic and Table"
+                    onclick={showRange}>Show range</button
+                  >
+                {/if}
                 {#if hasHistoryFeature(featuresReply, "deleteRange")}
                   <button
                     type="button"

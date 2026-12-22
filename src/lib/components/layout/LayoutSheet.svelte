@@ -23,6 +23,7 @@
     duplicateSection,
     movePlacement,
     movePage,
+    moveSection,
     moveSectionToPage,
     pageTitleTaken,
     patchPlacement,
@@ -172,8 +173,7 @@
   );
   const pluginProblems = $derived(pluginContributionsProblem());
   /** A secured tile is local-only, in the sheet as on the display. */
-  const visibleTile = (placement: Placement) =>
-    local || placement.tile?.secured !== true;
+  const visibleTile = (_placement: Placement) => true;
   const allTemplates = $derived(
     withoutSecured(
       [
@@ -202,6 +202,9 @@
   const pageIndex = $derived(registry.pages.findIndex((p) => p.id === pageId));
   const section = $derived(cursor.section);
   const sectionId = $derived(cursor.sectionId);
+  const sectionIndex = $derived(
+    (page?.groups ?? []).findIndex((group) => group.id === sectionId),
+  );
   const tiles = $derived(cursor.tiles);
   const tileId = $derived(cursor.tileId);
   const tileIndex = $derived(cursor.tileIndex);
@@ -291,6 +294,18 @@
     if (!created || !commitLayout(next)) return;
     selection = { kind: "section", pageId, sectionId: created.id };
     pendingCreate = null;
+  }
+
+  /** Reorder the current section and keep it selected, so repeated clicks walk it. */
+  function moveSectionBy(delta: number): void {
+    if (!section || sectionIndex < 0) return;
+    const target = sectionIndex + delta;
+    if (target < 0 || target >= (page?.groups?.length ?? 0)) return;
+    const movedId = section.id;
+    if (!commitLayout(moveSection(registry, pageId, sectionIndex, target))) {
+      return;
+    }
+    selection = { kind: "section", pageId, sectionId: movedId };
   }
 
   /** The move-section modal: keep the section selected and follow its new page. */
@@ -1013,6 +1028,28 @@
       </button>
       <button
         type="button"
+        class="icon-btn"
+        title="Move section up"
+        aria-label="Move section up"
+        disabled={!section || sectionIndex <= 0}
+        onclick={() => moveSectionBy(-1)}
+      >
+        <span class="material-symbols-outlined">arrow_upward</span>
+      </button>
+      <button
+        type="button"
+        class="icon-btn"
+        title="Move section down"
+        aria-label="Move section down"
+        disabled={!section ||
+          sectionIndex < 0 ||
+          sectionIndex >= (page?.groups?.length ?? 0) - 1}
+        onclick={() => moveSectionBy(1)}
+      >
+        <span class="material-symbols-outlined">arrow_downward</span>
+      </button>
+      <button
+        type="button"
         class="icon-btn danger"
         title="Delete section"
         aria-label="Delete section"
@@ -1376,6 +1413,7 @@
     gap: 0.6rem;
     width: min(440px, 100vw);
     padding: 0.5rem;
+    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
     background-color: var(--surface-container-lowest);
     border-left: 1px solid var(--border-color);
@@ -1388,6 +1426,7 @@
       top: auto;
       width: 100%;
       height: 62vh;
+      height: 62dvh;
       border-top: 1px solid var(--border-color);
       border-left: 0;
     }
@@ -1398,6 +1437,7 @@
   @media (max-width: 640px) {
     .sheet {
       height: 50vh;
+      height: 50dvh;
     }
   }
 
@@ -1424,6 +1464,14 @@
   .line select {
     flex: 1 1 auto;
     min-width: 0;
+  }
+
+  .sheet-head,
+  .line,
+  .tile-editor {
+    /* Keep the scrolling sheet's content at full height: a shrinking
+       .tile-editor clips the last slot row below the sheet's scroll range. */
+    flex: 0 0 auto;
   }
 
   .tile-editor {

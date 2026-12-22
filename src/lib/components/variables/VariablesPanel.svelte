@@ -432,7 +432,8 @@
     if (!editing) return;
     const v: GlobalVariable = { ...editing, name: editing.name.trim() };
     if (!validName(v.name)) {
-      formError = "Give the variable a name (letters, digits, underscore).";
+      formError =
+        "Give the variable a one-word name (letters, digits, underscore only).";
       return;
     }
     if (reservedName(v.name)) {

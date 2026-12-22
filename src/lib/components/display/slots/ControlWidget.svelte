@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
-  import { writeControl } from "#lib/utils/control-write.ts";
+  import { enumWriteValue, writeControl } from "#lib/utils/control-write.ts";
   import { splitReading } from "#lib/config/format.ts";
   import { time } from "#lib/time.svelte.js";
   import {
@@ -184,7 +184,13 @@
     disabled={!control.writable}
     onpointerdown={stop}
     onclick={stop}
-    onchange={(e) => write(e.currentTarget.value)}
+    onchange={(e) =>
+      write(
+        enumWriteValue(
+          control.meta?.type ?? control.type ?? control.object?.common?.type,
+          e.currentTarget.value,
+        ),
+      )}
   >
     {#each enumOptions() as opt (opt.value)}
       <option value={opt.value}>{opt.label}</option>

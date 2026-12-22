@@ -179,10 +179,13 @@ describe("restrictName / validName", () => {
     expect(restrictName("1st")).toBe("v_1st");
     expect(restrictName("2")).toBe("v_2");
   });
-  it("accepts only names with a letter or digit", () => {
+  it("accepts only one-word names of letters, digits and underscores", () => {
     expect(validName("Outside_temp")).toBe(true);
     expect(validName("_")).toBe(false);
     expect(validName("")).toBe(false);
+    expect(validName("my.name")).toBe(false);
+    expect(validName("my name")).toBe(false);
+    expect(validName("my-name")).toBe(false);
   });
 });
 

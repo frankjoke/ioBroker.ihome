@@ -62,7 +62,7 @@
       return idWithName(id, ioBroker.objects.get(stateId));
     }
     const sourceId = id.slice("$logic.".length);
-    return logics.find((source) => source.id === sourceId)?.name ?? sourceId;
+    return sourceId;
   }
 
   function chipStateId(id: string): string {

@@ -34,12 +34,11 @@
 // again — nothing about "unlocked" is persisted. One unlock covers the session:
 // every gate reads the same flag.
 
-export const DEFAULT_PIN = "4321";
+import { isValidPin } from "#lib/config/pin-pattern.ts";
 
-/** Digits only, 4 to 6, as a string — a number is not a PIN. */
-export function isValidPin(value: unknown): value is string {
-  return typeof value === "string" && /^[0-9]{4,6}$/.test(value);
-}
+export { isValidPin };
+
+export const DEFAULT_PIN = "4321";
 
 /** Still on the shipped default: anything missing, empty or malformed counts. */
 export function isDefaultPin(value: unknown): boolean {

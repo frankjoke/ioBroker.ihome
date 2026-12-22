@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { currentStateFrom } from "#lib/config/user-from.ts";
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import {
     deleteRangePayload,
@@ -254,7 +255,7 @@
             ts: row.ts,
             val: row.val,
             ack: true,
-            from: ioBroker.namespace,
+            from: currentStateFrom(ioBroker.namespace),
           })),
         }) as Promise<unknown>,
         30_000,

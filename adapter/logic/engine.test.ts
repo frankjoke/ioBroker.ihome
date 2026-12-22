@@ -520,6 +520,38 @@ it("follows an external write to its own output", () => {
   expect(h.writes).toHaveLength(0);
 });
 
+it("coerces numeric strings written to a multistate machine output", () => {
+  const machine: LogicDocument = {
+    version: 3,
+    logics: [
+      {
+        id: "lift",
+        name: "Lift",
+        kind: "machine",
+        log: true,
+        init: { state: "Off" },
+        output: { scope: "logic", type: "multistate" },
+        states: { Off: {}, On: {} },
+      },
+    ],
+  };
+  const h = createHarness({});
+  const engine = createEngine(machine, h.deps, {
+    ownFrom: "system.adapter.ihome.0",
+  });
+  h.attach(engine);
+  engine.start();
+  h.logs.length = 0;
+  h.change("system.adapter.ihome.0.Logic.lift", "1", { from: "admin.0" });
+  expect(
+    h.logs.some((line) =>
+      line.message.includes(
+        "moves from “Off” to “On” because of output changed by admin.0",
+      ),
+    ),
+  ).toBe(true);
+});
+
 it("names the event writer on a row transition and its write", () => {
   const h = createHarness({
     "0_userdata.0.OUT": false,
@@ -773,7 +805,7 @@ it("ignores its own output echo by default", () => {
   h.attach(engine);
   engine.start();
   const base = h.writes.length;
-  h.change("0_userdata.0.V", 1, { from: "ihome.0" }); // the echo of start's write
+  h.change("0_userdata.0.V", 1, { from: "ihome.0.alice" }); // the echo of start's write
   expect(h.writes).toHaveLength(base);
   h.change("0_userdata.0.V", 2, { from: "hue.0" }); // a real external change
   expect(h.writes).toHaveLength(base + 1);

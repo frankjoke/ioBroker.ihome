@@ -18,11 +18,13 @@
     dropTargetFrom,
     handleHit,
     planDrop,
+    planSectionDrop,
     planUndo,
+    sectionDropTargetFrom,
     type DragSection,
     type DragTile,
-    type DropPlan,
     type DropTarget,
+    type SectionDropTarget,
   } from "#lib/config/drag-drop.ts";
   import {
     type LayoutSelection,
@@ -65,12 +67,22 @@
     }) => void;
   } | null>(null);
 
-  interface DragState {
-    anchor: PlacementAnchor;
-    x: number;
-    y: number;
-    target: DropTarget | null;
-  }
+  type DragState =
+    | {
+        kind: "tile";
+        anchor: PlacementAnchor;
+        x: number;
+        y: number;
+        target: DropTarget | null;
+      }
+    | {
+        kind: "section";
+        pageId: string;
+        sectionId: string;
+        x: number;
+        y: number;
+        target: SectionDropTarget | null;
+      };
 
   /** A drag on the selected tile's dotted right/bottom edge. */
   interface ResizeState {
@@ -93,11 +105,16 @@
   /** Pointer drag in edit mode: mouse/pen moves immediately; touch arms after
    *  a short hold so a normal swipe still scrolls the page. */
   let drag = $state<DragState | null>(null);
-  let dragStart: {
-    x: number;
-    y: number;
-    anchor: PlacementAnchor;
-  } | null = null;
+  type DragStart =
+    | { kind: "tile"; x: number; y: number; anchor: PlacementAnchor }
+    | {
+        kind: "section";
+        x: number;
+        y: number;
+        pageId: string;
+        sectionId: string;
+      };
+  let dragStart: DragStart | null = null;
   interface TouchDrag {
     x: number;
     y: number;
@@ -110,7 +127,9 @@
   let suppressClick = false;
   /** One-step undo for the last drag drop, cleared when another edit lands. */
   let lastMove: {
-    plan: DropPlan;
+    plan: { before: PageRegistry };
+    /** What the selection returns to after undo. */
+    undoSelection: LayoutSelection;
     /** The store's registry object after the commit (a Svelte proxy). */
     committed: PageRegistry;
   } | null = null;
@@ -162,9 +181,7 @@
   ): HTMLElement | null {
     return (
       [
-        ...document.querySelectorAll<HTMLElement>(
-          ".stage [data-placement-id]",
-        ),
+        ...document.querySelectorAll<HTMLElement>(".stage [data-placement-id]"),
       ].find(
         (element) =>
           element.dataset.pageId === hit.pageId &&
@@ -222,10 +239,7 @@
   }
 
   /** The dotted outline sits 3px outside the tile; its right/bottom edges bite. */
-  function resizeEdgeAt(
-    x: number,
-    y: number,
-  ): "w" | "h" | "wh" | null {
+  function resizeEdgeAt(x: number, y: number): "w" | "h" | "wh" | null {
     const target = selectedResizeTarget();
     if (!target) return null;
     const right = target.rect.right + 3;
@@ -384,6 +398,19 @@
     viewLongPress.cancel();
   }
 
+  function stageSections(withContent = false): DragSection[] {
+    return [
+      ...document.querySelectorAll<HTMLElement>(".stage [data-section-box]"),
+    ].map((element) => ({
+      pageId: element.dataset.pageId ?? "",
+      sectionId: element.dataset.sectionId ?? "",
+      rect: element.getBoundingClientRect(),
+      contentRect: withContent
+        ? element.querySelector<HTMLElement>(".grid")?.getBoundingClientRect()
+        : undefined,
+    }));
+  }
+
   /** Where a dragged tile would land, with the line to show between tiles. */
   function dropTargetAt(x: number, y: number): DropTarget | null {
     const tiles: DragTile[] = [
@@ -394,17 +421,12 @@
       placementId: element.dataset.placementId ?? "",
       rect: element.getBoundingClientRect(),
     }));
-    const sections: DragSection[] = [
-      ...document.querySelectorAll<HTMLElement>(".stage [data-section-box]"),
-    ].map((element) => ({
-      pageId: element.dataset.pageId ?? "",
-      sectionId: element.dataset.sectionId ?? "",
-      rect: element.getBoundingClientRect(),
-      contentRect: element
-        .querySelector<HTMLElement>(".grid")
-        ?.getBoundingClientRect(),
-    }));
-    return dropTargetFrom(tiles, sections, x, y);
+    return dropTargetFrom(tiles, stageSections(true), x, y);
+  }
+
+  /** Where a dragged section would land, with the line to show between sections. */
+  function sectionDropTargetAt(x: number, y: number): SectionDropTarget | null {
+    return sectionDropTargetFrom(stageSections(), x, y);
   }
 
   function onPointerDown(event: PointerEvent): void {
@@ -429,6 +451,7 @@
           clearTouchDrag();
           longPress.cancel();
           drag = {
+            kind: "tile",
             anchor: {
               pageId: hit.pageId,
               sectionId: hit.sectionId,
@@ -474,16 +497,29 @@
       return;
     }
     const hit = hitAt(event.clientX, event.clientY);
-    if (hit?.kind !== "tile") return;
-    dragStart = {
-      x: event.clientX,
-      y: event.clientY,
-      anchor: {
+    if (!hit) return;
+    if (hit.kind === "tile") {
+      dragStart = {
+        kind: "tile",
+        x: event.clientX,
+        y: event.clientY,
+        anchor: {
+          pageId: hit.pageId,
+          sectionId: hit.sectionId,
+          placementId: hit.placementId,
+        },
+      };
+    } else if (hit.kind === "section") {
+      dragStart = {
+        kind: "section",
+        x: event.clientX,
+        y: event.clientY,
         pageId: hit.pageId,
         sectionId: hit.sectionId,
-        placementId: hit.placementId,
-      },
-    };
+      };
+    } else {
+      return;
+    }
     picked = hit;
     try {
       (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
@@ -515,12 +551,20 @@
     }
     if (drag) {
       event.preventDefault();
-      drag = {
-        ...drag,
-        x: event.clientX,
-        y: event.clientY,
-        target: dropTargetAt(event.clientX, event.clientY),
-      };
+      drag =
+        drag.kind === "tile"
+          ? {
+              ...drag,
+              x: event.clientX,
+              y: event.clientY,
+              target: dropTargetAt(event.clientX, event.clientY),
+            }
+          : {
+              ...drag,
+              x: event.clientX,
+              y: event.clientY,
+              target: sectionDropTargetAt(event.clientX, event.clientY),
+            };
       return;
     }
     if (touchDrag) {
@@ -550,6 +594,7 @@
         /* no capture: the layer still receives moves over itself */
       }
       drag = {
+        kind: "tile",
         anchor: current.anchor,
         x: event.clientX,
         y: event.clientY,
@@ -564,12 +609,23 @@
       ) {
         return;
       }
-      drag = {
-        anchor: dragStart.anchor,
-        x: event.clientX,
-        y: event.clientY,
-        target: dropTargetAt(event.clientX, event.clientY),
-      };
+      drag =
+        dragStart.kind === "tile"
+          ? {
+              kind: "tile",
+              anchor: dragStart.anchor,
+              x: event.clientX,
+              y: event.clientY,
+              target: dropTargetAt(event.clientX, event.clientY),
+            }
+          : {
+              kind: "section",
+              pageId: dragStart.pageId,
+              sectionId: dragStart.sectionId,
+              x: event.clientX,
+              y: event.clientY,
+              target: sectionDropTargetAt(event.clientX, event.clientY),
+            };
       longPress.cancel();
       return;
     }
@@ -601,7 +657,11 @@
         suppressClick = false;
       }, 300);
       longPress.consume();
-      if (current.target) commitDrop(current.anchor, current.target);
+      if (current.target) {
+        if (current.kind === "tile") commitDrop(current.anchor, current.target);
+        else
+          commitSectionDrop(current.pageId, current.sectionId, current.target);
+      }
       return;
     }
     dragStart = null;
@@ -630,7 +690,31 @@
     const plan = planDrop(getPageRegistry(), anchor, target);
     if (!plan || !commitLayout(plan.after)) return;
     picked = { kind: "tile", ...plan.to };
-    lastMove = { plan, committed: getPageRegistry() };
+    lastMove = {
+      plan,
+      undoSelection: { kind: "tile", ...plan.from },
+      committed: getPageRegistry(),
+    };
+    toast.success(`Moved “${plan.title}”`, {
+      key: "layout-move",
+      timeout: 8000,
+      action: { label: "Undo", run: undoMove },
+    });
+  }
+
+  function commitSectionDrop(
+    pageId: string,
+    sectionId: string,
+    target: SectionDropTarget,
+  ): void {
+    const plan = planSectionDrop(getPageRegistry(), pageId, sectionId, target);
+    if (!plan || !commitLayout(plan.after)) return;
+    picked = { kind: "section", ...plan.to };
+    lastMove = {
+      plan,
+      undoSelection: { kind: "section", ...plan.from },
+      committed: getPageRegistry(),
+    };
     toast.success(`Moved “${plan.title}”`, {
       key: "layout-move",
       timeout: 8000,
@@ -644,21 +728,28 @@
     if (!move) return;
     const restore = planUndo(move.plan, move.committed, getPageRegistry());
     if (!restore || !commitLayout(restore)) return;
-    picked = { kind: "tile", ...move.plan.from };
+    picked = move.undoSelection;
   }
 
   const dragTitle = $derived.by(() => {
-    const anchor = drag?.anchor;
-    if (!anchor) return "";
+    const current = drag;
+    if (!current) return "";
+    if (current.kind === "tile") {
+      const anchor = current.anchor;
+      const section = getPageRegistry()
+        .pages.find((entry) => entry.id === anchor.pageId)
+        ?.groups?.find((group) => group.id === anchor.sectionId);
+      return (
+        (
+          section?.tiles?.find((tile) => tile.id === anchor.placementId)
+            ?.title ?? ""
+        ).trim() || "Tile"
+      );
+    }
     const section = getPageRegistry()
-      .pages.find((entry) => entry.id === anchor.pageId)
-      ?.groups?.find((group) => group.id === anchor.sectionId);
-    return (
-      (
-        section?.tiles?.find((tile) => tile.id === anchor.placementId)?.title ??
-        ""
-      ).trim() || "Tile"
-    );
+      .pages.find((entry) => entry.id === current.pageId)
+      ?.groups?.find((group) => group.id === current.sectionId);
+    return (section?.title ?? "").trim() || "Section";
   });
 
   // A pick is spent when the sheet closes: reopening must not jump back to the
@@ -755,7 +846,7 @@
       use:stopDragScroll
       tabindex="-1"
       aria-hidden="true"
-      title="Click to select, drag to move (hold first on touch); drag the dotted right/bottom edge to resize; right-click for actions"
+      title="Click to select, drag a tile or section title to move (hold first on touch); drag the dotted right/bottom edge to resize; right-click for actions"
       onclick={pick}
       oncontextmenu={onContextMenu}
       onpointerdown={onPointerDown}

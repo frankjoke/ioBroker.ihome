@@ -58,6 +58,56 @@ export function renameLogicRefs(
   return walk(logic) as LogicDef;
 }
 
+/** Drop the obsolete display label; the logic name is its id. */
+function withoutLegacyName(logic: LogicDef): LogicDef {
+  if (!("name" in logic)) return logic;
+  const { name: _legacy, ...rest } = logic as LogicDef & { name?: string };
+  return rest as LogicDef;
+}
+
+/**
+ * Rename a whole logic document: the logic takes the new id, a default memory
+ * output and every memory/`$logic.<id>` reference in all logics follow.
+ * Returns null when the new id is taken or the old one is missing.
+ */
+export function renameLogicInDocument(
+  logics: LogicDef[],
+  fromId: string,
+  toId: string,
+): LogicDef[] | null {
+  if (fromId === toId) return logics;
+  const target = logics.find((logic) => logic.id === fromId);
+  if (!target || logics.some((logic) => logic.id === toId)) return null;
+  const oldMemory =
+    target.output?.scope === "memory"
+      ? (target.output.name ?? fromId)
+      : undefined;
+  const followsId =
+    target.output?.scope === "memory" && oldMemory === fromId;
+  const renamed = {
+    ...target,
+    id: toId,
+    ...(followsId && target.output
+      ? { output: { ...target.output, name: toId } }
+      : {}),
+  } as LogicDef;
+  const newMemory =
+    renamed.output?.scope === "memory"
+      ? (renamed.output.name ?? toId)
+      : undefined;
+  const memoryRenamed = !!(
+    oldMemory &&
+    newMemory &&
+    oldMemory !== newMemory
+  );
+  return logics.map((logic) => {
+    let item = logic.id === fromId ? renamed : logic;
+    if (memoryRenamed) item = renameMemoryRefs(item, oldMemory!, newMemory!);
+    item = renameLogicRefs(item, fromId, toId);
+    return withoutLegacyName(item);
+  });
+}
+
 /**
  * Rewrite every reference to machine state `from` as `to`: `start`, `after.goto`,
  * row `goto`, a string `init.state` and literal `goto("from")` calls. Dynamic

@@ -20,21 +20,40 @@ export type Connection = {
 
 /** Which client is used, at which url, with which options. Pure so the
  *  decision is unit-tested; the DOM side (loading the script) is not. */
-export function connectPlan(connection: Connection): {
+export function connectPlan(
+  connection: Connection,
+  credentials?: { user?: string; password?: string },
+): {
   client: "io2" | "ws";
   url: string;
   options: Record<string, unknown>;
 } {
+  const auth =
+    credentials?.user && credentials.password
+      ? `user=${encodeURIComponent(credentials.user)}&pass=${encodeURIComponent(
+          credentials.password,
+        )}`
+      : "";
   if (connection.transport === "io2") {
+    const query = connection.query || "key=nokey";
     return {
       client: "io2",
       url: connection.url,
       // iqontrol's shape: the ioBroker session key in the query, and the
       // client's own reconnection (the ws client also reconnects itself).
-      options: { query: connection.query || "key=nokey", reconnection: true },
+      options: {
+        query: auth ? `${query}&${auth}` : query,
+        reconnection: true,
+      },
     };
   }
-  return { client: "ws", url: connection.url, options: {} };
+  return {
+    client: "ws",
+    url: auth
+      ? `${connection.url}${connection.url.includes("?") ? "&" : "?"}${auth}`
+      : connection.url,
+    options: {},
+  };
 }
 
 /** What the web adapter's client looks like, as far as we use it. */

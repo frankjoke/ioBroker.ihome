@@ -208,6 +208,8 @@ export function validateLogicDocument(doc: LogicDocument): Issue[] {
       continue;
     }
     const id = logic.id;
+    if (!/^[A-Za-z0-9_-]+$/.test(id))
+      add(id, "id", "logic name may only use letters, digits, _ or -");
     if (seenIds.has(id)) add(id, "id", "duplicate logic id");
     seenIds.add(id);
 

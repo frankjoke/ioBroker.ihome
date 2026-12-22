@@ -25,6 +25,7 @@ export const UI_DOCUMENTS = [
   "sparkList",
   "settings",
   "pluginPages",
+  "userList",
 ] as const;
 
 export const TEMPLATE_KINDS = [

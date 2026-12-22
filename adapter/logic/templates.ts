@@ -203,7 +203,7 @@ export function instantiateTemplate(
     values,
   ) as LogicDef;
   logic.id = id;
-  logic.name = template.name;
+  delete logic.name;
   if (logic.output?.scope === "memory" && !logic.output.name) {
     logic.output.name = id;
   }

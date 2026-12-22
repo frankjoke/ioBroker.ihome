@@ -3,6 +3,7 @@
     title,
     label = "Name",
     confirmLabel = "Create",
+    initial = "",
     validate,
     onSubmit,
     onCancel,
@@ -10,13 +11,17 @@
     title: string;
     label?: string;
     confirmLabel?: string;
+    /** Pre-filled entry, e.g. the current name when renaming. */
+    initial?: string;
     /** An error message for the current entry, or null when it may be used. */
     validate?: (value: string) => string | null;
     onSubmit: (value: string) => void;
     onCancel: () => void;
   } = $props();
 
-  let value = $state("");
+  // The dialog is mounted per open, so the pre-fill is read once.
+  // svelte-ignore state_referenced_locally
+  let value = $state(initial);
   let error = $state("");
 
   /** Trimmed before it is judged, so "  Bad " and "Bad" are the same entry. */

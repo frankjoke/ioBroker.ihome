@@ -372,21 +372,6 @@
       {:else if json.trim()}
         <p class="hint text-muted">Fix the JSON to edit controls.</p>
       {/if}
-      {#if local && !isBuiltin}
-        <label
-          class="check"
-          class:check-danger={draft?.secured === true}
-          title="Hidden from every list when iHome is opened through external access (https)."
-        >
-          <input
-            type="checkbox"
-            checked={draft?.secured === true}
-            disabled={!writable}
-            onchange={(event) => setSecured(event.currentTarget.checked)}
-          />
-          <span>Secured</span>
-        </label>
-      {/if}
       <textarea
         class="json"
         rows="20"

@@ -1,4 +1,5 @@
 import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+import { currentStateFrom } from "#lib/config/user-from.ts";
 
 function record(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value);
@@ -94,6 +95,6 @@ export async function writeStateValue(
     val: value,
     ack,
     ts: Date.now(),
-    from: `system.adapter.${ioBroker.namespace}`,
+    from: currentStateFrom(ioBroker.namespace),
   });
 }

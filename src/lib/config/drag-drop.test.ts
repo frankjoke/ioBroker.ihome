@@ -3,7 +3,9 @@ import {
   dropTargetFrom,
   handleHit,
   planDrop,
+  planSectionDrop,
   planUndo,
+  sectionDropTargetFrom,
   type DragRect,
   type DragSection,
   type DragTile,
@@ -194,6 +196,65 @@ it("refuses a missing source or target section", () => {
       { pageId: "p", sectionId: "s", placementId: "a" },
       { ...target(0), sectionId: "missing" },
     ),
+  ).toBeNull();
+});
+
+it("drops a section before or after another section by its horizontal half", () => {
+  const sections = [
+    styles("s", rect(0, 0, 100, 80)),
+    styles("t", rect(110, 0, 100, 80)),
+  ];
+  expect(sectionDropTargetFrom(sections, 20, 20)).toEqual({
+    pageId: "p",
+    index: 0,
+    line: { left: -4, top: 0, height: 80 },
+  });
+  expect(sectionDropTargetFrom(sections, 120, 20)).toEqual({
+    pageId: "p",
+    index: 1,
+    line: { left: 106, top: 0, height: 80 },
+  });
+  expect(sectionDropTargetFrom(sections, 200, 20)).toEqual({
+    pageId: "p",
+    index: 2,
+    line: { left: 214, top: 0, height: 80 },
+  });
+  expect(sectionDropTargetFrom(sections, 500, 500)).toBeNull();
+});
+
+it("reorders a section with its tiles and refuses no-ops", () => {
+  const plan = planSectionDrop(registry(), "p", "s", {
+    pageId: "p",
+    index: 2,
+    line: { left: 0, top: 0, height: 10 },
+  });
+  expect(plan).not.toBeNull();
+  expect(plan?.after.pages[0].groups.map((g) => g.id)).toEqual(["t", "s"]);
+  expect(plan?.after.pages[0].groups[1].tiles?.map((t) => t.id)).toEqual([
+    "a",
+    "b",
+  ]);
+  expect(plan?.title).toBe("S");
+  expect(
+    planSectionDrop(registry(), "p", "s", {
+      pageId: "p",
+      index: 1,
+      line: { left: 0, top: 0, height: 10 },
+    }),
+  ).toBeNull();
+  expect(
+    planSectionDrop(registry(), "p", "missing", {
+      pageId: "p",
+      index: 0,
+      line: { left: 0, top: 0, height: 10 },
+    }),
+  ).toBeNull();
+  expect(
+    planSectionDrop(registry(), "p", "s", {
+      pageId: "q",
+      index: 0,
+      line: { left: 0, top: 0, height: 10 },
+    }),
   ).toBeNull();
 });
 

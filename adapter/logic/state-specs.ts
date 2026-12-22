@@ -43,7 +43,7 @@ export function logicOutputSpec(
   return {
     id: `${namespace}.Logic.${def.id}`,
     common: {
-      name: def.name,
+      name: def.id,
       type: numeric ? "number" : object ? "string" : output.type,
       role: output.role ?? defaultRole,
       read: true,

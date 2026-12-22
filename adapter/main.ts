@@ -189,6 +189,7 @@ const DOCS = [
   "pluginPages",
   "pluginSettings",
   "historyList",
+  "userList",
 ] as const;
 
 // Data of the pre-adapter test namespace; copied once, then left untouched.
@@ -956,9 +957,7 @@ class IHome extends utils.Adapter {
       } else {
         const changed = update?.changed ?? [];
         for (const id of changed) {
-          const name =
-            expanded.doc.logics.find((logic) => logic.id === id)?.name || id;
-          this.log.info(`Logic “${name}” restarted`);
+          this.log.info(`Logic “${id}” restarted`);
         }
         // The summary is kept for everything that is not a specific restart:
         // additions/removals and the log-only/no-op document updates.

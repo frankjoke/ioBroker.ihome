@@ -59,12 +59,12 @@ export function suggestCollectionStates(
     collectRefs(logic, refs);
     const outputRef =
       logic.output?.scope === "state" ? logic.output.ref : undefined;
-    for (const ref of refs) add(ref, logic.name, ref === outputRef);
+    for (const ref of refs) add(ref, logic.id, ref === outputRef);
     const code: string[] = [];
     collectCode(logic, code);
     for (const snippet of code) {
       for (const call of extractRefCalls(snippet)) {
-        add(call.name, logic.name, false);
+        add(call.name, logic.id, false);
       }
     }
   }

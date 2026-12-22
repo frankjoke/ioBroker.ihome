@@ -303,7 +303,7 @@ function ownedItems(
         .filter((logic) => logic.output?.scope === "logic")
         .map((logic) => ({
           id: `${namespace}.Logic.${logic.id}`,
-          name: logic.name || logic.id,
+          name: logic.id,
         }))
     : [];
   return states.length || logics.length ? { states, logics } : undefined;

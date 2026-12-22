@@ -340,8 +340,7 @@
                 onchange={() => toggleLogic(logic)}
               />
               <span class="pick-body">
-                <span class="pick-name">{logic.name}</span>
-                <span class="mono text-muted">{logic.id}</span>
+                <span class="pick-name">{logic.id}</span>
                 {#if owner}
                   <span class="badge">
                     {owner === id ? "this plugin" : `owned by ${owner}`}

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
+  import { currentStateFrom } from "#lib/config/user-from.ts";
   import {
     availabilityProblems,
     optionDefaultValue,
@@ -122,7 +123,7 @@
         val: parsed.value,
         ack: true,
         ts: Date.now(),
-        from: `system.adapter.${ioBroker.namespace}`,
+        from: currentStateFrom(ioBroker.namespace),
       });
       oncreated(optionId);
     } catch (failure) {

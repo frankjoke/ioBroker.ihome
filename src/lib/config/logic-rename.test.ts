@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import type { LogicDef } from "#logic/types.ts";
 import {
+  renameLogicInDocument,
   renameLogicRefs,
   renameMemoryRefs,
   renameStateRefs,
@@ -141,6 +142,39 @@ it("leaves output maps and non-action state payloads untouched", () => {
   expect(renameMemoryRefs(memoryLogic as never, "old", "new").output).toEqual(
     memoryLogic.output,
   );
+});
+
+it("renames a logic with its default memory and references, refusing duplicates", () => {
+  const target = {
+    id: "old",
+    name: "Old label",
+    kind: "function",
+    output: { scope: "memory" },
+    expr: { code: 'get("old")' },
+  } as LogicDef;
+  const sink = {
+    id: "sink",
+    name: "Sink",
+    kind: "machine",
+    inputs: {
+      m: { from: { type: "memory", ref: "old" }, kind: "variable" },
+    },
+    states: { A: { on: [{ on: "$logic.old" }] } },
+  } as LogicDef;
+  const next = renameLogicInDocument([target, sink], "old", "fresh");
+  expect(next).not.toBeNull();
+  expect(next![0].id).toBe("fresh");
+  expect((next![0] as { name?: string }).name).toBeUndefined();
+  expect(next![0].output).toEqual({ scope: "memory", name: "fresh" });
+  expect((next![0] as { expr: { code: string } }).expr.code).toBe(
+    'get("fresh")',
+  );
+  expect(next![1].inputs?.m.from).toEqual({ type: "memory", ref: "fresh" });
+  expect(
+    (next![1] as unknown as { states: { A: { on: { on: string }[] } } })
+      .states.A.on[0].on,
+  ).toBe("$logic.fresh");
+  expect(renameLogicInDocument([target, sink], "old", "sink")).toBeNull();
 });
 
 it("rewrites memory refs inside statement code", () => {

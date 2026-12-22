@@ -44,6 +44,14 @@ export interface WriteOptions {
   lockMs?: number;
 }
 
+/** `<select>` values are strings; numeric/multistate states need numbers so
+ *  logic outputs (e.g. machine states) can match the written value. */
+export function enumWriteValue(type: unknown, raw: string): string | number {
+  if (type !== "number" && type !== "multistate") return raw;
+  const n = Number(raw);
+  return raw.trim() !== "" && Number.isFinite(n) ? n : raw;
+}
+
 /**
  * Write a control through its transform. Returns whether the write was sent.
  *

@@ -16,6 +16,10 @@ import {
 import { setContext, getContext } from "svelte";
 import { createDeferredPromise } from "./utils";
 import { setIconBrokerBase } from "./utils/icon-url";
+import {
+  currentBrokerAuth,
+  currentStateFrom,
+} from "./config/user-from.ts";
 
 // import { toasts } from "#lib/ToastsClass.svelte.js";
 // import { setContext } from 'svelte';
@@ -386,7 +390,7 @@ async function connectIOBroker(options = {}) {
   // ws client" (the check above), and this one is a resolved io2 origin.
   ioBroker.brokerUrl = connection.url;
   setIconBrokerBase(connection.url);
-  const plan = connectPlan(connection);
+  const plan = connectPlan(connection, currentBrokerAuth());
   ioBroker.connectedPromise = createDeferredPromise();
   // clear the timeout of a previous connect attempt, otherwise it rejects
   // the promise of this attempt while it is still pending
@@ -701,7 +705,7 @@ export async function setState(id, val, ack = false) {
       val,
       ack,
       ts: Date.now(),
-      from: `system.adapter.${ioBroker.namespace}`,
+      from: currentStateFrom(ioBroker.namespace),
     };
   }
   return emitAsync("setState", id, val);

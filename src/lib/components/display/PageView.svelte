@@ -10,13 +10,13 @@
   } from "#lib/config/size-ops.ts";
   import { effectiveUi, scaledTile } from "#lib/config/ui-settings.ts";
   import { getSettings } from "#lib/stores/settings.svelte.ts";
-  import { isLocalUi } from "#lib/config/session-locality.svelte.ts";
+
   import GroupSection from "./GroupSection.svelte";
   import type { Page } from "#lib/types/display.ts";
 
   let { page, stable = false }: { page: Page; stable?: boolean } = $props();
 
-  const local = $derived(isLocalUi());
+
 
   // The breakpoint follows the *container*, not the window: the display is the
   // whole window on the wall, but the layout sheet renders it beside/in front of
@@ -33,16 +33,14 @@
     return () => window.removeEventListener("resize", onResize);
   });
 
-  const bp = $derived<Breakpoint>(
-    breakpointFor(stable ? windowWidth : width),
-  );
+  const bp = $derived<Breakpoint>(breakpointFor(stable ? windowWidth : width));
   const def = $derived(
     BREAKPOINTS.find((b) => b.name === bp) ?? BREAKPOINTS[0],
   );
 
   // A section renders its placements, in order — not the filter it came from (A8).
   const groups = $derived(
-    resolvePage(page, (placement) => local || placement.tile?.secured !== true),
+    resolvePage(page, () => true),
   );
 
   const ui = $derived(effectiveUi(getSettings()));
@@ -113,7 +111,7 @@
     /* Lines keep their content height instead of stretching to fill the page;
        a blank band would otherwise appear before the next row. */
     align-content: flex-start;
-    gap: 1.25rem;
+    gap: 0.25rem;
     flex: 1 1 auto;
     min-height: 0;
     /* A phone's margin is 4px (see pagePad above). */

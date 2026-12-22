@@ -36,7 +36,7 @@
   const sourceLogics = $derived(
     logics
       .filter((other) => other.id !== logic.id)
-      .map((other) => ({ id: other.id, name: other.name || other.id })),
+      .map((other) => ({ id: other.id, name: other.id })),
   );
   /** Global state variables: they change, so they are event sources (D30). */
   const globalVariables = $derived(
@@ -1016,7 +1016,7 @@
     title={pendingDelete.kind === "state"
       ? deleteTitle("state", pendingDelete.name, {
           kind: "logic",
-          name: logic.name,
+          name: logic.id,
         })
       : deleteTitle(
           "event",

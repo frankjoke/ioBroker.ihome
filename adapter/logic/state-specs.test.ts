@@ -34,7 +34,7 @@ describe("logicOutputSpec", () => {
     ).toEqual({
       id: "ihome.0.Logic.calc",
       common: {
-        name: "Calc",
+        name: "calc",
         type: "boolean",
         role: "level.switch",
         read: true,

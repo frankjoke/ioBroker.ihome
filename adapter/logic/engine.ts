@@ -982,6 +982,22 @@ export function createEngine(
   ): void {
     const def = rt.def as MachineLogic;
     const current = rt.state;
+    const outputType = rt.output.scope === "memory" ? undefined : rt.output.type;
+    const numericOutput =
+      outputType !== undefined &&
+      (outputType === "number" ||
+        outputType === "multistate" ||
+        (rt.output.scope === "logic" &&
+          outputType !== "object" &&
+          outputType !== "mixed"));
+    if (
+      numericOutput &&
+      typeof value === "string" &&
+      value.trim() !== "" &&
+      Number.isFinite(Number(value))
+    ) {
+      value = Number(value);
+    }
     if (current && Object.is(outputValue(rt, current), value)) return;
     for (const name of Object.keys(def.states)) {
       if (Object.is(outputValue(rt, name), value)) {
@@ -1097,18 +1113,18 @@ export function createEngine(
     if (same && !reenter) {
       // A row without a goto (the explicit "stay" action) keeps the state and
       // its timer; only a real goto re-enters and resets the timer.
-      stateLog(rt, `Logic “${def.name}” stays in “${name}”${because}`);
+      stateLog(rt, `Logic “${def.id}” stays in “${name}”${because}`);
       clearTimer(rt);
     } else {
       if (previous) {
         stateLog(
           rt,
-          `Logic “${def.name}” moves from “${oldName}” to “${name}”${because}`,
+          `Logic “${def.id}” moves from “${oldName}” to “${name}”${because}`,
         );
         // A goto in the block already finalized its own transition.
         if (runCode(rt, previous.exit, depth) === "transitioned") return true;
       } else {
-        stateLog(rt, `Logic “${def.name}” starts in “${name}”${because}`);
+        stateLog(rt, `Logic “${def.id}” starts in “${name}”${because}`);
       }
       clearTimer(rt);
       rt.state = name;
@@ -1202,7 +1218,8 @@ export function createEngine(
     from: string,
     value: unknown,
   ): string | undefined {
-    if (!ownFrom || !from.startsWith(ownFrom)) return undefined;
+    if (!ownFrom || (from !== ownFrom && !from.startsWith(`${ownFrom}.`)))
+      return undefined;
     const list = pendingWrites.get(id);
     if (!list) return undefined;
     const index = list.findIndex((entry) => Object.is(entry.value, value));
@@ -1477,7 +1494,7 @@ export function createEngine(
       const name = output.name ?? def.id;
       memories.seed(name, chosen, { ts: deps.now(), from: "init" });
     }
-    stateLog(rt, `Logic “${def.name}” starts in “${chosen}” because of start`);
+    stateLog(rt, `Logic “${def.id}” starts in “${chosen}” because of start`);
     if (def.init?.run === true) {
       // The `$init` rows run after adopting, with $init true.
       handleMachine({

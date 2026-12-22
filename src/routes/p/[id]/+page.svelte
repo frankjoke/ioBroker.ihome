@@ -7,8 +7,12 @@
     renamedPageIds,
     setLastPage,
   } from "#lib/stores/pages.svelte.js";
+  import { getActiveUser } from "#lib/config/access.svelte.ts";
+  import { visiblePages } from "#lib/config/users.ts";
 
-  const pages = $derived(getPageRegistry().pages ?? []);
+  const pages = $derived(
+    visiblePages(getActiveUser(), getPageRegistry().pages ?? []),
+  );
   // An unknown id falls back to the first page rather than showing nothing —
   // a bookmark to a deleted page should still land somewhere useful (spec §3).
   const current = $derived(
@@ -34,4 +38,8 @@
   <title>{current ? `${current.title} - iHome` : "iHome"}</title>
 </svelte:head>
 
-<DisplayPage page={current} />
+{#if current}
+  <DisplayPage page={current} />
+{:else}
+  <p class="text-muted hint no-pages">No pages are assigned to your user.</p>
+{/if}

@@ -19,10 +19,7 @@
   import NameModal from "#lib/components/common/NameModal.svelte";
   import { deleteTitle } from "#lib/utils/delete-title.ts";
   import { nextAfterRemoval } from "#lib/utils/list-selection.ts";
-  import {
-    renameMemoryRefs,
-    renameLogicRefs,
-  } from "#lib/config/logic-rename.ts";
+  import { renameLogicInDocument } from "#lib/config/logic-rename.ts";
   import { keepManaged } from "#lib/config/logic-managed.ts";
   import { validateLogicDocument } from "#logic/validate.ts";
   import type { Issue } from "#logic/validate.ts";
@@ -71,8 +68,8 @@
   });
   /** Which new logic the name dialog is creating. */
   let pendingCreate = $state<"machine" | "action" | null>(null);
-  /** Why the open row's name was rejected, if it was. */
-  let nameError = $state("");
+  /** The logic waiting for a new name in the rename dialog. */
+  let pendingRename = $state<LogicDef | null>(null);
   /** The open editor, scrolled into view like the device list does. */
   let inlineForm: HTMLElement | undefined = $state();
 
@@ -124,9 +121,7 @@
     if (!target || target === handledTarget) return;
     // The document loads asynchronously; retry until the logic is there.
     if (!doc.logics.length) return;
-    const logic = doc.logics.find(
-      (item) => item.id === target || item.name === target,
-    );
+    const logic = doc.logics.find((item) => item.id === target);
     if (!logic) return;
     handledTarget = target;
     openLogic(logic);
@@ -152,7 +147,7 @@
   const NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
   function nameProblem(name: string, exceptId?: string): string | null {
     if (!NAME_PATTERN.test(name)) {
-      return "Use letters, digits, _ or - (no spaces).";
+      return "Use letters, digits, _ or - (no spaces or dots).";
     }
     if (
       doc.logics.some((logic) => logic.id === name && logic.id !== exceptId)
@@ -162,14 +157,20 @@
     return null;
   }
 
+  /** Keep the one-name rule: never persist the legacy display label. */
+  function withoutLegacyName(logic: LogicDef): LogicDef {
+    if (!("name" in logic)) return logic;
+    const { name: _legacy, ...rest } = logic as LogicDef & { name?: string };
+    return rest as LogicDef;
+  }
+
   function commit(logics: LogicDef[]): boolean {
-    return commitLogics({ ...doc, logics });
+    return commitLogics({ ...doc, logics: logics.map(withoutLegacyName) });
   }
 
   function addMachine(name: string) {
     const logic: LogicDef = {
       id: name,
-      name,
       kind: "machine",
       // A new logic starts disabled; enable it when its inputs/actions are ready.
       enabled: false,
@@ -182,7 +183,6 @@
   function addAction(name: string) {
     const logic: LogicDef = {
       id: name,
-      name,
       kind: "function",
       // A new action starts disabled; enable it when it is ready.
       enabled: false,
@@ -202,7 +202,6 @@
     const id = uniqueId(`${base}-copy`);
     const copy = $state.snapshot(logic) as LogicDef;
     copy.id = id;
-    copy.name = id;
     // A backup/copy must not run alongside its original until it is intended,
     // and it is the user's, even when the original is plugin-managed.
     copy.enabled = false;
@@ -293,7 +292,7 @@
     const q = search.trim().toLowerCase();
     return doc.logics
       .filter((logic) => {
-        if (q && !logic.name.toLowerCase().includes(q)) return false;
+        if (q && !logic.id.toLowerCase().includes(q)) return false;
         if (logic.kind !== view) return false;
         if (roomFilter || functionFilter) {
           const enums = logicEnums(logic);
@@ -303,7 +302,7 @@
         return true;
       })
       .sort((a, b) => {
-        const order = a.name.localeCompare(b.name);
+        const order = a.id.localeCompare(b.id);
         return sortDir === "asc" ? order : -order;
       });
   });
@@ -330,7 +329,7 @@
     );
   });
   const canSave = $derived(
-    dirty && !nameError && !issues.some((issue) => issue.severity === "error"),
+    dirty && !issues.some((issue) => issue.severity === "error"),
   );
 
   /** The row's name opens it; clicking another row asks first when the draft is
@@ -350,7 +349,6 @@
     draft = $state.snapshot(stored) as LogicDef;
     askClose = false;
     pendingSelect = null;
-    nameError = "";
   }
 
   function patch(update: Partial<LogicDef>) {
@@ -385,27 +383,27 @@
     return { ...logic, inputs, output } as LogicDef;
   }
 
-  /** The name is the id (a state/memory identifier), so one edit renames both.
-   *  Spaces and duplicates are refused; the caller resets its input. */
-  function renameLogic(raw: string): boolean {
-    if (!draft) return false;
-    const name = raw.trim();
-    const problem = nameProblem(name, draft.id);
-    if (problem) {
-      nameError = problem;
-      return false;
+  /** Rename in the document, rewriting every memory and `$logic` reference.
+   *  The name dialog validated it; an open draft keeps its unsaved edits. */
+  function renameLogic(old: LogicDef, raw: string): void {
+    const nextId = raw.trim();
+    if (nextId === old.id || nameProblem(nextId, old.id)) return;
+    const logs = renameLogicInDocument(doc.logics, old.id, nextId);
+    if (!logs || !commit(logs)) return;
+    if (draft) {
+      const wasTarget = draft.id === old.id;
+      const renamed = renameLogicInDocument(
+        wasTarget ? [draft] : [old, draft],
+        old.id,
+        nextId,
+      );
+      if (renamed) {
+        draft = $state.snapshot(
+          wasTarget ? renamed[0] : renamed[1],
+        ) as LogicDef;
+      }
+      if (wasTarget) selectedId = nextId;
     }
-    nameError = "";
-    const oldId = draft.id;
-    const followsId =
-      draft.output?.scope === "memory" &&
-      (draft.output.name ?? oldId) === oldId;
-    draft = (
-      followsId
-        ? { ...draft, id: name, name, output: { ...draft.output, name } }
-        : { ...draft, id: name, name }
-    ) as LogicDef;
-    return true;
   }
 
   /** Ctrl/Cmd+S mirrors the Save button; leave the browser's dialog alone
@@ -422,44 +420,10 @@
 
   function save() {
     if (!canSave || !draft) return;
-    const next = keepManaged(normalizeRefs(draft), selectedLogic);
-    const old = selectedLogic;
-    if (old && old.id !== next.id) {
-      const problem = nameProblem(next.id, old.id);
-      if (problem) {
-        nameError = problem;
-        return;
-      }
-    }
-    const oldMemory =
-      old?.output?.scope === "memory" ? (old.output.name ?? old.id) : undefined;
-    const newMemory =
-      next.output?.scope === "memory"
-        ? (next.output.name ?? next.id)
-        : undefined;
-    const memoryRenamed = !!(oldMemory && newMemory && oldMemory !== newMemory);
-    const idRenamed = !!old && old.id !== next.id;
-    // Even the renamed logic may read its own old memory name or listen to an
-    // old `$logic.<id>`.
-    let saved = memoryRenamed
-      ? renameMemoryRefs(next, oldMemory!, newMemory!)
-      : next;
-    if (idRenamed) saved = renameLogicRefs(saved, old!.id, next.id);
-    if (idRenamed) {
-      // A rename is document-wide: the logic takes the new id, and every
-      // memory reference and `$logic.<old>` trigger follows.
-      const logs = doc.logics.map((logic) => {
-        if (logic.id === old!.id) return saved;
-        let item = memoryRenamed
-          ? renameMemoryRefs(logic, oldMemory!, newMemory!)
-          : logic;
-        if (idRenamed) item = renameLogicRefs(item, old!.id, next.id);
-        return item;
-      });
-      if (!commit(logs)) return;
-    } else {
-      update(saved);
-    }
+    const saved = withoutLegacyName(
+      keepManaged(normalizeRefs(draft), selectedLogic),
+    );
+    update(saved);
     draft = $state.snapshot(saved) as LogicDef;
     selectedId = saved.id;
   }
@@ -474,7 +438,7 @@
   }
 
   /** The whole line opens/closes its item — except the actions and any control
-   *  (the name input while open, the checkboxes). */
+   *  (buttons, the checkboxes). */
   function onLineClick(event: MouseEvent, logic: LogicDef) {
     const target = event.target as HTMLElement;
     if (
@@ -771,18 +735,9 @@
                 >{logic.kind === "machine" ? "account_tree" : "calculate"}</span
               >
             </span>
-            {#if open && draft}
-              <input
-                class="name-input"
-                value={draft.name}
-                aria-label="Logic name"
-                oninput={(e) => renameLogic(e.currentTarget.value)}
-              />
-            {:else}
-              <button type="button" class="name" onclick={() => select(logic)}>
-                {logic.name}
-              </button>
-            {/if}
+            <button type="button" class="name" onclick={() => select(logic)}>
+              {logic.id}
+            </button>
             <span
               class="mono hint text-muted"
               title={outputTargetId(logic) || outputLabel(logic)}
@@ -842,22 +797,25 @@
                 >
               {/if}
               <IconButton
+                icon="edit"
+                label={`Rename ${logic.id}`}
+                title="Rename"
+                onclick={() => (pendingRename = logic)}
+              />
+              <IconButton
                 icon="content_copy"
-                label={`Duplicate ${logic.name}`}
+                label={`Duplicate ${logic.id}`}
                 title="Duplicate"
                 onclick={() => duplicate(logic)}
               />
               <IconButton
                 icon="delete"
                 danger
-                label={`Delete ${logic.name}`}
+                label={`Delete ${logic.id}`}
                 onclick={() => (pendingDelete = logic)}
               />
             </span>
           </div>
-          {#if open && nameError}
-            <p class="text-danger hint">{nameError}</p>
-          {/if}
           {#if open && draft}
             <div class="item-editor" bind:this={inlineForm}>
               {#if logic.managed}
@@ -909,6 +867,21 @@
   />
 {/if}
 
+{#if pendingRename}
+  <NameModal
+    title={pendingRename.kind === "machine" ? "Rename logic" : "Rename action"}
+    initial={pendingRename.id}
+    confirmLabel="Rename"
+    validate={(name) => nameProblem(name, pendingRename?.id)}
+    onSubmit={(name) => {
+      const old = pendingRename;
+      pendingRename = null;
+      if (old) renameLogic(old, name);
+    }}
+    onCancel={() => (pendingRename = null)}
+  />
+{/if}
+
 {#if inserting}
   <TemplateInsert
     taken={doc.logics.map((logic) => logic.id)}
@@ -943,7 +916,7 @@
 
 {#if pendingDelete}
   <ConfirmModal
-    title={deleteTitle("logic", pendingDelete.name)}
+    title={deleteTitle("logic", pendingDelete.id)}
     confirmLabel="Delete"
     onConfirm={confirmDelete}
     onCancel={() => (pendingDelete = null)}

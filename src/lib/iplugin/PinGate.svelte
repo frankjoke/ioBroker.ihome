@@ -1,13 +1,11 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import PinModal from "#lib/components/common/PinModal.svelte";
+  import UserPinGate from "#lib/components/common/UserPinGate.svelte";
   import {
-    configNeedsPin,
-    effectivePin,
-    isUnlocked,
-    unlock,
-  } from "#lib/config/pin.svelte.ts";
-  import { getSettings } from "#lib/stores/settings.svelte.ts";
+    configGateNeeded,
+    getActiveUser,
+    unlockConfig,
+  } from "#lib/config/access.svelte.ts";
 
   let {
     children,
@@ -17,18 +15,18 @@
     onClose?: () => void;
   } = $props();
 
-  const settings = $derived(getSettings());
-  const locked = $derived(
-    configNeedsPin(false, isUnlocked(), settings.pinDisabled === true),
-  );
+  const activeUser = $derived(getActiveUser());
+  const locked = $derived(configGateNeeded());
 </script>
 
-{#if locked}
-  <PinModal
+{#if locked && activeUser?.configPin}
+  <UserPinGate
+    pin={activeUser.configPin}
     title="iPlugin locked"
     hint="Enter the iHome PIN to open this configuration."
-    expected={effectivePin(settings.pin)}
-    onSubmit={() => unlock()}
+    onSubmit={(entry) => {
+      unlockConfig(entry);
+    }}
     onCancel={() => onClose?.()}
   />
 {:else}

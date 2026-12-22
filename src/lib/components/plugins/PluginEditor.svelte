@@ -422,16 +422,6 @@
           >
         </label>
       {/if}
-      {#if local}
-        <label
-          class="check"
-          class:check-danger={secured}
-          title="Hidden from the Plugins list when iHome is opened through external access (https)."
-        >
-          <input type="checkbox" bind:checked={secured} />
-          <span>Secured</span>
-        </label>
-      {/if}
     </div>
 
     {#if plugin.settingsSchema?.length}
