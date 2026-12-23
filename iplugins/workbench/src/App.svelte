@@ -20,6 +20,7 @@
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import { initVariables } from "#lib/variables.svelte.js";
   import { initLogics } from "#lib/stores/logics.svelte.ts";
+  import { initPages } from "#lib/stores/pages.svelte.ts";
   import { initTemplates } from "#lib/stores/templates.svelte.ts";
   import { initIconPool } from "#lib/stores/icon-pool.svelte.ts";
   import { initFunctions } from "#lib/functions.svelte.js";
@@ -50,6 +51,7 @@
     initVariables();
     initTemplates();
     initLogics();
+    void initPages();
     initIconPool();
     initFunctions();
     initTemplateBundles();
@@ -139,11 +141,24 @@
   }
 
   let stateTarget = $state(queryParam("state"));
-  const logicTarget = queryParam("logic");
+  let logicTarget = $state(queryParam("logic"));
 
   function openState(id: string): void {
     stateTarget = id;
     tabValue = "states";
+  }
+
+  function openLogicReference(logic: {
+    id: string;
+    kind: "machine" | "function";
+  }): void {
+    logicTarget = logic.id;
+    tabValue = logic.kind === "function" ? "actions" : "logic";
+  }
+
+  function openVariableReference(id: string): void {
+    patchView("/variables", { openId: id });
+    tabValue = "variables";
   }
 </script>
 
@@ -154,7 +169,11 @@
 {#snippet workbenchBody()}
   <div class="workbench">
     {#if tab === "states"}
-      <StatesPanel target={stateTarget} />
+      <StatesPanel
+        target={stateTarget}
+        onopenlogic={openLogicReference}
+        onopenvariable={openVariableReference}
+      />
     {:else if tab === "variables"}
       <SettingsHead icon="label" title="Variables" help={VARIABLES_GUIDE}>
         {#snippet actions()}

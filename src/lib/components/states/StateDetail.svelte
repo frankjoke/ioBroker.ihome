@@ -32,6 +32,9 @@
     saveSparkline,
     sparklineFor,
   } from "#lib/stores/sparklines.svelte.ts";
+  import { getLogicDocument } from "#lib/stores/logics.svelte.ts";
+  import { getPageRegistry } from "#lib/stores/pages.svelte.ts";
+  import { findStateReferences } from "#lib/config/state-references.ts";
   import { refreshHistory } from "#lib/stores/history.svelte.ts";
   import {
     withPickerValues,
@@ -65,6 +68,8 @@
     variables,
     ondelete,
     onalias = undefined,
+    onopenlogic = undefined,
+    onopenvariable = undefined,
   }: {
     id: string;
     object: any;
@@ -72,6 +77,8 @@
     ondelete?: (id: string) => void;
     /** Select the state an alias points at (the list's selection). */
     onalias?: (id: string) => void;
+    onopenlogic?: (logic: { id: string; kind: "machine" | "function" }) => void;
+    onopenvariable?: (variableId: string) => void;
   } = $props();
 
   type EditorHandle = {
@@ -86,6 +93,7 @@
   let historyEditor = $state<EditorHandle | null>(null);
 
   let openState = $state(true);
+  let referencesOpen = $state(true);
   let openOverrideId = $state<string | null>(null);
   let openHistoryKey = $state<string | null>(null);
   let sparkOpen = $state(false);
@@ -99,6 +107,36 @@
 
   const overrides = $derived(
     overridesForState(getOverrideRegistry(), id, variables),
+  );
+  const references = $derived(
+    findStateReferences(id, {
+      logics: getLogicDocument().logics ?? [],
+      variables,
+      pages: getPageRegistry().pages ?? [],
+      namespace: ioBroker.namespace || "ihome.0",
+    }),
+  );
+  const referenceCount = $derived(
+    references.variables.length +
+      references.logics.length +
+      references.tiles.length,
+  );
+  const referenceSummary = $derived(
+    referenceCount === 0
+      ? "none"
+      : [
+          references.variables.length
+            ? `${references.variables.length} variable${references.variables.length === 1 ? "" : "s"}`
+            : "",
+          references.logics.length
+            ? `${references.logics.length} logic${references.logics.length === 1 ? "" : "s"}`
+            : "",
+          references.tiles.length
+            ? `${references.tiles.length} tile${references.tiles.length === 1 ? "" : "s"}`
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
   );
 
   // A derived row's inputs are often alias targets that are not visible rows;
@@ -488,6 +526,101 @@
   </div>
 
   <div class="items">
+    <div class="item" class:open={referencesOpen}>
+      <!-- svelte-ignore a11y_click_events_have_key_events -->
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div
+        class="item-line"
+        onclick={(event) =>
+          onLineClick(event, () => (referencesOpen = !referencesOpen))}
+      >
+        <span class="type-icon material-symbols-outlined" aria-hidden="true"
+          >hub</span
+        >
+        <button
+          type="button"
+          class="name"
+          aria-expanded={referencesOpen}
+          onclick={() => (referencesOpen = !referencesOpen)}>References</button
+        >
+        <span class="hint text-muted">{referenceSummary}</span>
+      </div>
+      {#if referencesOpen}
+        <div class="item-editor references-list">
+          {#if referenceCount === 0}
+            <p class="hint text-muted">
+              No variables, logics or tile slots reference this state.
+            </p>
+          {/if}
+          {#if references.variables.length}
+            <div class="ref-group">
+              <span class="label-mono">Variables</span>
+              {#each references.variables as variable (variable.variableId)}
+                <button
+                  type="button"
+                  class="ref-row"
+                  onclick={() => onopenvariable?.(variable.variableId)}
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true"
+                    >label</span
+                  >
+                  <span class="ref-name">{variable.name}</span>
+                </button>
+              {/each}
+            </div>
+          {/if}
+          {#if references.logics.length}
+            <div class="ref-group">
+              <span class="label-mono">Logics</span>
+              {#each references.logics as reference, index (`${reference.logicId}-${reference.role}-${reference.detail}-${index}`)}
+                <button
+                  type="button"
+                  class="ref-row"
+                  onclick={() =>
+                    onopenlogic?.(
+                      reference.kind === "machine"
+                        ? { id: reference.logicId, kind: "machine" }
+                        : { id: reference.logicId, kind: "function" },
+                    )}
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true"
+                    >{reference.kind === "machine"
+                      ? "account_tree"
+                      : "calculate"}</span
+                  >
+                  <span class="ref-name">{reference.name}</span>
+                  <span class="badge badge-secondary">{reference.role}</span>
+                  <span class="hint text-muted ref-detail"
+                    >{reference.detail}</span
+                  >
+                </button>
+              {/each}
+            </div>
+          {/if}
+          {#if references.tiles.length}
+            <div class="ref-group">
+              <span class="label-mono">Tiles</span>
+              {#each references.tiles as reference, index (`${reference.pageId}-${reference.sectionId}-${reference.placementId}-${reference.role}-${reference.detail}-${index}`)}
+                <div class="ref-row static">
+                  <span class="material-symbols-outlined" aria-hidden="true"
+                    >dashboard</span
+                  >
+                  <span class="ref-name"
+                    >{reference.pageTitle} › {reference.sectionTitle} ›
+                    {reference.tileTitle}</span
+                  >
+                  <span class="badge badge-secondary">{reference.role}</span>
+                  <span class="hint text-muted ref-detail"
+                    >{reference.detail}</span
+                  >
+                </div>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      {/if}
+    </div>
+
     <!-- The broker object and its live value; the line opens the editor. -->
     <div class="item" class:open={openState}>
       <!-- The free line area is a mouse convenience; the name button is the keyboard control. -->
@@ -975,6 +1108,62 @@
     flex-direction: column;
     gap: 0.75rem;
     min-width: 0;
+  }
+
+  .references-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .ref-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .ref-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    min-width: 0;
+    padding: 0.3rem 0.4rem;
+    border: 1px solid transparent;
+    border-radius: var(--border-radius-sm, 4px);
+    background: transparent;
+    color: var(--text-color);
+    font: inherit;
+    font-size: var(--body-sm);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .ref-row:hover:not(.static) {
+    border-color: var(--border-color);
+    background: var(--surface-container);
+  }
+
+  .ref-row.static {
+    cursor: default;
+  }
+
+  .ref-row .material-symbols-outlined {
+    font-size: 17px;
+    color: var(--text-muted);
+    flex: 0 0 auto;
+  }
+
+  .ref-name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .ref-detail {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .title-row {

@@ -31,7 +31,18 @@
   import { ownerOf } from "#lib/utils/icon-url.ts";
   import { toast } from "#lib/stores/toasts.svelte.ts";
 
-  let { target = "" }: { target?: string } = $props();
+  let {
+    target = "",
+    onopenlogic,
+    onopenvariable,
+  }: {
+    target?: string;
+    onopenlogic?: (logic: {
+      id: string;
+      kind: "machine" | "function";
+    }) => void;
+    onopenvariable?: (variableId: string) => void;
+  } = $props();
 
   const objects = $derived(ioBroker.objects as unknown as Map<string, any>);
   const variables = $derived(getVariables());
@@ -383,6 +394,8 @@
             {variables}
             ondelete={deletedState}
             onalias={select}
+            {onopenlogic}
+            {onopenvariable}
           />
         {:else}
           <p class="hint text-muted">Select a state on the left.</p>

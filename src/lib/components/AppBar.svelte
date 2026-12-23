@@ -352,6 +352,7 @@
     class="tabs"
     class:config={!isDisplay}
     class:pages-menu={isDisplay && treePages.length > 3}
+    class:tool-mobile-menu={activeTool && toolTabs.length > 3}
     aria-label={isDisplay ? "Pages" : "Configuration"}
   >
     {#if isDisplay}
@@ -429,17 +430,17 @@
         {/each}
       </div>
     {/if}
-
-    {#if activeTool && toolTabs.length > 3}
-      <MobileTabMenu
-        tabs={toolTabs}
-        current={activeTool.current}
-        label={activeTool.title}
-        variant="bar"
-        onselect={(id) => activeTool.select(id)}
-      />
-    {/if}
   </nav>
+
+  {#if activeTool && toolTabs.length > 3}
+    <MobileTabMenu
+      tabs={toolTabs}
+      current={activeTool.current}
+      label={activeTool.title}
+      variant="bar"
+      onselect={(id) => activeTool.select(id)}
+    />
+  {/if}
 
   {#if isDisplay && treePages.length > 3}
     <div class="config-menu">
@@ -914,6 +915,9 @@
   /* A tool with >3 tabs uses the shared phone menu instead of this strip. */
   @media (max-width: 640px) {
     .config-tabs.tool-tabs.mobile-tool-tabs {
+      display: none;
+    }
+    .tabs.tool-mobile-menu {
       display: none;
     }
   }
