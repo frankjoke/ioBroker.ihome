@@ -1570,5 +1570,103 @@ export function registerMcpTools(
   );
 }
 
+function promptResult(text: string) {
+  return {
+    messages: [
+      {
+        role: "user" as const,
+        content: { type: "text" as const, text },
+      },
+    ],
+  };
+}
+
+export function registerMcpPrompts(server: McpServer): void {
+  server.registerPrompt(
+    "overview",
+    {
+      title: "iHome overview",
+      description:
+        "Show a compact read-only overview of the connected iHome configuration.",
+    },
+    () =>
+      promptResult(
+        "Give me a compact overview of the connected iHome configuration. " +
+          "Call ihome_info first, then ihome_list_pages and ihome_list_logics. " +
+          "Use ihome_list_variables, ihome_list_functions, ihome_list_options and " +
+          "ihome_list_overrides only when they add useful detail. Report the instance, " +
+          "whether writes are enabled, page/tile counts, logic count and key IDs, and " +
+          "note any unreadable documents. This is read-only: do not call write tools.",
+      ),
+  );
+
+  server.registerPrompt(
+    "find",
+    {
+      title: "Find in iHome",
+      description: "Search iHome pages, tiles, logics, variables, functions and options.",
+      argsSchema: z.object({
+        query: z.string().describe("Text to search for"),
+      }),
+    },
+    ({ query }) =>
+      promptResult(
+        `Find iHome configuration matching "${query}". Call ihome_search with ` +
+          `{"query": ${JSON.stringify(query)}}. Return a compact table of kind, id/title ` +
+          "and detail, and use ihome_get_page or ihome_get_logic only when a hit needs " +
+          "more detail. This is read-only: do not call write tools.",
+      ),
+  );
+
+  server.registerPrompt(
+    "trace-state",
+    {
+      title: "Trace state references",
+      description: "Find where a broker state id is referenced in iHome.",
+      argsSchema: z.object({
+        stateId: z.string().describe("Full ioBroker state id to trace"),
+      }),
+    },
+    ({ stateId }) =>
+      promptResult(
+        `Trace where the ioBroker state "${stateId}" is used in iHome. Call ` +
+          `ihome_state_references with {"stateId": ${JSON.stringify(stateId)}}. ` +
+          "Explain variables, logic inputs/outputs/code/$var references and tile " +
+          "slots/active conditions/rules; say clearly when it is not referenced. " +
+          "This is read-only: do not call write tools.",
+      ),
+  );
+
+  server.registerPrompt(
+    "inspect-tile",
+    {
+      title: "Inspect tile",
+      description:
+        "Inspect a page and optionally one tile: slots, sources, sparklines, rules and active condition.",
+      argsSchema: z.object({
+        page: z.string().describe("Page id or title"),
+        tile: z
+          .string()
+          .optional()
+          .describe("Optional tile placement id or title; omit for the whole page"),
+      }),
+    },
+    ({ page, tile }) =>
+      promptResult(
+        `Inspect iHome page "${page}"` +
+          (tile ? ` and tile "${tile}"` : "") +
+          ". Resolve a page title to its id with ihome_list_pages if needed, then call " +
+          `ihome_get_page for the page. ` +
+          (tile
+            ? `Find the matching tile named "${tile}" (or id) and show its placement id, title, ` +
+              "chart, active condition and every slot with kind, label, source/state id, " +
+              "options, spark setting and rules. "
+            : "Show the sections and each tile's title, placement id, chart, active " +
+              "condition and compact slot summary. ") +
+          "This is read-only: do not call write tools.",
+      ),
+  );
+}
+
 export { configStateId, readJsonDocument, validateJsonObject, readStoredValue };
 export type { ValidationResult };

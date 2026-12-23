@@ -153,6 +153,23 @@ describe("iHome MCP plugin server", () => {
     expect(names).toContain("ihome_info");
     expect(names.every((name) => name.startsWith("ihome_"))).toBe(true);
 
+    const prompts = await modern.client.listPrompts();
+    expect(prompts.prompts.map((prompt) => prompt.name)).toEqual([
+      "overview",
+      "find",
+      "trace-state",
+      "inspect-tile",
+    ]);
+    const findPrompt = await modern.client.getPrompt({
+      name: "find",
+      arguments: { query: "Helligkeit" },
+    });
+    expect(
+      findPrompt.messages[0].content.type === "text"
+        ? findPrompt.messages[0].content.text
+        : "",
+    ).toContain("Helligkeit");
+
     const info = await modern.client.callTool({ name: "ihome_info", arguments: {} });
     expect(info.isError).not.toBe(true);
     expect(JSON.parse(textOf(info))).toMatchObject({

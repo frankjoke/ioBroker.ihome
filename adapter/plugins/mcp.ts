@@ -9,7 +9,11 @@ import {
   normalizeRequestPath,
   parseMcpSettings,
 } from "./mcp/config";
-import { registerMcpTools, type McpToolDeps } from "./mcp/tools";
+import {
+  registerMcpPrompts,
+  registerMcpTools,
+  type McpToolDeps,
+} from "./mcp/tools";
 
 function jsonResponse(
   res: import("node:http").ServerResponse,
@@ -57,6 +61,7 @@ export function createMcpPlugins(
           () => {
             const mcp = new McpServer({ name: "ihome", version: version || "0" });
             registerMcpTools(mcp, deps);
+            registerMcpPrompts(mcp);
             return mcp;
           },
           {
