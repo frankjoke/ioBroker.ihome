@@ -890,11 +890,8 @@ export function createEngine(
           }
           if (!ackMatches(input?.ack, job.meta.ack)) return;
         }
-        const isMemory = input?.from.type === "memory";
-        const unchanged = job.hasPrevious && Object.is(job.previous, job.value);
-        if (input?.mode === "any" || isMemory || !unchanged) {
-          runFunction(job.rt, job.depth, eventCause(job));
-        }
+        // Actions run on every delivered event; logic rows filter via `edge`.
+        runFunction(job.rt, job.depth, eventCause(job));
       } else {
         handleMachine(job);
       }
@@ -1723,7 +1720,7 @@ export function createEngine(
     // Only the row's `if` expression may further gate it.
     if (job.fromTimer) return true;
     const legacy = input?.input;
-    const edge = row.edge ?? (legacy?.mode === "any" ? "any" : "change");
+    const edge = row.edge ?? "change";
     if (
       edge === "change" &&
       job.hasPrevious &&

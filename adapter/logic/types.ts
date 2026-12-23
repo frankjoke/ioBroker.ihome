@@ -79,8 +79,6 @@ export interface Input {
   kind: "variable" | "event";
   /** Legacy (pre timer inputs): extra triggers beside a state source. */
   timers?: TimerSpec[];
-  /** Legacy (pre row-usage): read as the row default, no longer written. */
-  mode?: "changed" | "any";
   ack?: "any" | "true" | "false";
   source?: "external" | "self" | "any";
 }
@@ -136,8 +134,7 @@ export interface OnRow {
    *  logic's start), `$self` (a write to its output), `$start` (after every
    *  logic has started), `$always` (every event the machine handles). */
   on: string;
-  /** What counts as this row's trigger. Default "change" (legacy `mode: "any"`
-   *  on the input still means "any"). */
+  /** What counts as this row's trigger. Default "change". */
   edge?: "change" | "rising" | "falling" | "any";
   /** Ack filter for this usage; default "any". */
   ack?: "any" | "true" | "false";

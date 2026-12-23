@@ -749,7 +749,7 @@ it("treats a string condition's = as a glob", () => {
   expect(engine.memoryValue("text")).toBe("On");
 });
 
-it("honours mode any and forward always", () => {
+it("runs an action on every event and forward always writes every result", () => {
   const d = doc({
     output: {
       scope: "state",
@@ -758,7 +758,6 @@ it("honours mode any and forward always", () => {
       forward: "always",
     },
   });
-  if (d.logics[0].kind === "function") d.logics[0].inputs!.temp.mode = "any";
   const { h, engine } = engineWith(d);
   engine.start();
   const base = h.writes.length;
@@ -1153,7 +1152,6 @@ const memoryDoc = (forward: "changed" | "always"): LogicDocument => ({
         x: {
           from: { type: "state", ref: "0_userdata.0.X" },
           kind: "event",
-          mode: "any",
         },
       },
       output: { scope: "memory", name: "x", forward },
@@ -1288,7 +1286,9 @@ it("enters the start state and runs enter actions", () => {
 it("extends the delay on re-entry and runs enter/exit again", () => {
   const h = createHarness({ "0_userdata.0.M": false, "0_userdata.0.L": false });
   const d = machine();
-  (d.logics[0] as MachineLogic).inputs!.motion.mode = "any";
+  const logic = d.logics[0] as MachineLogic;
+  logic.states.Idle.on![0].edge = "any";
+  logic.states.On.on![0].edge = "any";
   const engine = createEngine(d, h.deps);
   h.attach(engine);
   engine.start();
@@ -3116,7 +3116,6 @@ it("set() in an expression writes through the normal target path", () => {
 
 it("state().changed is value-based, not ack-based", () => {
   const d = doc({ expr: code('state("temp").changed ? 1 : 0') });
-  (d.logics[0].inputs!.temp as { mode?: string }).mode = "any";
   const { h, engine } = engineWith(d);
   engine.start(); // writes 0
   h.change("0_userdata.0.T", 4); // value changed -> 1
