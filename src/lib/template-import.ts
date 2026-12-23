@@ -6,13 +6,7 @@ import {
   prepareTemplateImport,
   type TemplateFile,
 } from "#lib/config/template-file.ts";
-import { saveFormulas } from "#lib/formulas.svelte.js";
 import { saveFunctions } from "#lib/functions.svelte.js";
-import {
-  getFormulas,
-  isFormulasWritable,
-  upsertFormula,
-} from "#lib/stores/formulas.svelte.ts";
 import {
   getFunctions,
   isFunctionsWritable,
@@ -36,7 +30,7 @@ import {
   isTemplatesWritable,
 } from "#lib/stores/templates.svelte.js";
 import { BUILTIN_TEMPLATES } from "#logic/templates.ts";
-import type { FormulaTemplate, FunctionTemplate } from "#lib/types/device.ts";
+import type { FunctionTemplate } from "#lib/types/device.ts";
 import type { Template } from "#lib/types/display.ts";
 import type { DeviceTemplate, LogicTemplate } from "#logic/types.ts";
 import type { TemplateBundle } from "#lib/types/templates.ts";
@@ -46,23 +40,10 @@ export function installTemplateFile(
   name?: string,
 ): { id: string } | { problem: string } {
   switch (file.kind) {
-    case "formula": {
-      if (!isFormulasWritable()) {
-        return {
-          problem:
-            "Formula templates could not be loaded — the import was not saved.",
-        };
-      }
-      const next = prepareTemplateImport(
-        file.kind,
-        file.definition,
-        getFormulas().map((template) => template.id),
-        name,
-      );
-      upsertFormula(next.definition as unknown as FormulaTemplate);
-      saveFormulas();
-      return { id: next.id };
-    }
+    case "formula":
+      return {
+        problem: "Import formula files in States & Logic → Functions.",
+      };
 
     case "snippet": {
       if (!isFunctionsWritable()) {

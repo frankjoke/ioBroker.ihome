@@ -220,7 +220,7 @@ export const SAMSUNG_REMOTE_HTML = `<!doctype html>
     if (ws && ws.readyState === 1) return send("KEY_POWER");
     setStatus("wecke TV per WoL …");
     try {
-      await ihome.call("network.wake", { id: WAKE_DEVICE });
+      await ihome.call("network.info", { id: WAKE_DEVICE, wake: true });
     } catch (error) {
       return setStatus("Einschalten braucht das Network device info Plugin: " + error.message, "bad");
     }

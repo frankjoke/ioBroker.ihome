@@ -38,12 +38,8 @@ export function closeSheet(): void {
 
 /**
  * A fresh entrance into the layout editor: the pencil, or a Ctrl/Cmd+click
- * shortcut. It asks when the shared settings document turns `lockPencil` on
- * (default off, for the busy installation phase) and this session is still
- * locked. Until that document has been read there is no flag to trust, so the
- * entrance asks — otherwise a quick click after a reload would walk past the
- * lock. The config routes are gated regardless; their rule lives in
- * +layout.svelte.
+ * shortcut. It asks when the active user's config PIN is still locked in this
+ * session; the config routes use the same gate in +layout.svelte.
  */
 export function openSheetGated(): void {
   runSheetGated(() => {

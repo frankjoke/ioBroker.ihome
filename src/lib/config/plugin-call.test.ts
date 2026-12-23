@@ -28,7 +28,7 @@ describe("callPlugin", () => {
   it("rejects with the plugin error", async () => {
     const send = vi.fn(async () => ({ ok: false, error: "unknown" }));
     await expect(
-      callPlugin(send, "ihome.0", "network.wake", undefined),
+      callPlugin(send, "ihome.0", "network.info", undefined),
     ).rejects.toThrow("unknown");
   });
 });

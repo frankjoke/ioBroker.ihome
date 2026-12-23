@@ -106,8 +106,8 @@ is installed and enabled, and **Duplicate** writes an editable user copy.
 Disabling or removing the plugin hides its entries; devices, logics and pages
 already created from them stay.
 
-The old \`bundle.device\` field is retired. Old files import with a warning and
-the field is ignored; use a tile or bundle contribution instead.
+\`bundle.device\` is no longer accepted; use a tile or bundle contribution
+instead.
 
 ## Install and run
 

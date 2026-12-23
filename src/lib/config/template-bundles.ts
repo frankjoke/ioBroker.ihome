@@ -12,7 +12,6 @@ import type {
 } from "#logic/types.ts";
 import type {
   TemplateBundle,
-  TemplateBundleLibrary,
   TemplateItem,
   TemplateLogicPart,
 } from "#lib/types/templates.ts";
@@ -33,56 +32,6 @@ const LOGIC_PARAM_TYPES = new Set([
   "duration",
 ]);
 const ITEM_TYPES = new Set(["boolean", "number", "string", "object"]);
-
-/** Normalise arbitrary persisted data into a TemplateBundleLibrary; never throws. */
-export function migrateTemplateBundleLibrary(
-  raw: unknown,
-): TemplateBundleLibrary {
-  let val: any = raw;
-  if (val && typeof val === "object" && "val" in val) val = val.val;
-  if (typeof val === "string") {
-    try {
-      val = JSON.parse(val);
-    } catch {
-      val = null;
-    }
-  }
-  const bundles: TemplateBundle[] = Array.isArray(val?.bundles)
-    ? val.bundles
-        .filter(
-          (entry: any) =>
-            entry &&
-            typeof entry.id === "string" &&
-            typeof entry.name === "string",
-        )
-        .map((entry: any) => ({
-          id: entry.id,
-          name: entry.name,
-          description:
-            typeof entry.description === "string"
-              ? entry.description
-              : undefined,
-          ...(entry.secured === true ? { secured: true } : {}),
-          params: Array.isArray(entry.params) ? entry.params : undefined,
-          items: Array.isArray(entry.items) ? entry.items : undefined,
-          device:
-            entry.device && typeof entry.device === "object"
-              ? entry.device
-              : undefined,
-          logic:
-            entry.logic && typeof entry.logic === "object"
-              ? entry.logic
-              : undefined,
-          api:
-            entry.api && typeof entry.api === "object" ? entry.api : undefined,
-        }))
-    : [];
-  return {
-    version: typeof val?.version === "number" ? val.version : 0,
-    updatedAt: typeof val?.updatedAt === "number" ? val.updatedAt : Date.now(),
-    bundles,
-  };
-}
 
 function compileFunction(code: string): (...args: unknown[]) => unknown {
   const value = new Function(`return (${code});`)();

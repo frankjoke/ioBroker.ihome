@@ -27,8 +27,6 @@ export const OPTION_REFERENCE_DOCUMENTS = [
   "historyList",
   "sparkList",
   "overrideList",
-  "templateBundleList",
-  "formulaList",
   "functionList",
   "pluginPages",
   "pluginSettings",

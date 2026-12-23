@@ -41,7 +41,6 @@ import {
   setFunctionLibrary,
   setFunctionsLoadKind,
 } from "./stores/functions.svelte";
-import { setFormulasLoadKind } from "./stores/formulas.svelte";
 import { installTemplateFile } from "./template-import";
 
 const file = (
@@ -55,26 +54,10 @@ const file = (
 });
 
 it("refuses to install while the owning store has not loaded", () => {
-  for (const kind of [
-    "formula",
-    "snippet",
-    "device",
-    "logic",
-    "api",
-    "bundle",
-  ] as const) {
+  for (const kind of ["snippet", "device", "logic", "api", "bundle"] as const) {
     const result = installTemplateFile(file(kind, { id: "x", name: "X" }));
     expect("problem" in result).toBe(true);
   }
-});
-
-it("refuses an unreadable formula store", () => {
-  setFormulasLoadKind("unreadable");
-  const result = installTemplateFile(
-    file("formula", { id: "f", name: "F", expr: "1" }),
-  );
-  expect("problem" in result).toBe(true);
-  setFormulasLoadKind("pending");
 });
 
 it("refuses a logic import while the document is blocked, before committing", () => {

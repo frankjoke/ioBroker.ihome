@@ -64,12 +64,6 @@ export interface FormulaTemplate {
   notes?: string;
 }
 
-export interface FormulaLibrary {
-  version: number;
-  updatedAt: number;
-  formulas: FormulaTemplate[];
-}
-
 export interface FunctionTemplate {
   id: string;
   name: string;

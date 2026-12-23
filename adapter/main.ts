@@ -173,7 +173,6 @@ const CONFIG_FOLDER = "config";
 const DOCS = [
   "pageList",
   "iconPool",
-  "formulaList",
   "functionList",
   "variableList",
   "settings",

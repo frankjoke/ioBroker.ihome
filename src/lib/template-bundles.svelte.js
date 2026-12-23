@@ -1,17 +1,14 @@
 // @ts-nocheck
 // Combined templates (bundles) live as one file per bundle in the shared space
-// (`ihome.meta/templates/bundle/<id>.json`). The folder is the truth; the old
-// `templateBundleList` state is read once for migration and then left untouched.
+// (`ihome.meta/templates/bundle/<id>.json`). The folder is the truth.
 import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import {
-  templateBundleListId,
   getTemplateBundleLibrary,
   isTemplateBundlesWritable,
   setTemplateBundleLibrary,
   setTemplateBundleSaveFailed,
   setTemplateBundlesLoadKind,
 } from "#lib/stores/template-bundles.svelte.ts";
-import { migrateTemplateBundleLibrary } from "#lib/config/template-bundles.ts";
 import { listTemplates, syncKind } from "#lib/config/template-files.ts";
 
 let initPromise = null;
@@ -21,25 +18,6 @@ let knownIds = {};
 
 function libraryOf(bundles) {
   return { version: 1, updatedAt: Date.now(), bundles };
-}
-
-/** Read a stored value into a library, or report why it cannot be used. */
-function readTemplateBundleLibrary(raw) {
-  if (raw == null || raw === "") {
-    return { kind: "absent", library: migrateTemplateBundleLibrary(null) };
-  }
-  let value = raw;
-  if (typeof value === "string") {
-    try {
-      value = JSON.parse(value);
-    } catch {
-      return { kind: "unreadable", library: null };
-    }
-  }
-  if (!value || typeof value !== "object") {
-    return { kind: "unreadable", library: null };
-  }
-  return { kind: "loaded", library: migrateTemplateBundleLibrary(value) };
 }
 
 export function saveTemplateBundles() {
@@ -93,41 +71,9 @@ export function initTemplateBundles() {
         return;
       }
 
-      // No files yet: migrate the legacy document once (never written again).
-      let state = null;
-      try {
-        state = await ioBroker.getState(
-          templateBundleListId(ioBroker.namespace),
-          true,
-        );
-      } catch (e) {
-        console.error("initTemplateBundles legacy:", e);
-      }
-      const read = readTemplateBundleLibrary(state?.value);
-      setTemplateBundlesLoadKind(read.kind);
-      if (!read.library) {
-        console.error(
-          "the legacy bundle document is unreadable and no bundle files exist — leaving both untouched",
-        );
-        return;
-      }
-      setTemplateBundleLibrary(read.library);
-      if (read.kind === "loaded") {
-        try {
-          await syncKind(
-            "bundle",
-            read.library.bundles ?? [],
-            [],
-            ioBroker.namespace,
-          );
-          knownIds = Object.fromEntries(
-            (read.library.bundles ?? []).map((bundle) => [bundle.id, true]),
-          );
-        } catch (e) {
-          setTemplateBundleSaveFailed(true);
-          console.error("migrate template bundles:", e);
-        }
-      }
+      setTemplateBundlesLoadKind("absent");
+      knownIds = {};
+      setTemplateBundleLibrary(libraryOf([]));
     })().catch((e) => {
       console.error("initTemplateBundles:", e);
       initPromise = null;

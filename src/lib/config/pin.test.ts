@@ -1,14 +1,9 @@
-import { it, expect, vi } from "vitest";
+import { it, expect } from "vitest";
 import {
   DEFAULT_PIN,
-  configNeedsPin,
-  effectivePin,
   isDefaultPin,
-  isUnlocked,
   isValidPin,
-  lock,
   tileNeedsPin,
-  unlock,
 } from "#lib/config/pin.svelte.ts";
 
 it("isValidPin takes digits-only 4-6 and nothing else", () => {
@@ -36,24 +31,6 @@ it("isDefaultPin counts a missing or malformed value as still on the default", (
   expect(isDefaultPin("0000")).toBe(false);
 });
 
-it("effectivePin falls back to the default, never to a lockout", () => {
-  expect(effectivePin("9876")).toBe("9876");
-  expect(effectivePin("")).toBe("4321");
-  expect(effectivePin("not-a-pin")).toBe("4321");
-});
-
-it("configNeedsPin gates every route but the display, until the session unlocks", () => {
-  expect(configNeedsPin(false, false)).toBe(true); // a config route, locked
-  expect(configNeedsPin(false, true)).toBe(false); // one unlock covers it all
-  expect(configNeedsPin(true, false)).toBe(false); // the display stays open
-  expect(configNeedsPin(true, true)).toBe(false);
-});
-
-it("configNeedsPin can be switched off for testing", () => {
-  expect(configNeedsPin(false, false, true)).toBe(false);
-  expect(configNeedsPin(false, false, false)).toBe(true);
-});
-
 it("tileNeedsPin asks only for a valid pin on a tile that has a detail page", () => {
   expect(tileNeedsPin("1234", true)).toBe(true);
   expect(tileNeedsPin("123456", true)).toBe(true);
@@ -67,29 +44,4 @@ it("tileNeedsPin asks only for a valid pin on a tile that has a detail page", ()
 
 it("the shipped default is the constant", () => {
   expect(DEFAULT_PIN).toBe("4321");
-});
-
-it("the unlock flag lives in memory only", () => {
-  expect(isUnlocked()).toBe(false);
-  unlock();
-  expect(isUnlocked()).toBe(true);
-  lock();
-  expect(isUnlocked()).toBe(false);
-});
-
-it("a fresh module instance is locked again (a reload re-locks)", async () => {
-  unlock();
-  expect(isUnlocked()).toBe(true);
-  vi.resetModules();
-  const fresh = await import("#lib/config/pin.svelte.ts");
-  expect(fresh.isUnlocked()).toBe(false);
-});
-
-it("unlocking persists nothing: no localStorage is touched", () => {
-  const g = globalThis as { localStorage?: unknown };
-  // Node 26 defines the global (as undefined) without --localstorage-file.
-  const before = g.localStorage;
-  unlock();
-  expect(g.localStorage).toBe(before);
-  lock();
 });

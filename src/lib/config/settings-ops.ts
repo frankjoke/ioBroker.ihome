@@ -1,6 +1,6 @@
-// Everything the settings document is allowed to be: parse, merge, and the two
-// rules that read it (the PIN seeding predicate, the layout editor's lock).
-// The store and the layout call this module instead of restating them.
+// Everything the settings document is allowed to be: parse, merge, and the
+// legacy PIN seeding predicate. The store and the layout call this module
+// instead of restating them.
 
 import { isValidPin } from "#lib/config/pin.svelte.ts";
 
@@ -38,18 +38,7 @@ export function missingPin(settings: Settings): boolean {
   return !isValidPin(settings.pin);
 }
 
-export function effectiveLockPencil(value: unknown): boolean {
-  return value === true;
-}
-
-/** The UI page's "hide the pencil" flag: separate from the PIN lock. */
+/** The UI page's "hide the pencil" flag. */
 export function effectiveHidePencil(value: unknown): boolean {
   return value === true;
-}
-
-export function layoutNeedsPin(
-  lockPencil: unknown,
-  unlocked: boolean,
-): boolean {
-  return effectiveLockPencil(lockPencil) && !unlocked;
 }

@@ -249,9 +249,6 @@ export const APP_STORAGE_OPTIONS = [
   // preferred Admin start page). Empty derives it like before.
   ["adminUrl", { init: "" }],
   ["namespace", { init: "ihome.0" }],
-  // Per-instance browser cache of the shared settings document: the PIN, the
-  // pencil lock and the PIN bypass. The broker's document wins once loaded.
-  ["pinCache", { init: {} }],
   // Per-instance personal access token remembered from a user link.
   ["userTokens", { init: {} }],
   // Per-instance local `?user=` selection remembered for shortcuts.

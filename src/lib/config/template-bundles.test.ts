@@ -7,7 +7,6 @@ import {
   compileTemplateItems,
   evaluateBundleApi,
   logicPartFromTemplate,
-  migrateTemplateBundleLibrary,
   templateBundleProblem,
 } from "./template-bundles";
 
@@ -29,27 +28,6 @@ const bundle = (over: Record<string, unknown> = {}) =>
     logic: { logic },
     ...over,
   }) as unknown as TemplateBundle;
-
-describe("migrateTemplateBundleLibrary", () => {
-  it("reads an object, a JSON string and a state value", () => {
-    const lib = { version: 1, updatedAt: 2, bundles: [bundle()] };
-    expect(migrateTemplateBundleLibrary(lib).bundles).toHaveLength(1);
-    expect(
-      migrateTemplateBundleLibrary(JSON.stringify(lib)).bundles,
-    ).toHaveLength(1);
-    expect(migrateTemplateBundleLibrary({ val: lib }).bundles).toHaveLength(1);
-  });
-
-  it("drops invalid entries and never throws", () => {
-    expect(
-      migrateTemplateBundleLibrary({
-        bundles: [bundle(), { id: "x" }, null, { name: "x" }],
-      }).bundles,
-    ).toHaveLength(1);
-    expect(migrateTemplateBundleLibrary("nope").bundles).toEqual([]);
-    expect(migrateTemplateBundleLibrary(null).bundles).toEqual([]);
-  });
-});
 
 describe("compileTemplateItems", () => {
   it("compiles conversion strings and refuses broken code", () => {

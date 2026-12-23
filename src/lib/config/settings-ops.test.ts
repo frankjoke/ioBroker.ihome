@@ -1,8 +1,6 @@
 import { it, expect } from "vitest";
 import {
   effectiveHidePencil,
-  effectiveLockPencil,
-  layoutNeedsPin,
   mergeSettings,
   missingPin,
   parseSettings,
@@ -50,24 +48,9 @@ it("missingPin counts anything that is not a valid PIN", () => {
   expect(missingPin({ pin: "1234" })).toBe(false);
 });
 
-it("effectiveLockPencil locks only for a real boolean true", () => {
-  expect(effectiveLockPencil(true)).toBe(true);
-  expect(effectiveLockPencil(false)).toBe(false);
-  expect(effectiveLockPencil(undefined)).toBe(false);
-  expect(effectiveLockPencil("true")).toBe(false);
-  expect(effectiveLockPencil(1)).toBe(false);
-});
-
 it("effectiveHidePencil hides only for a real boolean true", () => {
   expect(effectiveHidePencil(true)).toBe(true);
   expect(effectiveHidePencil(false)).toBe(false);
   expect(effectiveHidePencil(undefined)).toBe(false);
   expect(effectiveHidePencil("true")).toBe(false);
-});
-
-it("layoutNeedsPin asks only with the flag on and the session locked", () => {
-  expect(layoutNeedsPin(true, false)).toBe(true);
-  expect(layoutNeedsPin(true, true)).toBe(false); // one unlock covers the session
-  expect(layoutNeedsPin(false, false)).toBe(false); // ships off
-  expect(layoutNeedsPin(undefined, false)).toBe(false);
 });

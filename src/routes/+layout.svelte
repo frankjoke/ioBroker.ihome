@@ -12,7 +12,6 @@
   import { FALLBACK_BROKER } from "#lib/broker-config.ts";
   import { cloudPageUrl, shouldJumpToCloud } from "#lib/transport.ts";
   import { resolveNamespace } from "#lib/config/namespace-profile.ts";
-  import { withPinCache } from "#lib/config/pin-cache.ts";
   import { SIZE_UNIT } from "#lib/config/size-ops.ts";
   import {
     APP_STORAGE_OPTIONS,
@@ -46,7 +45,6 @@
   import { getTemplateRegistry } from "#lib/stores/templates.svelte.js";
   import { seedPages } from "#lib/config/pages-ops.ts";
   import { applyTheme, getTheme, themeStorage } from "#lib/theme.svelte.js";
-  import { isValidPin } from "#lib/config/pin.svelte.ts";
   import {
     configGateNeeded,
     getActiveUser,
@@ -336,9 +334,6 @@
   const connectMessage = $derived(
     !accessReady || !isConnected ? "Trying to connect…" : "Loading page…",
   );
-  function setPinCache(patch) {
-    storage.pinCache = withPinCache(storage.pinCache, namespace, patch);
-  }
   /** The display defaults, published as custom properties for every component. */
   const ui = $derived(effectiveUi(getSettings()));
 
@@ -359,18 +354,10 @@
   });
 
   /**
-   * The settings doc is the truth; the storage keys are its cache.
+   * Settings are read once and mirrored into rules that apply before redraw.
    * @param {Record<string, unknown>} s
    */
   function applySettings(s) {
-    // The flag has no third state: an absent key means off (D-3), so a stale
-    // cache can never claim the editor is locked.
-    setPinCache({
-      lockPencil: s.lockPencil === true,
-      pinDisabled: s.pinDisabled === true,
-      ...(isValidPin(s.pin) ? { pin: s.pin } : {}),
-    });
-    // Also a display rule, so it applies before the next redraw.
     setAgeHalf(s["ui.ageHalf"] !== false);
   }
 

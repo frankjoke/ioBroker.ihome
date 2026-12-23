@@ -1,11 +1,7 @@
 import { checkExpression } from "#logic/expr-code.ts";
-import type {
-  Control,
-  FormulaLibrary,
-  FormulaTemplate,
-} from "#lib/types/device.ts";
+import type { FormulaTemplate } from "#lib/types/device.ts";
 
-/** The first problem with a formula template, or null. */
+/** The first problem with a legacy formula template file, or null. */
 export function formulaTemplateProblem(value: unknown): string | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return "A formula template must be an object.";
@@ -95,79 +91,3 @@ export const SEED_TEMPLATES: FormulaTemplate[] = [
   },
 ];
 
-export function seedLibrary(): FormulaLibrary {
-  return {
-    version: 0,
-    updatedAt: Date.now(),
-    formulas: SEED_TEMPLATES.map((t) => ({ ...t })),
-  };
-}
-
-/** Copy a template's expression + display fields onto a control. */
-export function applyTemplate(
-  control: Control,
-  template: FormulaTemplate,
-): Control {
-  return {
-    ...control,
-    unit: template.unit,
-    formulaId: template.id,
-    virtual: {
-      ...control.virtual,
-      expr: template.expr,
-      precision: template.precision,
-    },
-  };
-}
-
-/** Detach a control from its template, keeping its own expression. */
-export function detachTemplate(control: Control): Control {
-  const next = { ...control };
-  delete next.formulaId;
-  return next;
-}
-
-/** Drop formulaId when the template is gone or the expression no longer matches. */
-export function syncFormulaId(
-  control: Control,
-  library: FormulaLibrary,
-): Control {
-  const id = control.formulaId;
-  if (!id) return control;
-  const tpl = library.formulas.find((t) => t.id === id);
-  if (tpl && tpl.expr === control.virtual?.expr) return control;
-  return detachTemplate(control);
-}
-
-/** Normalise arbitrary persisted data into a FormulaLibrary; never throws. */
-export function migrateLibrary(raw: unknown): FormulaLibrary {
-  let val: any = raw;
-  if (val && typeof val === "object" && "val" in val) val = (val as any).val;
-  if (typeof val === "string") {
-    try {
-      val = JSON.parse(val);
-    } catch {
-      val = null;
-    }
-  }
-  const formulas: FormulaTemplate[] = Array.isArray(val?.formulas)
-    ? val.formulas
-        .filter(
-          (t: any) =>
-            t && typeof t.id === "string" && typeof t.expr === "string",
-        )
-        .map((t: any) => ({
-          id: t.id,
-          name: String(t.name ?? t.id),
-          expr: t.expr,
-          precision: t.precision,
-          unit: t.unit,
-          notes: t.notes,
-        }))
-    : [];
-  return {
-    version: val?.version ?? 0,
-    updatedAt: val?.updatedAt ?? Date.now(),
-    formulas,
-  };
-}
