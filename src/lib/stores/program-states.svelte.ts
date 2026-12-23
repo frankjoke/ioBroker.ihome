@@ -29,10 +29,10 @@ export function programStateVersion(): number {
   return programVersion;
 }
 
-/** Every id registered directly, plus the current instance's device document. */
-export function programStateIds(): Set<string> {
+/** Every id registered directly, plus the legacy device document while needed. */
+export function programStateIds(includeDeviceDocument = true): Set<string> {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const ids = new Set(PROGRAM_STATE_IDS);
-  ids.add(deviceListId());
+  if (includeDeviceDocument) ids.add(deviceListId());
   return ids;
 }

@@ -1,8 +1,13 @@
 import { it, expect, vi } from "vitest";
 
+const h = vi.hoisted(() => ({ migrated: false }));
+
 vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({
   ioBroker: { namespace: "ihome.42" },
   DEFAULT_NAMESPACE: "ihome.0",
+}));
+vi.mock("#lib/stores/overrides.svelte.ts", () => ({
+  getOverrideRegistry: () => ({ migratedDevices: h.migrated }),
 }));
 
 import {
@@ -63,6 +68,48 @@ it("the used set covers a virtual control's expression and the rules", () => {
   expect(used).toContain("rule.0.input");
   expect(used).toContain("alias.0.X.SET");
   expect(used).toContain("0_userdata.0.y");
+});
+
+it("skips the legacy device document and its state ids once migrated", () => {
+  setCanonicalRegistry({
+    version: 1,
+    updatedAt: 0,
+    devices: [
+      {
+        id: "dev-migrated",
+        name: "Legacy",
+        type: "Custom",
+        icon: "",
+        rooms: [],
+        functions: [],
+        favorites: [],
+        watch: ["legacy.0.watch"],
+        controls: [
+          {
+            id: "c-1",
+            feature: "value",
+            widget: "value",
+            stateId: "legacy.0.oldState",
+            readable: true,
+          },
+        ],
+        rules: [],
+        slots: [],
+      },
+    ],
+  } as never);
+  h.migrated = false;
+  const before = [...getUsedStateIds()];
+  expect(before).toContain("legacy.0.oldState");
+  h.migrated = true;
+  try {
+    const used = [...getUsedStateIds()];
+    expect(used).not.toContain(deviceListId());
+    expect(used).not.toContain("legacy.0.oldState");
+    expect(used).not.toContain("legacy.0.watch");
+  } finally {
+    h.migrated = false;
+  }
 });
 
 it("the used set covers a legacy document's slot source and its rules", () => {

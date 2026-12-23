@@ -97,7 +97,7 @@ function baseDocs() {
     templateList: {
       version: 1,
       updatedAt: 100,
-      templates: [{ id: "tv", name: "TV", type: "Custom", features: [], slots: [] }],
+      templates: [{ id: "stale", name: "Stale legacy state", type: "Custom" }],
     },
   };
 }
@@ -127,6 +127,24 @@ async function setup(initialWrites = false) {
     native: {},
   });
   states.set(`${OPTIONS_ROOT}.General.Mode`, "auto");
+  const files = new Map<string, string>([
+    [
+      "ihome.meta/templates/device/tv.json",
+      JSON.stringify({
+        format: "ihome-template",
+        version: 2,
+        kind: "device",
+        definition: {
+          id: "tv",
+          name: "TV",
+          type: "Custom",
+          description: "TV tile",
+          features: [],
+          slots: [],
+        },
+      }),
+    ],
+  ]);
   let clock = 1_700_000_000_000;
   const api: PluginApi = {
     id: "mcp.server",
@@ -164,6 +182,21 @@ async function setup(initialWrites = false) {
       },
     },
     network: { list: () => [], get: () => undefined },
+    files: {
+      list: async (adapter, path) => {
+        const prefix = `${adapter}/${path}/`;
+        const names = new Set<string>();
+        for (const key of files.keys()) {
+          if (!key.startsWith(prefix)) continue;
+          names.add(key.slice(prefix.length).split("/")[0]);
+        }
+        return [...names].map((file) => ({
+          file,
+          isDir: !files.has(`${prefix}${file}`),
+        }));
+      },
+      readText: async (adapter, path) => files.get(`${adapter}/${path}`) ?? null,
+    },
     sendTo: async (_instance, command, payload) => {
       if (command === "options") {
         const id = String((payload as Record<string, unknown>).id ?? "");
@@ -208,7 +241,7 @@ async function setup(initialWrites = false) {
     if (!handler) throw new Error(`missing tool ${name}`);
     return handler(args);
   };
-  return { api, deps, states, objects, writes, handlers, call, raw, dir };
+  return { api, deps, states, objects, files, writes, handlers, call, raw, dir };
 }
 
 describe("MCP read tools", () => {
@@ -320,7 +353,13 @@ describe("MCP read tools", () => {
     });
 
     const templates = await call("ihome_list_templates");
-    expect(templates.tileTemplates[0].id).toBe("tv");
+    expect(templates.tileTemplates[0]).toMatchObject({
+      id: "tv",
+      name: "TV",
+      type: "Custom",
+      description: "TV tile",
+    });
+    expect(templates.tileTemplates.map((t: { id: string }) => t.id)).toEqual(["tv"]);
     expect(templates.logicTemplates[0].id).toBe("logic1");
     expect(templates.apiTemplates[0].id).toBe("api1");
   });

@@ -245,18 +245,41 @@ async function listFunctions(deps: McpToolDeps) {
 
 async function listTemplates(deps: McpToolDeps) {
   const logicDoc = await readDocRecord(deps, "logicList");
-  const templateDoc = await readDocRecord(deps, "templateList");
   const summary = (entry: Record<string, unknown>) => ({
     id: entry.id,
     name: entry.name,
     description: entry.description,
     type: entry.type,
     basedOn: entry.basedOn,
+    roles: entry.roles,
   });
+  const tileTemplates: Array<Record<string, unknown>> = [];
+  const files = deps.api.files;
+  if (!files) throw new Error("Template files are not available to plugins.");
+  const dir =
+    deps.api.namespace === "ihome.0"
+      ? "templates/device"
+      : `templates/${deps.api.namespace}/device`;
+  const entries = await files.list("ihome.meta", dir);
+  for (const entry of entries) {
+    if (entry.isDir || !entry.file.endsWith(".json")) continue;
+    const text = await files.readText("ihome.meta", `${dir}/${entry.file}`);
+    if (!text) continue;
+    try {
+      const parsed = JSON.parse(text) as Record<string, unknown>;
+      const definition =
+        record(parsed.definition) ? parsed.definition : parsed;
+      tileTemplates.push(summary(definition));
+    } catch {
+      // An unreadable template file is omitted from the list.
+    }
+  }
+  tileTemplates.sort((a, b) =>
+    String(a.name ?? a.id).localeCompare(String(b.name ?? b.id)) ||
+    String(a.id).localeCompare(String(b.id)),
+  );
   return {
-    tileTemplates: asArray<Record<string, unknown>>(
-      templateDoc.templates,
-    ).map(summary),
+    tileTemplates,
     logicTemplates: asArray<Record<string, unknown>>(logicDoc.templates).map(
       summary,
     ),

@@ -13,6 +13,7 @@ import { loadUsedStates } from "#lib/states.svelte.js";
 import { migrateRegistry } from "#lib/config/transform-ops.ts";
 import { backfillEnumFields } from "#lib/config/pages-ops.ts";
 import { SIZE_UNIT } from "#lib/config/size-ops.ts";
+import { overrideListId } from "#lib/config/source-overrides.ts";
 import { getSettings } from "#lib/stores/settings.svelte.ts";
 
 let initPromise = null;
@@ -109,12 +110,32 @@ export function saveRegistry() {
   }, 250);
 }
 
+async function devicesMigrated() {
+  const st = await ioBroker
+    .getState(overrideListId(ioBroker.namespace), true)
+    .catch(() => null);
+  let doc = st?.val ?? st?.value;
+  if (typeof doc === "string") {
+    try {
+      doc = JSON.parse(doc);
+    } catch {
+      return false;
+    }
+  }
+  return !!doc && typeof doc === "object" && doc.migratedDevices === true;
+}
+
 export function initRegistry() {
   if (!initPromise) {
     initPromise = (async () => {
       const until = Date.now() + 10_000;
       while (!ioBroker.connected && Date.now() < until) {
         await ioBroker.wait(200);
+      }
+      if (await devicesMigrated()) {
+        loadKind = "loaded";
+        console.log("[registry] devices migrated to overrides — skipping legacy deviceList");
+        return;
       }
       try {
         await ensureRegistryObject();

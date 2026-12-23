@@ -82,6 +82,22 @@ describe("createPluginApi", () => {
     ]);
   });
 
+  it("passes template file listings through when deps provide them", async () => {
+    const deps = fakeDeps();
+    deps.listFiles = async () => [{ file: "tv.json", isDir: false }];
+    deps.readFileText = async () => '{"kind":"device"}';
+    const api = createPluginApi("demo", deps);
+    expect(await api.files!.list("ihome.meta", "templates/device")).toEqual([
+      { file: "tv.json", isDir: false },
+    ]);
+    expect(await api.files!.readText("ihome.meta", "templates/device/tv.json")).toBe(
+      '{"kind":"device"}',
+    );
+    const bare = createPluginApi("demo", fakeDeps());
+    expect(await bare.files!.list("ihome.meta", "x")).toEqual([]);
+    expect(await bare.files!.readText("ihome.meta", "x")).toBeNull();
+  });
+
   it("exposes network devices and hides protected config", () => {
     const api = createPluginApi("demo", fakeDeps());
     expect(api.id).toBe("demo");

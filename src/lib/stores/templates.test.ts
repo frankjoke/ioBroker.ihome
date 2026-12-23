@@ -111,7 +111,8 @@ it("loads templates from the folder", async () => {
     }),
   );
   expect(mod.isTemplatesWritable()).toBe(true);
-  expect(h.registered).toContain("ihome.42.config.templateList");
+  expect(h.registered).not.toContain("ihome.42.config.templateList");
+  expect(h.stateCalls).toEqual([]);
   // The file name is the id, whatever the definition carried.
   expect(mod.getTemplateRegistry().templates.map((t) => t.id)).toEqual([
     "light",
@@ -138,19 +139,16 @@ it("does not fall back to the legacy document when the folder cannot be read", a
   expect(mod.getTemplateRegistry().templates).toEqual([]);
 });
 
-it("migrates the legacy state into files once", async () => {
+it("ignores a legacy state when no template files exist", async () => {
   h.legacy = JSON.stringify({
     version: 1,
     updatedAt: 1,
     templates: [PRESETS.Light],
   });
   const mod = await store(space({}));
-  expect(mod.getTemplateRegistry().templates).toHaveLength(1);
-  expect(
-    h.writes.some((path) =>
-      path.endsWith("templates/ihome.42/device/Light.json"),
-    ),
-  ).toBe(true);
+  expect(mod.isTemplatesWritable()).toBe(true);
+  expect(mod.getTemplateRegistry().templates).toEqual([]);
+  expect(h.writes).toEqual([]);
 });
 
 it("writes changed templates and removes deleted ones", async () => {
@@ -173,8 +171,9 @@ it("writes changed templates and removes deleted ones", async () => {
   expect(h.deletes.some((path) => path.endsWith("Light.json"))).toBe(true);
 });
 
-it("blocks writes when the legacy state is unreadable and no files exist", async () => {
+it("stays writable when no files exist even if the legacy state is unreadable", async () => {
   h.legacy = "{not json";
   const mod = await store(space({}));
-  expect(mod.isTemplatesWritable()).toBe(false);
+  expect(mod.isTemplatesWritable()).toBe(true);
+  expect(mod.getTemplateRegistry().templates).toEqual([]);
 });

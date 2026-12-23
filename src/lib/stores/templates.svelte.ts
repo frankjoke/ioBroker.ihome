@@ -1,25 +1,15 @@
 // User templates live as one file per template in the shared space
-// (`ihome.meta/templates/device/<id>.json`). The folder is the truth; the old
-// `templateList` state is read once for migration and then left untouched.
+// (`ihome.meta/templates/device/<id>.json`). The folder is the truth; no
+// legacy document is read.
 // Built-in presets stay in code and are never stored.
 import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
-import { configId } from "#lib/config/config-id.ts";
-import {
-  migrateTemplateRegistry,
-  parseTemplateRegistry,
-} from "#lib/config/template-ops.ts";
 import { listTemplates, syncKind } from "#lib/config/template-files.ts";
 import { stateIdsInExpression } from "#lib/config/rule-ops.ts";
 import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
 import { stateIdFor } from "#lib/config/variables.ts";
 import { getVariableLibrary } from "#lib/stores/variables.svelte.ts";
-import { getSettings } from "#lib/stores/settings.svelte.ts";
-import { SIZE_UNIT } from "#lib/config/size-ops.ts";
 import type { TemplateRegistry } from "#lib/types/display.ts";
 import type { Template } from "#lib/types/display.ts";
-
-export const templateListId = () =>
-  configId("templateList", ioBroker.namespace);
 
 const emptyRegistry: TemplateRegistry = {
   version: 0,
@@ -156,7 +146,6 @@ export async function commitTemplatesNow(
  * sources and rules must be in the used set too.
  */
 function registerTemplateStateIds(): void {
-  registerProgramStateId(templateListId());
   const variables = getVariableLibrary().variables ?? [];
   for (const template of getTemplateRegistry().templates ?? []) {
     for (const slot of template?.slots ?? []) {
@@ -174,7 +163,7 @@ function registerTemplateStateIds(): void {
   }
 }
 
-/** Load the templates from the folder; migrate the old state once. */
+/** Load the templates from the folder. */
 export function initTemplates(): Promise<void> {
   registerTemplateStateIds();
   if (!initPromise) {
@@ -201,46 +190,9 @@ export function initTemplates(): Promise<void> {
         );
         return;
       }
-
-      // No files yet: migrate the legacy document once (never written again).
-      let state: { value?: unknown } | null = null;
-      try {
-        state = await ioBroker.getState(templateListId(), true);
-      } catch (e) {
-        console.error("initTemplates legacy:", e);
-      }
-      const parsed = parseTemplateRegistry(state?.value);
-      if (parsed) {
-        const migrated = migrateTemplateRegistry(
-          parsed,
-          getSettings().sizeUnit === SIZE_UNIT,
-        );
-        setTemplateRegistry(migrated.registry);
-        templatesLoadKind = "loaded";
-        try {
-          await syncKind(
-            "device",
-            migrated.registry.templates,
-            [],
-            ioBroker.namespace,
-          );
-          knownIds = Object.fromEntries(
-            migrated.registry.templates.map((template) => [template.id, true]),
-          );
-        } catch (e) {
-          saveFailed = true;
-          console.error("migrate templates:", e);
-        }
-        return;
-      }
-      if (state && state.value != null && state.value !== "") {
-        templatesLoadKind = "unreadable";
-        console.error(
-          "the legacy template document is unreadable and no template files exist — leaving both untouched",
-        );
-        return;
-      }
       templatesLoadKind = "absent";
+      knownIds = {};
+      setTemplateRegistry(registryOf([]));
     })().catch((e) => {
       console.error("initTemplates:", e);
       initPromise = null;

@@ -7,6 +7,7 @@ import type { DeviceRegistry } from "#lib/types/device.ts";
 import { stateIdsInExpression } from "#lib/config/rule-ops.ts";
 import { stateIdFor } from "#lib/config/variables.ts";
 import { getVariableLibrary } from "#lib/stores/variables.svelte.ts";
+import { getOverrideRegistry } from "#lib/stores/overrides.svelte.ts";
 import {
   programStateIds,
   programStateVersion,
@@ -35,11 +36,13 @@ let usedStateCache: {
   ver: number;
   /** The variable library's version: a re-pointed variable re-subscribes. */
   lib: number;
+  migrated: boolean;
   ids: Set<string>;
 } = {
   reg: null,
   ver: -1,
   lib: -1,
+  migrated: false,
   ids: new SvelteSet(),
 };
 
@@ -69,18 +72,20 @@ function addRuleStateIds(
 export function getUsedStateIds(): Set<string> {
   const lib = getVariableLibrary().version ?? 0;
   const ver = programStateVersion();
+  const migrated = getOverrideRegistry().migratedDevices === true;
   if (
     usedStateCache.reg === canonicalRegistry &&
     usedStateCache.ver === ver &&
-    usedStateCache.lib === lib
+    usedStateCache.lib === lib &&
+    usedStateCache.migrated === migrated
   ) {
     return usedStateCache.ids;
   }
   const variables = getVariableLibrary().variables ?? [];
-  const ids = new SvelteSet<string>(programStateIds());
+  const ids = new SvelteSet<string>(programStateIds(!migrated));
   const stateIdOf = (ref: string | undefined): string | undefined =>
     ref ? stateIdFor(ref, variables) : undefined;
-  for (const device of canonicalRegistry.devices ?? []) {
+  for (const device of migrated ? [] : (canonicalRegistry.devices ?? [])) {
     for (const id of device.watch ?? []) ids.add(id);
     for (const slot of device.slots ?? []) {
       const source =
@@ -99,6 +104,6 @@ export function getUsedStateIds(): Set<string> {
       addRuleStateIds(control.rules, ids);
     }
   }
-  usedStateCache = { reg: canonicalRegistry, ver, lib, ids };
+  usedStateCache = { reg: canonicalRegistry, ver, lib, migrated, ids };
   return ids;
 }

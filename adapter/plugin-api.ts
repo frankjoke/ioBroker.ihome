@@ -45,6 +45,10 @@ export interface PluginApi {
     list(): NetworkDeviceInfo[];
     get(id: string): NetworkDeviceInfo | undefined;
   };
+  files?: {
+    list(adapter: string, path: string): Promise<{ file: string; isDir?: boolean }[]>;
+    readText(adapter: string, path: string): Promise<string | null>;
+  };
   sendTo(
     instance: string,
     command: string,
@@ -72,6 +76,11 @@ export interface PluginApiDeps {
     id: string,
     object: Record<string, unknown>,
   ): Promise<unknown>;
+  listFiles?: (
+    adapter: string,
+    path: string,
+  ) => Promise<{ file: string; isDir?: boolean }[]>;
+  readFileText?: (adapter: string, path: string) => Promise<string | null>;
 
   sendTo(instance: string, command: string, payload: unknown): Promise<unknown>;
   settings(): Record<string, unknown>;
@@ -163,6 +172,12 @@ export function createPluginApi(
         const device = devices.find((entry) => entry.id === id);
         return device ? { ...device } : undefined;
       },
+    },
+    files: {
+      list: async (adapter, path) =>
+        deps.listFiles ? await deps.listFiles(adapter, path) : [],
+      readText: async (adapter, path) =>
+        deps.readFileText ? await deps.readFileText(adapter, path) : null,
     },
     sendTo: (instance, command, payload) =>
       deps.sendTo(instance, command, payload),

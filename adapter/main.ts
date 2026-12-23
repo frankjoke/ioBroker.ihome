@@ -2205,6 +2205,21 @@ class IHome extends utils.Adapter {
               Record<string, unknown> | null | undefined
             >;
           },
+          listFiles: async (adapter, path) =>
+            ((await this.readDirAsync(adapter, path)) ?? []) as {
+              file: string;
+              isDir?: boolean;
+            }[],
+          readFileText: async (adapter, path) => {
+            const raw = await this.readFileAsync(adapter, path).catch(() => null);
+            const value =
+              raw != null && typeof raw === "object" && "file" in raw
+                ? (raw as { file?: unknown }).file
+                : raw;
+            if (typeof value === "string") return value;
+            if (Buffer.isBuffer(value)) return value.toString("utf8");
+            return null;
+          },
           setObject: async (id, object) =>
             this.setObjectAsync(id, object as ioBroker.SettableObject),
           setForeignObject: async (id, object) =>
