@@ -12,9 +12,7 @@ import type { TemplateRegistry } from "#lib/types/display.ts";
 import { PRESETS } from "#lib/config/presets.ts";
 import {
   DEFAULT_SPAN,
-  SIZE_UNIT,
   clampSpan,
-  scaleSize,
   type Breakpoint,
   type TileSpan,
 } from "#lib/config/size-ops.ts";
@@ -444,33 +442,6 @@ export function parseTemplateRegistry(raw: unknown): TemplateRegistry | null {
       templates: templates as Template[],
     };
   });
-}
-
-/**
- * Move a stored template document to the fine module once: every explicit size
- * doubles (today's 1×1 becomes 2×2). The `sizeUnit` marker makes the pass
- * idempotent; a document that already carries it is returned as it is.
- */
-export function migrateTemplateRegistry(
-  reg: TemplateRegistry,
-  sizeUnitDone = false,
-): {
-  registry: TemplateRegistry;
-  changed: boolean;
-} {
-  if (reg.sizeUnit === SIZE_UNIT) return { registry: reg, changed: false };
-  return {
-    registry: {
-      ...reg,
-      sizeUnit: SIZE_UNIT,
-      templates: (reg.templates ?? []).map((template) =>
-        template.size && !sizeUnitDone
-          ? { ...template, size: scaleSize(template.size) }
-          : template,
-      ),
-    },
-    changed: true,
-  };
 }
 
 /**

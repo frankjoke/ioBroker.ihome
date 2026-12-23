@@ -35,7 +35,6 @@ import {
 import { logicOutputSpec, numberStatesOf } from "./logic/state-specs";
 import type { AstroEvent, LogicDocument } from "./logic/types";
 import { createLogBuffer } from "./log-buffer";
-import { legacyMigrationAllowed } from "./legacy-migration";
 import { NetworkPresenceService } from "./network-presence";
 import {
   overrideListId,
@@ -178,8 +177,6 @@ import type { BackupPart } from "./backup-model";
 const CONFIG_FOLDER = "config";
 const DOCS = [
   "pageList",
-  "deviceList",
-  "templateList",
   "iconPool",
   "formulaList",
   "functionList",
@@ -192,9 +189,6 @@ const DOCS = [
   "historyList",
   "userList",
 ] as const;
-
-// Data of the pre-adapter test namespace; copied once, then left untouched.
-const LEGACY_PREFIX = "0_userdata.0.Test.AiHome.";
 
 /** How often the adapter logs that it is still alive. */
 const HEARTBEAT_MS = 10 * 60 * 1000;
@@ -3600,49 +3594,6 @@ class IHome extends utils.Adapter {
               : "present"
         }`,
       );
-      if (
-        legacyMigrationAllowed(this.namespace) &&
-        (current?.val == null || isPlaceholder(current.val))
-      ) {
-        // oldest first: the test namespace, then the plain state in the root
-        const fromLegacy = await this.getForeignStateAsync(
-          LEGACY_PREFIX + name,
-        );
-        const fromRoot = await this.getStateAsync(name);
-        const source = fromLegacy?.val != null ? fromLegacy : fromRoot;
-        if (source?.val != null) {
-          this.log.debug(
-            `Document ${target}: copying from ${
-              fromLegacy?.val != null
-                ? "the legacy namespace"
-                : "the root state"
-            }`,
-          );
-          await this.setStateAsync(target, { val: source.val, ack: true });
-          this.log.info(`Copied ${name} to ${this.namespace}.${target}`);
-        }
-      }
-
-      // the documents belong to config.* — drop the old state in the root
-      if (
-        legacyMigrationAllowed(this.namespace) &&
-        (await this.getObjectAsync(name))
-      ) {
-        if (
-          (await this.getStateAsync(target))?.val == null &&
-          (await this.getStateAsync(name))?.val != null
-        ) {
-          this.log.warn(
-            `Keeping ${this.namespace}.${name}: ${target} is empty`,
-          );
-        } else {
-          await this.delObjectAsync(name);
-          this.log.debug(
-            `Document ${target}: removing the old root state ${name}`,
-          );
-          this.log.info(`Removed the old root state ${this.namespace}.${name}`);
-        }
-      }
     }
 
     // The state variables of the loaded config live in memory (loadVariables);

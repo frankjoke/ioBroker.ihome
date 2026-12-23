@@ -2,7 +2,6 @@ import { it, expect } from "vitest";
 import {
   PRESETS,
   mergeSlots,
-  migrateTemplateRegistry,
   parseTemplateRegistry,
   pickControl,
   pickSlotControls,
@@ -285,50 +284,6 @@ it("parses a template registry and rejects junk", () => {
     parseTemplateRegistry({ val: { templates: [{ id: "t" }] } })?.templates
       .length,
   ).toBe(1);
-});
-
-it("doubles template sizes once for the finer module", () => {
-  const reg = {
-    version: 0,
-    updatedAt: 1,
-    templates: [
-      {
-        id: "t",
-        name: "T",
-        type: "Light",
-        size: { w: 1, h: 2 },
-        features: [],
-        slots: [],
-      },
-    ],
-  } as unknown as TemplateRegistry;
-  const { registry, changed } = migrateTemplateRegistry(reg);
-  expect(changed).toBe(true);
-  expect(registry.sizeUnit).toBe(2);
-  expect(registry.templates[0].size).toEqual({ w: 2, h: 4 });
-  const again = migrateTemplateRegistry(registry);
-  expect(again.changed).toBe(false);
-  expect(again.registry).toBe(registry);
-});
-
-it("does not double a template when the installation is already on the fine unit", () => {
-  const reg = {
-    version: 0,
-    updatedAt: 1,
-    templates: [
-      {
-        id: "t",
-        name: "T",
-        type: "Light",
-        size: { w: 1, h: 2 },
-        features: [],
-        slots: [],
-      },
-    ],
-  } as unknown as TemplateRegistry;
-  const { registry } = migrateTemplateRegistry(reg, true);
-  expect(registry.sizeUnit).toBe(2);
-  expect(registry.templates[0].size).toEqual({ w: 1, h: 2 });
 });
 
 it("resolves an explicit built-in preset id", () => {

@@ -148,7 +148,6 @@ function addSetup(host: FakeHost): void {
         },
       ],
     },
-    deviceList: { version: 1, updatedAt: 1, devices: [] },
     overrideList: { version: 1, updatedAt: 1, overrides: [] },
     iconPool: { version: 1, updatedAt: 1, icons: [] },
     settings: { pin: "1234" },

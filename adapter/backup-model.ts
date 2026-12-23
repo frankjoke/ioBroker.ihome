@@ -19,7 +19,6 @@ export type BackupPart = (typeof BACKUP_PARTS)[number];
 
 export const UI_DOCUMENTS = [
   "pageList",
-  "deviceList",
   "overrideList",
   "iconPool",
   "sparkList",

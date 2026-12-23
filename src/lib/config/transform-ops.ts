@@ -1,10 +1,4 @@
-import type {
-  DeviceType,
-  Transform,
-  TransformStep,
-} from "#lib/types/device.ts";
-import { DEVICE_FEATURES, featureForType } from "#lib/config/features.ts";
-import { SIZE_UNIT, scaleSize } from "#lib/config/size-ops.ts";
+import type { TransformStep } from "#lib/types/device.ts";
 
 export interface StepResult {
   value: unknown;
@@ -99,64 +93,3 @@ export function runStep(
 
 /** Alias used by the TransformEditor for live previews. */
 export const previewTransform = runStep;
-
-/** Convert a legacy `{type:"scale"|"map"}` transform to the new step shape. */
-export function migrateTransform(old: unknown): Transform | undefined {
-  if (!old || typeof old !== "object") return undefined;
-  const o = old as any;
-  if (o.type === "scale") {
-    const step: TransformStep = {
-      kind: "scale",
-      inMin: o.inMin,
-      inMax: o.inMax,
-      outMin: o.outMin,
-      outMax: o.outMax,
-      clamp: o.clamp,
-      round: o.round,
-    };
-    return { read: step, write: { ...step } };
-  }
-  if (o.type === "map") {
-    return {
-      read: { kind: "map", map: o.read ?? {} },
-      write: { kind: "map", map: o.write ?? {} },
-    };
-  }
-  if (o.read || o.write) return o as Transform;
-  return undefined;
-}
-
-/** Migrate every control transform in a raw registry object, and repair a
- *  control feature its device type does not define (a new device starts as
- *  Custom, whose boolean fallback is "power"; a Button only has "press"). */
-export function migrateRegistry(raw: any, sizeUnitDone = false): any {
-  if (!raw || !Array.isArray(raw.devices)) return raw;
-  const sizes = raw.sizeUnit !== SIZE_UNIT;
-  const doubleSizes = sizes && !sizeUnitDone;
-  return {
-    ...raw,
-    ...(sizes ? { sizeUnit: SIZE_UNIT } : {}),
-    devices: raw.devices.map((d: any) => ({
-      ...d,
-      ...(doubleSizes && d.size ? { size: scaleSize(d.size) } : {}),
-      controls: Array.isArray(d.controls)
-        ? d.controls.map((c: any) => {
-            const type = d.type as DeviceType | undefined;
-            const feature =
-              type && DEVICE_FEATURES[type]
-                ? featureForType(type, c.feature)
-                : c.feature;
-            return {
-              ...c,
-              feature,
-              // Legacy boolean unit was on-first ("ON/OFF"); the boolean
-              // formatter reads false-first, so normalise or existing controls
-              // read inverted.
-              unit: c.unit === "ON/OFF" ? "OFF/ON" : c.unit,
-              transform: migrateTransform(c.transform),
-            };
-          })
-        : d.controls,
-    })),
-  };
-}

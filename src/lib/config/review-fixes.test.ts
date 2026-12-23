@@ -1,54 +1,9 @@
 import { it, expect } from "vitest";
-import {
-  mayWritePages,
-  migratePageRegistry,
-  parsePageRegistry,
-} from "#lib/config/pages-ops.ts";
+import { mayWritePages, parsePageRegistry } from "#lib/config/pages-ops.ts";
 import { movePlacement } from "#lib/config/layout-ops.ts";
 import { effectiveSpan } from "#lib/config/template-ops.ts";
 import { newId } from "#lib/utils/ids.ts";
 import type { Page, PageRegistry } from "#lib/types/display.ts";
-
-const dev = (over: Record<string, unknown> = {}) => ({
-  id: "x",
-  name: "X",
-  type: "Light" as const,
-  visibleControls: 1,
-  ...over,
-});
-
-// ------------------------------------------------- C2: never migrate blind
-it("does not migrate a member-based document while no device is known", () => {
-  const reg: PageRegistry = {
-    version: 0,
-    updatedAt: 1,
-    pages: [
-      {
-        id: "rooms",
-        title: "Rooms",
-        groups: [
-          {
-            id: "room:enum.rooms.Bad",
-            title: "Bad",
-            member: { room: "enum.rooms.Bad" },
-          },
-        ],
-      },
-    ],
-  };
-  // An empty device list means "nothing loaded yet", not "no devices exist":
-  // migrating now would freeze `tiles: []` into the user's document forever.
-  const blind = migratePageRegistry(reg, []);
-  expect(blind.changed).toBe(false);
-  expect(blind.registry).toBe(reg);
-
-  // With the devices in place it migrates as before.
-  const seen = migratePageRegistry(reg, [
-    dev({ id: "a", room: "enum.rooms.Bad" }),
-  ]);
-  expect(seen.changed).toBe(true);
-  expect(seen.registry.pages[0].groups[0].tiles).toHaveLength(1);
-});
 
 // ------------------------------------------- C3: reject malformed placements
 it("rejects a document whose section lists are not placements", () => {

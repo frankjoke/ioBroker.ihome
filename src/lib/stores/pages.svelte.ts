@@ -10,15 +10,9 @@ import { configId } from "#lib/config/config-id.ts";
 import {
   loadPages,
   mayWritePages,
-  migratePageIds,
-  migratePageRegistry,
   parsePageRegistry,
-  toFilterable,
-  PAGE_REGISTRY_VERSION,
-  type FilterableDevice,
   type LoadedPages,
 } from "#lib/config/pages-ops.ts";
-import { migratePagesV2 } from "#lib/config/migrate-v2.ts";
 
 /**
  * Wait for the enum cache: `connected` flips before objects/enums are in, and
@@ -36,14 +30,9 @@ import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
 import { stateIdFor } from "#lib/config/variables.ts";
 import { getVariableLibrary } from "#lib/stores/variables.svelte.ts";
 import { stateIdsInExpression } from "#lib/config/rule-ops.ts";
-import { getSettings } from "#lib/stores/settings.svelte.ts";
-import { SIZE_UNIT } from "#lib/config/size-ops.ts";
-import type { Device } from "#lib/types/device.ts";
-import type { PageRegistry, Template } from "#lib/types/display.ts";
+import type { PageRegistry } from "#lib/types/display.ts";
 
 export const pageListId = () => configId("pageList", ioBroker.namespace);
-/** The one-time v1 document, kept before the first v2 write. */
-export const pageBackupId = () => configId("pageListV1", ioBroker.namespace);
 
 const emptyRegistry: PageRegistry = { version: 0, updatedAt: 0, pages: [] };
 
@@ -109,8 +98,6 @@ function registerSlotStateIds(reg: PageRegistry): void {
 let initPromise: Promise<void> | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let lastSent: string | null = null;
-/** The raw document read from the broker, kept for the one-time v1 backup. */
-let rawPages: string | null = null;
 let saveFailed = $state(false);
 /** How the stored document last loaded — nothing may be written unless a read
  *  actually succeeded (`loaded`) or this run seeded it (`seeded`). */
@@ -181,7 +168,6 @@ export function savePages(): void {
       const raw = st?.val ?? st?.value;
       const stored = parsePageRegistry(raw);
       if (stored) {
-        rawPages = typeof raw === "string" ? raw : JSON.stringify(raw);
         setPageRegistry(stored);
         pagesLoadKind = "loaded";
         saveFailed = false;
@@ -257,113 +243,6 @@ export async function commitLayoutNow(next: PageRegistry): Promise<boolean> {
 }
 
 /**
- * The one-time bridge from a filter-based document to placements (A15), called
- * once both the registry and the device list are loaded. It is a no-op when the
- * document is already current, so it is safe on every connect.
- */
-/** Write the pre-migration document once; a later migration never overwrites it.
- *  False means the backup could not be secured, so the v2 write must not run. */
-async function writeBackupOnce(raw: string): Promise<boolean> {
-  try {
-    const existing = await ioBroker.getState(pageBackupId(), true);
-    if (
-      existing &&
-      existing.val !== undefined &&
-      existing.val !== null &&
-      existing.val !== ""
-    ) {
-      return true;
-    }
-    const obj = await ioBroker.getObject(pageBackupId());
-    if (!obj) {
-      await ioBroker.emitAsync("setObject", pageBackupId(), {
-        type: "state",
-        common: {
-          name: "iHome display pages (v1 backup)",
-          type: "string",
-          role: "text.json",
-          read: true,
-          write: false,
-        },
-        native: {},
-      });
-    }
-    await ioBroker.setState(pageBackupId(), raw);
-    return true;
-  } catch (e) {
-    console.error("backup pages v1:", e);
-    return false;
-  }
-}
-
-/**
- * The one-time v1 → v2 conversion, after devices and templates are loaded. The
- * filter→placement bridge runs first for a very old document; the v1 document
- * is backed up once before the first v2 write.
- */
-export async function migrateLayout(
-  devices: Device[],
-  templates: Template[],
-): Promise<boolean> {
-  // A first-run seed must never win a race with a stored document: on a reload
-  // the page state can read empty for a moment (the seed incident). Only a
-  // document actually read is migrated; anything else is re-read from the
-  // broker first, and an empty re-read leaves the seed in memory.
-  // A seed is materialised in memory but never written: the user's first edit
-  // is what persists it. A loaded document is the only thing we migrate to disk.
-  let write = true;
-  if (pagesLoadKind !== "loaded") {
-    const st = await ioBroker.getState(pageListId(), true);
-    const raw = st?.val ?? st?.value;
-    const stored = parsePageRegistry(raw);
-    if (stored) {
-      rawPages = typeof raw === "string" ? raw : JSON.stringify(raw);
-      setPageRegistry(stored);
-      pagesLoadKind = "loaded";
-    } else if (pagesLoadKind === "seeded") {
-      write = false;
-    } else {
-      return false;
-    }
-  }
-  const version = getPageRegistry().version ?? 0;
-  const bridge = migratePageRegistry(
-    getPageRegistry(),
-    devices.map((d) => toFilterable(d)),
-    getSettings().sizeUnit === SIZE_UNIT,
-  );
-  // The bridge bumps to v2 itself; the v2 gate in migratePagesV2 must see the
-  // document as it was read (v1), not the bridge's output.
-  const { registry, changed, report } = migratePagesV2(
-    { ...bridge.registry, version },
-    devices,
-    templates,
-    getVariableLibrary().variables ?? [],
-  );
-  if (!bridge.changed && !changed && version >= PAGE_REGISTRY_VERSION) {
-    return false;
-  }
-  if (!write) {
-    setPageRegistry({
-      ...registry,
-      version: Math.max(version, PAGE_REGISTRY_VERSION),
-    });
-    return false;
-  }
-  if (changed) {
-    console.info("pages migrated to v2", report);
-  }
-  // Never write v2 without the one-time v1 document: a failed backup aborts.
-  const backup = rawPages ?? JSON.stringify(getPageRegistry());
-  if (!(await writeBackupOnce(backup))) return false;
-  // A newer document keeps its version: this build never downgrades it.
-  return commitLayout({
-    ...registry,
-    version: Math.max(version, registry.version ?? 0, PAGE_REGISTRY_VERSION),
-  });
-}
-
-/**
  * Load the page list, seeding it once when the state is empty.
  *
  * `seed` is a factory rather than a value: it is called after the connection is
@@ -386,12 +265,6 @@ export function initPages(seed?: () => PageRegistry): Promise<void> {
       // Seeding from an empty enum cache would write pages with no groups.
       await waitForEnumCache();
       const st = await ioBroker.getState(pageListId(), true);
-      rawPages =
-        st?.val !== undefined && st?.val !== null && st?.val !== ""
-          ? typeof st.val === "string"
-            ? st.val
-            : JSON.stringify(st.val)
-          : null;
       if (!ioBroker.connected) {
         // Not reachable after the wait — leave the promise unset so a later
         // call retries instead of caching an empty registry.
@@ -410,18 +283,7 @@ export function initPages(seed?: () => PageRegistry): Promise<void> {
       }
       const loaded = loadPages(st?.value, seed);
       pagesLoadKind = loaded.kind;
-      if (loaded.registry) {
-        const { registry, renames } = migratePageIds(loaded.registry);
-        setPageRegistry(registry);
-        if (Object.keys(renames).length) {
-          pageIdRenames = renames;
-          const last = renames[view.lastPage];
-          if (last) setLastPage(last);
-          // Loaded documents only: an in-memory seed is not written just
-          // because a rename ran (and seeds carry readable ids anyway).
-          if (loaded.kind === "loaded") commitLayout(registry);
-        }
-      }
+      if (loaded.registry) setPageRegistry(loaded.registry);
       // A seed stays in memory until the user actually does something: writing
       // it here is what overwrote a document the adapter had not migrated yet
       // (an empty read means "nothing there yet", not "the user wants this").

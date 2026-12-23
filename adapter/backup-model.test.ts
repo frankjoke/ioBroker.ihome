@@ -29,7 +29,6 @@ function validBundle(): BackupBundle {
       ui: {
         documents: {
           pageList: { version: 1, updatedAt: 1, pages: [] },
-          deviceList: { version: 1, updatedAt: 1, devices: [] },
           overrideList: { version: 1, updatedAt: 1, overrides: [] },
           iconPool: { version: 1, updatedAt: 1, icons: [] },
           sparkList: null,

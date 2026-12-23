@@ -1,16 +1,13 @@
 import type { Device, DeviceType } from "#lib/types/device.ts";
-import { newId } from "#lib/utils/ids.ts";
 import type {
   Group,
-  Member,
   Page,
   PageRegistry,
   Placement,
 } from "#lib/types/display.ts";
 import { enumsOfState } from "#lib/config/rooms.ts";
 import { num, parseDoc, unwrapDoc } from "#lib/config/doc-parse.ts";
-import { slugify, uniqueSlug } from "#lib/config/slug.ts";
-import { SIZE_UNIT, scaleSize } from "#lib/config/size-ops.ts";
+import { SIZE_UNIT } from "#lib/config/size-ops.ts";
 
 /** A device reduced to what filtering needs. */
 export interface FilterableDevice {
@@ -25,19 +22,6 @@ export interface FilterableDevice {
   visibleControls: number;
 }
 
-/** Ephemeral view filter (the chips in the display's top bar). */
-export interface FilterChips {
-  room?: string;
-  function?: string;
-  favorite?: string;
-}
-
-/** Legacy shape: a section with the devices its filter claims (the migration only). */
-export interface MemberGroup<T = FilterableDevice> {
-  group: Group;
-  devices: T[];
-}
-
 /** One tile of a section: its placement. */
 export interface ResolvedTile {
   placement: Placement;
@@ -47,73 +31,6 @@ export interface ResolvedTile {
 export interface ResolvedGroup {
   group: Group;
   tiles: ResolvedTile[];
-}
-
-/**
- * Does a device belong in a group? Every field the member sets must match.
- * An empty member matches **nothing** — a fresh group stays empty until it is
- * configured (spec §4.1.3), so a stray group can never swallow the registry.
- */
-export function matchesMember(
-  d: FilterableDevice,
-  m: Member | undefined,
-): boolean {
-  if (!d || !m) return false; // a half-written group matches nothing
-  const checks: boolean[] = [];
-  if (m.ids) checks.push(m.ids.includes(d.id));
-  if (m.room) checks.push(d.room === m.room);
-  if (m.function) checks.push((d.functions ?? []).includes(m.function));
-  if (m.favorite) checks.push((d.favorites ?? []).includes(m.favorite));
-  if (m.type) checks.push(d.type === m.type);
-  if (m.tags?.length) {
-    checks.push(m.tags.every((t) => (d.tags ?? []).includes(t)));
-  }
-  return checks.length > 0 && checks.every(Boolean);
-}
-
-function claims(group: Group): boolean {
-  return Array.isArray(group.member?.ids);
-}
-
-/**
- * Legacy membership: which devices land in which group, by filter or explicit ids.
- *
- * The display no longer resolves a page this way — a section's members are its
- * placements (A8) — this is what the one-time migration runs so that a document
- * written before placements keeps rendering.
- *
- * Claiming runs in two passes — explicit-id groups first, then filter groups —
- * so pinning a device into a group wins over any filter. The result is returned
- * in the page's **declaration order**, because that is the visual order the user
- * configured. A device claimed by an earlier group is never claimed again.
- */
-export function resolveByMember<T extends FilterableDevice>(
-  page: Page,
-  devices: T[],
-): MemberGroup<T>[] {
-  const groups = page.groups ?? [];
-  const claimed = new Set<string>();
-  const byGroup = new Map<string, T[]>();
-  for (const pass of [
-    groups.filter(claims),
-    groups.filter((g) => !claims(g)),
-  ]) {
-    for (const group of pass) {
-      const hit: T[] = [];
-      for (const d of devices) {
-        if (claimed.has(d.id)) continue;
-        if (!matchesMember(d, group.member)) continue;
-        // A device with no visible control is only shown when asked for.
-        if (d.visibleControls < 1 && group.showEmpty !== true) continue;
-        claimed.add(d.id);
-        hit.push(d);
-      }
-      byGroup.set(group.id, hit);
-    }
-  }
-  return groups
-    .map((group) => ({ group, devices: byGroup.get(group.id) ?? [] }))
-    .filter((r) => r.devices.length > 0 || r.group.showEmpty === true);
 }
 
 /**
@@ -154,137 +71,6 @@ export function resolvePage(
 
 /** The page-registry schema version this build writes (A15). */
 export const PAGE_REGISTRY_VERSION = 2;
-
-/**
- * The one-time bridge from a member-based document to explicit placements: every
- * section without `tiles` gets the devices its filter resolves to today, in that
- * order, each as a placement. `member` stays behind as the filter hint.
- *
- * Idempotent — a section that already carries `tiles` is untouched — and a
- * registry already at `PAGE_REGISTRY_VERSION` with every section listed is
- * returned **as it is** (same object), so a caller can compare or skip a write.
- * `changed` tells the caller whether the document needs writing.
- */
-export function migratePageRegistry(
-  reg: PageRegistry,
-  devices: FilterableDevice[],
-  sizeUnitDone = false,
-): { registry: PageRegistry; changed: boolean } {
-  const pages = reg.pages ?? [];
-  // Never migrate a registry that was never loaded: the store's initial value is
-  // `{ version: 0, updatedAt: 0, pages: [] }`, and a failed read leaves it in
-  // place. Bumping *that* to `PAGE_REGISTRY_VERSION` writes an empty document
-  // over the user's pages. A stored empty document carries an `updatedAt`, so it
-  // still passes (the user may have deleted every page on purpose).
-  if (pages.length === 0 && !reg.updatedAt) {
-    return { registry: reg, changed: false };
-  }
-  // An empty device list means "nothing loaded yet", not "there are no devices".
-  // Migrating a legacy section now would freeze `tiles: []` into the user's
-  // document, and the next migration would see that section as complete.
-  const legacy = pages.some((page) =>
-    (page.groups ?? []).some((group) => !Array.isArray(group.tiles)),
-  );
-  if (legacy && devices.length === 0) {
-    return { registry: reg, changed: false };
-  }
-  const needsTiles = pages.some((page) =>
-    (page.groups ?? []).some((group) => !Array.isArray(group.tiles)),
-  );
-  const needsVersion = (reg.version ?? 0) < PAGE_REGISTRY_VERSION;
-  const needsSizeMarker = reg.sizeUnit !== SIZE_UNIT;
-  // The installation-level marker also guards a document an older client saved
-  // after the migration: its parse drops `sizeUnit`, but the sizes are fine.
-  const doubleSizes = needsSizeMarker && !sizeUnitDone;
-  if (!needsTiles && !needsVersion && !needsSizeMarker) {
-    return { registry: reg, changed: false };
-  }
-
-  const migrated = pages.map((page) => {
-    // The order the display showed yesterday is the order the placements get.
-    const resolved = new Map(
-      resolveByMember(page, devices).map((r) => [r.group.id, r.devices]),
-    );
-    return {
-      ...page,
-      groups: (page.groups ?? []).map((group) => {
-        let next: Group = Array.isArray(group.tiles)
-          ? group
-          : {
-              ...group,
-              tiles: (resolved.get(group.id) ?? []).map((d) => ({
-                id: newId(),
-                device: d.id,
-              })),
-            };
-        if (doubleSizes) {
-          next = {
-            ...next,
-            tiles: (next.tiles ?? []).map((placement) =>
-              placement.tile?.size
-                ? {
-                    ...placement,
-                    tile: {
-                      ...placement.tile,
-                      size: scaleSize(placement.tile.size),
-                    },
-                  }
-                : placement,
-            ),
-          };
-        }
-        return next;
-      }),
-    };
-  });
-
-  return {
-    registry: {
-      ...reg,
-      // A newer document keeps its version; this migration never downgrades it.
-      version: Math.max(reg.version ?? 0, PAGE_REGISTRY_VERSION),
-      sizeUnit: SIZE_UNIT,
-      updatedAt: Date.now(),
-      pages: migrated,
-    },
-    changed: true,
-  };
-}
-
-/** Apply the top-bar chips; only the set chips constrain. */
-export function filterDevices<T extends FilterableDevice>(
-  devices: T[],
-  chips: FilterChips,
-): T[] {
-  return devices.filter(
-    (d) =>
-      (!chips.room || d.room === chips.room) &&
-      (!chips.function || (d.functions ?? []).includes(chips.function)) &&
-      (!chips.favorite || (d.favorites ?? []).includes(chips.favorite)),
-  );
-}
-
-/**
- * Reduce a device to `FilterableDevice` while keeping the original object
- * identity, so the enriched device (live values and all) reaches the tile.
- */
-export function toFilterable<
-  T extends {
-    id: string;
-    name: string;
-    type: DeviceType;
-    room?: string;
-    functions?: string[];
-    favorites?: string[];
-    tags?: string[];
-    controls?: { hidden?: boolean }[];
-  },
->(d: T): T & { visibleControls: number } {
-  return {
-    ...d,
-    visibleControls: (d.controls ?? []).filter((c) => !c.hidden).length,
-  };
-}
 
 /**
  * The first-run page set: one Home page with a getting-started tile. Rooms and
@@ -458,40 +244,6 @@ export type LoadedPages =
  */
 export function mayWritePages(kind: LoadedPages["kind"] | null): boolean {
   return kind === "loaded" || kind === "seeded";
-}
-
-/** What `newId()` produces: the ids the '+' used to give every page. */
-const GENERATED_ID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-/**
- * One-time rename of generated page ids to the slug of their title, so a page
- * link reads `#/p/wohnzimmer` instead of a UUID. Readable ids (the seeded
- * `rooms`/`home`, or a slug) are left alone; a title without latin letters
- * keeps its generated id. The map lets the caller rewrite the last page and
- * redirect an open link; the returned registry is the same object when there
- * was nothing to rename, so no write is triggered.
- */
-export function migratePageIds(reg: PageRegistry): {
-  registry: PageRegistry;
-  renames: Record<string, string>;
-} {
-  const taken = new Set(reg.pages.map((page) => page.id));
-  const renames: Record<string, string> = {};
-  const pages = reg.pages.map((page) => {
-    if (!GENERATED_ID.test(page.id)) return page;
-    const base = slugify(page.title ?? "");
-    if (!base) return page;
-    const id = uniqueSlug(base, taken);
-    taken.add(id);
-    renames[page.id] = id;
-    return { ...page, id };
-  });
-  if (!Object.keys(renames).length) return { registry: reg, renames };
-  return {
-    registry: { ...reg, pages, updatedAt: Date.now() },
-    renames,
-  };
 }
 
 export function loadPages(

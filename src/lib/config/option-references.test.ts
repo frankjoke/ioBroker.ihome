@@ -36,7 +36,7 @@ describe("referencesInValue", () => {
   it("finds ids in object keys", () => {
     const refs = referencesInValue(
       "ihome.0",
-      "deviceList",
+      "pageList",
       { [OLD]: { name: "x" } },
       [OLD],
     );
@@ -51,7 +51,7 @@ describe("findOptionReferences", () => {
     const io: OptionReferenceIO = {
       instances: ["ihome.0", "ihome.1"],
       readConfig: async (instance, document) => {
-        if (instance === "ihome.1" && document === "deviceList") {
+        if (instance === "ihome.1" && document === "pageList") {
           return { [OLD]: { name: "x" } };
         }
         return null;
@@ -66,7 +66,7 @@ describe("findOptionReferences", () => {
       expect.arrayContaining([
         expect.objectContaining({
           instance: "ihome.1",
-          document: "deviceList",
+          document: "pageList",
         }),
         expect.objectContaining({
           instance: "",

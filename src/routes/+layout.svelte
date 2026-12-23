@@ -25,11 +25,7 @@
     statesAreReady,
   } from "#lib/states.svelte.js";
   import { getPagesLoadKind } from "#lib/stores/pages.svelte.js";
-  import {
-    getCanonicalRegistry,
-    getUsedStateIds,
-  } from "#lib/stores/devices.svelte.ts";
-  import { backfillDeviceEnums, initRegistry } from "#lib/registry.svelte.js";
+  import { getUsedStateIds } from "#lib/stores/program-states.svelte.ts";
   import { initFunctions } from "#lib/functions.svelte.js";
   import { initTemplateBundles } from "#lib/template-bundles.svelte.js";
   import { initVariables } from "#lib/variables.svelte.js";
@@ -37,8 +33,6 @@
     getPageRegistry,
     initPages,
     loadViewState,
-    migrateLayout,
-    waitForEnumCache,
   } from "#lib/stores/pages.svelte.js";
   import { initTemplates } from "#lib/stores/templates.svelte.js";
   import { initLogics } from "#lib/stores/logics.svelte.ts";
@@ -47,10 +41,6 @@
     initOverrides,
   } from "#lib/stores/overrides.svelte.ts";
   import { overrideListId } from "#lib/config/source-overrides.ts";
-  import {
-    applyDeviceMigration,
-    dryRunDeviceMigration,
-  } from "#lib/stores/device-migration.svelte.ts";
   import { initPhone } from "#lib/stores/phone.svelte.ts";
   import { initPush } from "#lib/stores/push.svelte.ts";
   import { getTemplateRegistry } from "#lib/stores/templates.svelte.js";
@@ -460,49 +450,18 @@
       await initSettings(applySettings);
       await initHistoryDerived();
       await initSparklines();
-      // both gates: the registry must be loaded and the enum cache populated
-      await initRegistry();
-      await waitForEnumCache();
-      backfillDeviceEnums();
-      // One-time bridge from a filter-based document to placements (A15). It
-      // needs the pages *and* the complete device list, so it runs here and not
-      // inside initPages (a partial device list would migrate sections to empty).
       // `initPages` is memoised: this is either the same load or the first one.
       await initPages(seedDisplayPages);
-      // The v2 conversion needs the user templates (the chain's suggestions)
-      // and the variable library (a source may name a variable, not a state).
       await initVariables();
       await initTemplates();
       await initLogics();
       await initOverrides();
-      // Migrate from the *canonical* device list — a synchronous snapshot — not
-      // from the enriched display store, which polls every 50ms and can still
-      // hold the pre-backfill (or empty) device set (review C2). Without devices
-      // the migration would freeze `tiles: []` into the user's document.
-      const canonical = getCanonicalRegistry().devices ?? [];
-      if (canonical.length) {
-        await migrateLayout(canonical, getTemplateRegistry().templates);
-        // The one-time device → override migration reports what it would do;
-        // its write path (`applyDeviceMigration(true)`) is a user-confirmed
-        // step and is never called from here.
-        await dryRunDeviceMigration();
-        // One-time device → override conversion: backups first, marker last.
-        // Once the marker is set this refuses at once; the device code can then
-        // be removed without touching a migrated installation.
-        const migrated = await applyDeviceMigration(true);
-        if (migrated.status === "ready") {
-          console.info(
-            `[migration] applied: changed=${migrated.changed}, ${migrated.log.length} note(s)`,
-          );
-        }
-      }
       // The per-document markers are the durable record; this installation
       // marker stops an older client (whose parse drops them) from making the
       // next load double the sizes again.
       if (
         getSettings().sizeUnit !== SIZE_UNIT &&
         getPageRegistry().sizeUnit === SIZE_UNIT &&
-        getCanonicalRegistry().sizeUnit === SIZE_UNIT &&
         getTemplateRegistry().sizeUnit === SIZE_UNIT
       ) {
         await updateSettings({ sizeUnit: SIZE_UNIT });
@@ -541,7 +500,6 @@
         { key: "namespace" },
       );
     }
-    initRegistry();
     initFunctions();
     initTemplateBundles();
     initVariables();

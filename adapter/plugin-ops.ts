@@ -612,7 +612,7 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDef[] = [
       "- Runs a Model Context Protocol server (spec 2026-07-28, with 2025-era client compatibility) on its own HTTP port.",
       "- Exposes iHome tools only (`ihome_*`): pages/sections/tiles/slots, logics/actions, variables, functions, options, overrides, templates and state references.",
       "- Generic ioBroker tools (states, objects, admin) stay with `iobroker.mcp`; configure both MCP servers side by side.",
-      "- Devices/legacy `deviceList`, templates, users/security, plugins and Caddy are read-only or not exposed.",
+      "- Templates, users/security, plugins and Caddy are read-only or not exposed.",
       "",
       "**Enable**",
       "",
