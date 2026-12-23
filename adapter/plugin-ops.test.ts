@@ -195,7 +195,7 @@ describe("validAdapterPlugins", () => {
       BUILTIN_PLUGINS.map((builtin) => ({
         id: builtin.id,
         name: builtin.name,
-        enabled: true,
+        enabled: builtin.defaultEnabled !== false,
         builtin: true,
         timeoutMs: builtin.timeoutMs ?? DEFAULT_PLUGIN_TIMEOUT_MS,
         debug: false,
@@ -388,6 +388,19 @@ describe("seedBuiltinPlugins", () => {
         usage: BUILTIN_PLUGINS[4].usage,
         settingsSchema: BUILTIN_PLUGINS[4].settingsSchema,
         contributions: BUILTIN_PLUGINS[4].contributions,
+        code: undefined,
+      },
+      {
+        id: "mcp.server",
+        name: BUILTIN_PLUGINS[5].name,
+        enabled: false,
+        builtin: true,
+        timeoutMs: BUILTIN_PLUGINS[5].timeoutMs ?? DEFAULT_PLUGIN_TIMEOUT_MS,
+        debug: false,
+        secured: true,
+        help: BUILTIN_PLUGINS[5].help,
+        usage: BUILTIN_PLUGINS[5].usage,
+        settingsSchema: BUILTIN_PLUGINS[5].settingsSchema,
         code: undefined,
       },
     ]);

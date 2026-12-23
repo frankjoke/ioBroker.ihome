@@ -34,6 +34,10 @@ export interface PluginApi {
   objects: {
     get(id: string): Promise<Record<string, unknown> | undefined>;
     getForeign(id: string): Promise<Record<string, unknown> | undefined>;
+    /** Objects matching a pattern (e.g. `ihome.meta.Options.*`). */
+    list?(
+      pattern: string,
+    ): Promise<Record<string, Record<string, unknown> | undefined>>;
     set(id: string, object: Record<string, unknown>): Promise<void>;
     setForeign(id: string, object: Record<string, unknown>): Promise<void>;
   };
@@ -60,6 +64,9 @@ export interface PluginApiDeps {
   getForeignObject(
     id: string,
   ): Promise<Record<string, unknown> | null | undefined>;
+  listForeignObjects?: (
+    pattern: string,
+  ) => Promise<Record<string, Record<string, unknown> | null | undefined>>;
   setObject(id: string, object: Record<string, unknown>): Promise<unknown>;
   setForeignObject(
     id: string,
@@ -131,6 +138,18 @@ export function createPluginApi(
     objects: {
       get: async (id) => (await deps.getObject(id)) ?? undefined,
       getForeign: async (id) => (await deps.getForeignObject(id)) ?? undefined,
+      list: async (pattern) => {
+        if (!deps.listForeignObjects) {
+          throw new Error("listing objects is not available");
+        }
+        const found = await deps.listForeignObjects(pattern);
+        return Object.fromEntries(
+          Object.entries(found ?? {}).map(([id, object]) => [
+            id,
+            object ?? undefined,
+          ]),
+        );
+      },
       set: async (id, object) => {
         await deps.setObject(id, object);
       },

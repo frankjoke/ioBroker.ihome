@@ -127,6 +127,73 @@ A template can also read one JSON state instead of polling HTTP:
 the generated machine listens to the source state, parses a JSON string, and
 updates the generated states with `ack: true`. No timer, HTTP or write rows.
 
+## MCP server for coding agents
+
+iHome includes a built-in **MCP server** plugin (`mcp.server`) that exposes
+iHome-specific tools over its own streamable-HTTP endpoint. It is **disabled by
+default**: enable it on the **Plugins** page, and configure it side by side
+with the separate `iobroker.mcp` adapter for generic ioBroker states, objects
+and admin topics.
+
+- Default endpoint: `http://127.0.0.1:8098/mcp` (bind `127.0.0.1`, port `8098`,
+  path `/mcp`). The server speaks the MCP `2026-07-28` revision and older
+  `2025-*` streamable-HTTP clients from the same endpoint.
+- **Allow writes** is off by default. Read tools always work; write tools refuse
+  until it is enabled. Every write validates the complete document, saves a
+  JSON snapshot under the configured backup folder (newest 20 per document),
+  then writes the iHome config state. Writes cover logics/actions, variables,
+  pages/sections/tiles/slots, functions and options; devices/templates,
+  users/security, plugins and Caddy stay read-only or out of scope.
+- Optional bearer token: set **Bearer token** in the plugin settings and send
+  `Authorization: Bearer <token>`. A non-loopback bind requires a token and
+  refuses to start without one.
+- Tools are prefixed `ihome_`: `ihome_info`, `ihome_search`,
+  `ihome_list_pages`/`ihome_get_page`, `ihome_list_logics`/`ihome_get_logic`,
+  `ihome_list_variables`/`ihome_get_variable`, `ihome_list_functions`,
+  `ihome_list_options`, `ihome_list_overrides`, `ihome_list_templates`,
+  `ihome_state_references`, and guarded upsert/delete tools for logics,
+  variables, pages, sections, tiles, functions and options.
+
+Generic MCP client configuration (for example Claude Desktop or another
+coding agent):
+
+```json
+{
+  "mcpServers": {
+    "ihome": { "type": "http", "url": "http://127.0.0.1:8098/mcp" },
+    "iobroker": { "type": "http", "url": "http://127.0.0.1:8011/mcp" }
+  }
+}
+```
+
+OpenCode V2 example (`~/.config/opencode/opencode.json`; `opencode mcp add
+ihome --global --url http://127.0.0.1:8098/mcp` does the same):
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "ihome": { "type": "remote", "url": "http://127.0.0.1:8098/mcp" },
+      "iobroker": { "type": "remote", "url": "http://127.0.0.1:8011/mcp" }
+    }
+  }
+}
+```
+
+For a token-protected endpoint add the header and disable OAuth:
+
+```jsonc
+{
+  "type": "remote",
+  "url": "http://127.0.0.1:8098/mcp",
+  "oauth": false,
+  "headers": { "Authorization": "Bearer {env:IHOME_MCP_TOKEN}" }
+}
+```
+
+The plugin's own **Help/Usage** text repeats the same setup.
+
 ## Development
 
 ```bash

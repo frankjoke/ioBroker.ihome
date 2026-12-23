@@ -105,6 +105,8 @@ export interface BuiltinPluginDef {
   name: string;
   /** Default call timeout for this built-in (ms); falls back to the global. */
   timeoutMs?: number;
+  /** Seed the built-in enabled (default true; false keeps it disabled until enabled). */
+  defaultEnabled?: boolean;
   /** Seeded hidden from the UI outside the local network. An explicit
    *  `secured: false` from the Plugins page overrides it. */
   secured?: boolean;
@@ -597,6 +599,108 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDef[] = [
       ],
     },
   },
+  {
+    id: "mcp.server",
+    name: "MCP server",
+    defaultEnabled: false,
+    timeoutMs: 20000,
+    secured: true,
+    help: "Exposes iHome-specific tools over the Model Context Protocol on its own streamable-HTTP endpoint. Disabled by default; enable it here and add the URL to your coding agent. Install iobroker.mcp alongside for generic ioBroker states and objects.",
+    usage: [
+      "**What it does**",
+      "",
+      "- Runs a Model Context Protocol server (spec 2026-07-28, with 2025-era client compatibility) on its own HTTP port.",
+      "- Exposes iHome tools only (`ihome_*`): pages/sections/tiles/slots, logics/actions, variables, functions, options, overrides, templates and state references.",
+      "- Generic ioBroker tools (states, objects, admin) stay with `iobroker.mcp`; configure both MCP servers side by side.",
+      "- Devices/legacy `deviceList`, templates, users/security, plugins and Caddy are read-only or not exposed.",
+      "",
+      "**Enable**",
+      "",
+      "1. Keep **Allow writes** off for a read-only server, or turn it on when the agent may edit configuration.",
+      "2. Defaults: bind `127.0.0.1`, port `8098`, path `/mcp`, no token. A non-loopback bind requires a bearer token and refuses to start without one.",
+      "3. Save/enable the plugin, then connect a client.",
+      "",
+      "**MCP client configuration**",
+      "",
+      "```json",
+      "{",
+      '  "mcpServers": {',
+      '    "ihome": { "type": "http", "url": "http://127.0.0.1:8098/mcp" },',
+      '    "iobroker": { "type": "http", "url": "http://127.0.0.1:8011/mcp" }',
+      "  }",
+      "}",
+      "```",
+      "",
+      "With a token set, send `Authorization: Bearer <token>` (client-specific headers field; in OpenCode add `\"oauth\": false` and `\"headers\": { \"Authorization\": \"Bearer {env:IHOME_MCP_TOKEN}\" }`). OpenCode V2 example in `~/.config/opencode/opencode.json`:",
+      "",
+      "```jsonc",
+      "{",
+      '  "$schema": "https://opencode.ai/config.json",',
+      '  "mcp": {',
+      '    "servers": {',
+      '      "ihome": { "type": "remote", "url": "http://127.0.0.1:8098/mcp" },',
+      '      "iobroker": { "type": "remote", "url": "http://127.0.0.1:8011/mcp" }',
+      "    }",
+      "  }",
+      "}",
+      "```",
+      "",
+      "**Writes and safety**",
+      "",
+      "- Writes are refused unless **Allow writes** is on.",
+      "- Every write reads and validates the full document first, saves a JSON snapshot under **Backup folder** (newest 20 per document), then writes the config state.",
+      "- Logics and variables reload through the adapter's existing config subscriptions.",
+      "- `ihome_info` shows server state and document counts; `ihome_state_references` finds what references a state id.",
+    ].join("\n"),
+    settingsSchema: [
+      {
+        name: "bind",
+        label: "Bind address",
+        type: "string",
+        default: "127.0.0.1",
+        description:
+          "Listen address. Default 127.0.0.1 (local only). Non-loopback requires a token.",
+      },
+      {
+        name: "port",
+        label: "Port",
+        type: "number",
+        default: 8098,
+        description: "TCP port for the streamable HTTP MCP endpoint.",
+      },
+      {
+        name: "path",
+        label: "Path",
+        type: "string",
+        default: "/mcp",
+        description: "HTTP path of the MCP endpoint.",
+      },
+      {
+        name: "token",
+        label: "Bearer token (optional)",
+        type: "string",
+        description:
+          "When set, every request needs Authorization: Bearer <token>. Required when bind is not loopback.",
+      },
+      {
+        name: "allowWrites",
+        label: "Allow writes",
+        type: "boolean",
+        default: false,
+        description:
+          "Let tools edit logics, variables, pages/sections/tiles, functions and options. Read tools always work.",
+      },
+      {
+        name: "backupDir",
+        label: "Backup folder",
+        type: "string",
+        default:
+          "/opt/iobroker/iobroker-data/files/ihome.meta/mcp/backups",
+        description:
+          "Folder for pre-change JSON snapshots. Newest 20 snapshots per document are kept.",
+      },
+    ],
+  },
 ];
 
 /** Ids kept only as call aliases (`network.wake` → `network.info`); a user
@@ -1028,7 +1132,7 @@ export function seedBuiltinPlugins(
     plugins.push({
       id: builtin.id,
       name: builtin.name,
-      enabled: true,
+      enabled: builtin.defaultEnabled !== false,
       builtin: true,
       timeoutMs: builtin.timeoutMs ?? DEFAULT_PLUGIN_TIMEOUT_MS,
       debug: false,
@@ -1074,7 +1178,7 @@ export function pluginConfigWithBuiltins(
     .map((builtin) => ({
       id: builtin.id,
       name: builtin.name,
-      enabled: true,
+      enabled: builtin.defaultEnabled !== false,
       builtin: true,
       timeoutMs: builtin.timeoutMs ?? DEFAULT_PLUGIN_TIMEOUT_MS,
       debug: false,

@@ -119,6 +119,7 @@ import {
   type PluginReply,
 } from "./plugin-ops";
 import { createHttpPlugins } from "./plugins/http-in";
+import { createMcpPlugins } from "./plugins/mcp";
 import { createExternalAccessPlugins } from "./plugins/external-access";
 import { createHistoryPlugins } from "./plugins/history";
 import { createNetworkPlugins } from "./plugins/network";
@@ -2190,6 +2191,20 @@ class IHome extends utils.Adapter {
               string,
               unknown
             > | null,
+          listForeignObjects: async (pattern) => {
+            // getForeignObjects defaults to type "state"; options groups are channels.
+            const [states, channels] = await Promise.all([
+              this.getForeignObjectsAsync(pattern, "state"),
+              this.getForeignObjectsAsync(pattern, "channel"),
+            ]);
+            return {
+              ...states,
+              ...channels,
+            } as unknown as Record<
+              string,
+              Record<string, unknown> | null | undefined
+            >;
+          },
           setObject: async (id, object) =>
             this.setObjectAsync(id, object as ioBroker.SettableObject),
           setForeignObject: async (id, object) =>
@@ -2209,6 +2224,7 @@ class IHome extends utils.Adapter {
         ...createHistoryPlugins(),
         ...createNetworkPlugins(),
         ...createHttpPlugins(),
+        ...createMcpPlugins(this.version ?? ""),
         ...createExternalAccessPlugins(),
         ...createTechnitiumPlugins(),
         ...createTelegramPlugins(),
