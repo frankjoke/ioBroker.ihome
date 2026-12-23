@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.6.37",
+    "version": "0.6.38",
     "news": {
+      "0.6.38": {
+        "en": "State manager references: selecting a state now shows which variables, logics (inputs, outputs, code calls, $var rows) and tile slots/active conditions reference it, with click-through to the logic or variable editor. Also fixes the inline mobile 3-line tool menu being clipped after the alignment fix.",
+        "de": "State-Manager-Referenzen: Beim Auswählen eines States werden nun die referenzierenden Variablen, Logiken (Eingänge, Ausgänge, Code-Aufrufe, $var-Zeilen) sowie Tile-Slots/Aktiv-Bedingungen angezeigt, mit Sprung zum Logik- oder Variablen-Editor. Außerdem wird das geklippte mobile 3-Linien-Werkzeugmenü in der eingebetteten Ansicht korrigiert."
+      },
       "0.6.37": {
         "en": "User management and access control: personal token links, optional local ?user= links, revocable tokens, roles (admin/config/ui/guest), guest page allowlists, separate UI and config PINs with static or date/time-derived variable PINs, optional ioBroker credentials and user-stamped state writes. Also adds the Fronius sun gate, unified logic names, mobile tab alignment, unified loading spinner and various display/logic fixes.",
         "de": "Benutzerverwaltung und Zugriffskontrolle: persönliche Token-Links, optionale lokale ?user=-Links, widerrufbare Tokens, Rollen (Admin/Config/UI/Gast), Seitenfreigaben für Gäste, getrennte UI- und Config-PINs als feste oder aus Datum/Uhrzeit abgeleitete Variablen, optionale ioBroker-Zugangsdaten und benutzerkennzeichnete State-Schreibzugriffe. Zusätzlich Fronius-Sonnen-Gate, vereinheitlichte Logik-Namen, mobile Tab-Ausrichtung, vereinheitlichter Ladespinner und diverse Anzeige-/Logik-Korrekturen."
