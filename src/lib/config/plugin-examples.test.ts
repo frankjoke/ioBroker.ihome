@@ -105,7 +105,6 @@ describe("NUT example", () => {
     expect(result.plugin.settings?.ups).toBe("ups");
     expect(result.plugin.code).toContain('require("node:net")');
     expect(result.plugin.code.length).toBeGreaterThan(1000);
-    expect(result.plugin.bundle).toBeUndefined();
     const tile = NUT_EXAMPLE.contributions?.tiles?.[0];
     expect(tile?.id).toBe("nut-ups");
     if (tile) expect(visualTemplateProblem(tile, [], tile.id)).toBeNull();

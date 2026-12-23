@@ -1,12 +1,9 @@
 import { it, expect, vi } from "vitest";
 import {
-  adoptFilePlugin,
-  ensurePluginFiles,
   listPluginFolders,
   mergePlugin,
   pluginManifestOf,
   readPluginFiles,
-  runtimeOnly,
   type PluginFileHost,
   type PluginWriteHost,
 } from "./plugin-files";
@@ -175,13 +172,12 @@ it("rejects an invalid settings schema", async () => {
   ).toMatchObject({ problem: expect.stringMatching(/settings schema/) });
 });
 
-it("reads a content-only plugin folder and warns about a retired bundle", async () => {
+it("reads a content-only plugin folder", async () => {
   const result = await readPluginFiles(
     host({
       "ihome.meta/plugins/tiles/plugin.json": JSON.stringify({
         id: "tiles",
         name: "Tiles",
-        bundle: { device: {} },
         contributions: {
           tiles: [
             {
@@ -201,7 +197,6 @@ it("reads a content-only plugin folder and warns about a retired bundle", async 
   if (!("files" in result)) return;
   expect(result.files.code).toBeUndefined();
   expect(result.files.contributions?.tiles).toHaveLength(1);
-  expect(result.files.warnings?.[0]).toMatch(/bundle/i);
 });
 
 it("reads the controller's { file, mimeType } result", async () => {
@@ -220,59 +215,6 @@ it("reads the controller's { file, mimeType } result", async () => {
   };
   const result = await readPluginFiles(h, "clock");
   expect("files" in result && result.files.code).toBe("module.exports = {}");
-});
-
-it("keeps usable files and repairs a broken folder from the config code", async () => {
-  const store: Record<string, string> = {
-    "ihome.meta/plugins/clock/plugin.json": MANIFEST,
-    "ihome.meta/plugins/clock/index.js": "  ",
-  };
-  const h: PluginWriteHost = {
-    async readDirAsync() {
-      return [{ file: "clock", isDir: true }];
-    },
-    async readFileAsync(_adapter, path) {
-      const key = `ihome.meta/${path}`;
-      if (!(key in store)) throw new Error("Not exists");
-      return store[key];
-    },
-    async writeFileAsync(_adapter, path, text) {
-      store[`ihome.meta/${path}`] = text;
-    },
-  };
-  const plugin = {
-    id: "clock",
-    name: "Clock",
-    enabled: true,
-    timeoutMs: 5000,
-    debug: false,
-    code: "module.exports = () => ({ call() {} });",
-  };
-  expect(await ensurePluginFiles(h, plugin)).toEqual({ ok: true });
-  expect(store["ihome.meta/plugins/clock/index.js"]).toBe(plugin.code);
-});
-
-it("reports a folder it cannot repair", async () => {
-  const h: PluginWriteHost = {
-    async readDirAsync() {
-      return [];
-    },
-    async readFileAsync() {
-      throw new Error("Not exists");
-    },
-    async writeFileAsync() {
-      // The controller keeps dropping the file.
-    },
-  };
-  const result = await ensurePluginFiles(h, {
-    id: "clock",
-    name: "Clock",
-    enabled: true,
-    timeoutMs: 5000,
-    debug: false,
-    code: "module.exports = () => ({ call() {} });",
-  });
-  expect(result).toMatchObject({ problem: expect.stringMatching(/missing/) });
 });
 
 it("rejects an unknown id", async () => {
@@ -310,13 +252,7 @@ it("splits a config plugin into manifest and runtime", () => {
     settingsSchema: [{ name: "tz", label: "Zone", type: "string" }],
     contributions: plugin.contributions,
   });
-  expect(runtimeOnly(plugin)).toEqual({
-    id: "clock",
-    name: "Clock",
-    enabled: true,
-    timeoutMs: 5000,
-    debug: false,
-  });
+
 });
 
 it("carries the manifest api and version into the plugin", () => {
@@ -327,7 +263,7 @@ it("carries the manifest api and version into the plugin", () => {
   expect(mergePlugin(files)).toMatchObject({ api: 1, version: "2.0.0" });
 });
 
-it("carries contributions and warnings into a content-only plugin", () => {
+it("carries contributions into a content-only plugin", () => {
   const contributions = {
     tiles: [
       { id: "pair", name: "Pair", type: "Custom", features: [], slots: [] },
@@ -335,10 +271,8 @@ it("carries contributions and warnings into a content-only plugin", () => {
   };
   const merged = mergePlugin({
     manifest: { id: "tiles", name: "Tiles", contributions },
-    warnings: ["bundle is retired"],
   });
   expect(merged.contributions).toEqual(contributions);
-  expect(merged.warnings?.[0]).toMatch(/bundle/i);
   expect(merged.code).toBeUndefined();
 });
 
@@ -417,145 +351,6 @@ it("refuses a newer api or a bad version in a folder", async () => {
   expect(await readPluginFiles(badVersion, "clock")).toMatchObject({
     problem: expect.stringContaining("version"),
   });
-});
-
-it("adopts a retired built-in as a file plugin and keeps the runtime flags", async () => {
-  const store: Record<string, string> = {};
-  const h: PluginWriteHost = {
-    async readDirAsync() {
-      return [];
-    },
-    async readFileAsync(_adapter, path) {
-      const key = `ihome.meta/${path}`;
-      if (!(key in store)) throw new Error("Not exists");
-      return store[key];
-    },
-    async writeFileAsync(_adapter, path, text) {
-      store[`ihome.meta/${path}`] = text;
-    },
-  };
-  const result = await adoptFilePlugin(
-    h,
-    {
-      id: "external-access",
-      name: "External access (Caddy)",
-      enabled: true,
-      builtin: true,
-      timeoutMs: 20_000,
-      debug: false,
-      secured: true,
-    },
-    {
-      id: "external-access",
-      name: "External access (Caddy)",
-      api: 1,
-      version: "1.0.0",
-      code: "module.exports = () => ({ call() {} });",
-    },
-  );
-  expect(result).toEqual({
-    entry: {
-      id: "external-access",
-      name: "External access (Caddy)",
-      enabled: true,
-      secured: true,
-      timeoutMs: 20_000,
-      debug: false,
-    },
-  });
-  const manifest = JSON.parse(
-    store["ihome.meta/plugins/external-access/plugin.json"],
-  );
-  expect(manifest).toMatchObject({
-    id: "external-access",
-    api: 1,
-    version: "1.0.0",
-  });
-  expect(store["ihome.meta/plugins/external-access/index.js"]).toContain(
-    "module.exports",
-  );
-});
-
-it("leaves an existing valid folder alone when adopting", async () => {
-  const store: Record<string, string> = {
-    "ihome.meta/plugins/external-access/plugin.json": JSON.stringify({
-      id: "external-access",
-      name: "External access (Caddy)",
-      api: 1,
-      version: "1.0.0",
-    }),
-    "ihome.meta/plugins/external-access/index.js": "module.exports = () => 1",
-  };
-  let writes = 0;
-  const h: PluginWriteHost = {
-    async readDirAsync() {
-      return [{ file: "external-access", isDir: true }];
-    },
-    async readFileAsync(_adapter, path) {
-      const key = `ihome.meta/${path}`;
-      if (!(key in store)) throw new Error("Not exists");
-      return store[key];
-    },
-    async writeFileAsync() {
-      writes += 1;
-    },
-  };
-  const result = await adoptFilePlugin(
-    h,
-    {
-      id: "external-access",
-      name: "External access (Caddy)",
-      enabled: false,
-      builtin: true,
-      timeoutMs: 20_000,
-      debug: true,
-    },
-    {
-      id: "external-access",
-      name: "External access (Caddy)",
-      api: 1,
-      version: "1.0.0",
-      code: "module.exports = () => 1",
-    },
-  );
-  expect(writes).toBe(0);
-  expect(result).toMatchObject({ entry: { enabled: false, debug: true } });
-  expect((result as { entry: { builtin?: boolean } }).entry.builtin).toBe(
-    undefined,
-  );
-});
-
-it("reports a failed adoption so the caller keeps the built-in", async () => {
-  const h: PluginWriteHost = {
-    async readDirAsync() {
-      return [];
-    },
-    async readFileAsync() {
-      throw new Error("Not exists");
-    },
-    async writeFileAsync() {
-      throw new Error("storage offline");
-    },
-  };
-  expect(
-    await adoptFilePlugin(
-      h,
-      {
-        id: "external-access",
-        name: "External access (Caddy)",
-        enabled: true,
-        builtin: true,
-        timeoutMs: 20_000,
-        debug: false,
-      },
-      {
-        id: "external-access",
-        name: "External access (Caddy)",
-        api: 1,
-        code: "module.exports = () => 1",
-      },
-    ),
-  ).toEqual({ problem: "Error: storage offline" });
 });
 
 it("keeps settings tabs through the folder manifest", async () => {

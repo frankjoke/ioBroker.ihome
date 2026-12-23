@@ -1,6 +1,5 @@
 import * as utils from "@iobroker/adapter-core";
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import * as SunCalc from "suncalc";
 import webpush from "web-push";
@@ -86,13 +85,10 @@ import {
 } from "./plugin-file";
 import { createPluginHost, type PluginHost } from "./plugin-host";
 import {
-  adoptFilePlugin,
-  ensurePluginFiles,
   listPluginFolders,
   mergePlugin,
   pluginManifestOf,
   readPluginFiles,
-  runtimeOnly,
   type PluginFileHost,
   type PluginWriteHost,
 } from "./plugin-files";
@@ -108,7 +104,6 @@ import {
 import {
   BUILTIN_PLUGINS,
   DEFAULT_PLUGIN_TIMEOUT_MS,
-  LEGACY_BUILTIN_PLUGINS,
   parsePluginMessage,
   pluginConfigWithBuiltins,
   pluginError,
@@ -1557,16 +1552,10 @@ class IHome extends utils.Adapter {
     await write("updatedAt", now);
   }
 
-  /** Resolve a plugin call, keeping `network.wake` as an alias. */
+  /** Resolve a plugin call. */
   private callPlugin(id: string, payload: unknown): Promise<PluginReply> {
     const host = this.pluginHost;
     if (!host) return Promise.resolve(pluginError("plugins are not available"));
-    if (id === "network.wake") {
-      return host.call("network.info", {
-        ...(isRecord(payload) ? payload : {}),
-        wake: true,
-      });
-    }
     return host.call(id, payload);
   }
 
@@ -1799,89 +1788,6 @@ class IHome extends utils.Adapter {
     });
   }
 
-  /** Move user plugin code out of the config into `ihome.meta/plugins/<id>/`.
-   *  Existing files win; a failed write keeps the code in config. */
-  private async migratePluginCodeToFiles(): Promise<void> {
-    let changed = false;
-    const next: AdapterPlugin[] = [];
-    for (const plugin of this.pluginConfig) {
-      if (plugin.builtin || !plugin.code) {
-        next.push(plugin);
-        continue;
-      }
-      try {
-        const ensured = await ensurePluginFiles(
-          this as unknown as PluginWriteHost,
-          plugin,
-        );
-        if ("problem" in ensured) {
-          this.log.warn(
-            `plugin ${plugin.id}: cannot move code to files: ${ensured.problem}`,
-          );
-          next.push(plugin);
-          continue;
-        }
-        next.push(runtimeOnly(plugin));
-        changed = true;
-        this.log.info(`plugin ${plugin.id}: code moved to ihome.meta`);
-      } catch (error) {
-        this.log.warn(
-          `plugin ${plugin.id}: cannot move code to files: ${String(error)}`,
-        );
-        next.push(plugin);
-      }
-    }
-    if (!changed) return;
-    this.pluginConfig = next;
-    try {
-      await this.updateConfig({ plugins: next });
-    } catch (error) {
-      this.log.warn(`cannot store the plugin list: ${String(error)}`);
-    }
-  }
-
-  /** Write the retired built-in out as a file plugin once. A failed artifact
-   *  or file write leaves the built-in entry, which still starts. */
-  private async migrateExternalAccessToFile(): Promise<void> {
-    const index = this.pluginConfig.findIndex(
-      (plugin) => plugin.id === "external-access" && plugin.builtin === true,
-    );
-    if (index < 0) return;
-    let artifact: ImportedPlugin;
-    try {
-      const raw = await readFile(
-        join(__dirname, "plugin-catalog", "external-access.json"),
-        "utf8",
-      );
-      const parsed = parsePluginFile(JSON.parse(raw));
-      if ("problem" in parsed) throw new Error(parsed.problem);
-      artifact = parsed.plugin;
-    } catch (error) {
-      this.log.warn(
-        `external-access: cannot read the plugin artifact: ${String(error)}`,
-      );
-      return;
-    }
-    const adopted = await adoptFilePlugin(
-      this as unknown as PluginWriteHost,
-      this.pluginConfig[index],
-      artifact,
-    );
-    if ("problem" in adopted) {
-      this.log.warn(`external-access: migration failed: ${adopted.problem}`);
-      return;
-    }
-    const next = [...this.pluginConfig];
-    next[index] = adopted.entry;
-    this.pluginConfig = next;
-    try {
-      await this.updateConfig({ plugins: next });
-    } catch (error) {
-      this.log.warn(`cannot store the plugin list: ${String(error)}`);
-    }
-    this.log.info("plugin external-access: code moved to ihome.meta");
-  }
-
   /** File-backed user plugins override what the config still carries. */
   private async mergePluginFiles(
     list: AdapterPlugin[],
@@ -1907,16 +1813,11 @@ class IHome extends utils.Adapter {
       this.pluginProblems.delete(id);
       const runtime = next.find((entry) => entry.id === id);
       const saved = settingsDoc.settings[id];
-      // A retired built-in keeps its local-only default until the settings
-      // document says otherwise (an explicit false still wins).
-      const legacySecured = LEGACY_BUILTIN_PLUGINS.find(
-        (def) => def.id === id,
-      )?.secured;
       const merged = mergePlugin(read.files, {
         enabled: runtime?.enabled ?? saved?.enabled,
         debug: runtime?.debug ?? saved?.debug,
         timeoutMs: runtime?.timeoutMs ?? saved?.timeoutMs,
-        secured: runtime?.secured ?? saved?.secured ?? legacySecured,
+        secured: runtime?.secured ?? saved?.secured,
         settings: runtime?.settings ?? saved?.settings,
       });
       const index = next.findIndex((entry) => entry.id === id);
@@ -2627,7 +2528,6 @@ class IHome extends utils.Adapter {
         }));
         const patched = applyPluginPatches(temporary, stagedPatches, [
           ...BUILTIN_PLUGINS,
-          ...LEGACY_BUILTIN_PLUGINS,
         ]);
         if (patched.problems.length > 0) {
           return pluginError(patched.problems.join("; "));
@@ -2659,7 +2559,6 @@ class IHome extends utils.Adapter {
         const previous = this.pluginConfig;
         const patched = applyPluginPatches(active, activePatches, [
           ...BUILTIN_PLUGINS,
-          ...LEGACY_BUILTIN_PLUGINS,
         ]);
         if (patched.problems.length > 0) {
           return pluginError(patched.problems.join("; "));
@@ -3775,7 +3674,6 @@ class IHome extends utils.Adapter {
         ...(imported.settingsTabs
           ? { settingsTabs: imported.settingsTabs }
           : {}),
-        ...(imported.bundle ? { bundle: imported.bundle } : {}),
       };
       const existing = native.find((plugin) => plugin.id === entry.id);
       const changed =
@@ -3783,8 +3681,7 @@ class IHome extends utils.Adapter {
         existing.code !== entry.code ||
         existing.name !== entry.name ||
         existing.timeoutMs !== entry.timeoutMs ||
-        existing.debug !== entry.debug ||
-        JSON.stringify(existing.bundle) !== JSON.stringify(entry.bundle);
+        existing.debug !== entry.debug;
       if (existing) Object.assign(existing, entry);
       else native.push(entry);
       if (changed) {
@@ -3820,10 +3717,7 @@ class IHome extends utils.Adapter {
     }
 
     // User plugin content lives as folders in `ihome.meta`; the config only
-    // holds the runtime flags. Move any code still in config out once, then
-    // merge what the files say.
-    await this.migratePluginCodeToFiles();
-    await this.migrateExternalAccessToFile();
+    // holds the runtime flags.
     this.pluginConfig = await this.mergePluginFiles(this.pluginConfig);
     await this.adoptNativeNetworkDevices(nativeNetworkDevices);
     const networkDevices =

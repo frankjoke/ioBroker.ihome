@@ -15,12 +15,10 @@ import {
   pluginSettingsSchema,
   validPluginId,
   type AdapterPlugin,
-  type PluginBundle,
   type PluginContributions,
   type PluginSettingDef,
   type SettingsTabDef,
 } from "./plugin-ops";
-import { BUNDLE_WARNING, type ImportedPlugin } from "./plugin-file";
 import { collectionOf } from "./plugin-collection-contract";
 import type { PluginCollection } from "./plugin-collection-types";
 
@@ -35,8 +33,6 @@ export interface PluginManifest {
   usage?: string;
   settingsSchema?: PluginSettingDef[];
   settingsTabs?: SettingsTabDef[];
-  /** Retired: accepted from old folders and ignored. */
-  bundle?: PluginBundle;
   contributions?: PluginContributions;
   /** State declarations and logics the plugin owns while installed. */
   collection?: PluginCollection;
@@ -54,7 +50,6 @@ export interface PluginFiles {
   manifest: PluginManifest;
   code?: string;
   contributions?: PluginContributions;
-  warnings?: string[];
 }
 
 /** The file requests this module needs; the adapter class provides them. */
@@ -236,8 +231,6 @@ export async function readPluginFiles(
   if (!code && !contributions && !collection) {
     return { problem: `plugins/${pluginId}/index.js is missing.` };
   }
-  const warnings = raw.bundle !== undefined ? [BUNDLE_WARNING] : [];
-
   const manifest: PluginManifest = {
     id: pluginId,
     name,
@@ -259,7 +252,6 @@ export async function readPluginFiles(
       manifest,
       ...(code ? { code } : {}),
       ...(contributions ? { contributions } : {}),
-      ...(warnings.length > 0 ? { warnings } : {}),
     },
   };
 }
@@ -295,40 +287,8 @@ export function mergePlugin(
       ? { contributions: manifest.contributions }
       : {}),
     ...(manifest.collection ? { collection: manifest.collection } : {}),
-    ...(files.warnings ? { warnings: files.warnings } : {}),
     ...(code ? { code } : {}),
   };
-}
-
-/** Make a config plugin's folder usable. Existing good files win; a broken
- *  folder is rewritten from the config code before that code is stripped. */
-export async function ensurePluginFiles(
-  host: PluginWriteHost,
-  plugin: AdapterPlugin,
-): Promise<{ ok: true } | { problem: string }> {
-  const existing = await readPluginFiles(host, plugin.id);
-  if (!("problem" in existing)) return { ok: true };
-  if (!plugin.code?.trim() && !plugin.contributions && !plugin.collection) {
-    return { problem: existing.problem };
-  }
-  try {
-    await host.writeFileAsync(
-      META_ADAPTER,
-      `${PLUGIN_DIR}/${plugin.id}/plugin.json`,
-      JSON.stringify(pluginManifestOf(plugin), null, 2),
-    );
-    if (plugin.code?.trim()) {
-      await host.writeFileAsync(
-        META_ADAPTER,
-        `${PLUGIN_DIR}/${plugin.id}/index.js`,
-        plugin.code,
-      );
-    }
-  } catch (error) {
-    return { problem: String(error) };
-  }
-  const back = await readPluginFiles(host, plugin.id);
-  return "problem" in back ? { problem: back.problem } : { ok: true };
 }
 
 /** The portable half of a config plugin: what belongs in `plugin.json`. */
@@ -358,52 +318,5 @@ export function pluginManifestOf(
     ...(plugin.settingsTabs ? { settingsTabs: plugin.settingsTabs } : {}),
     ...(plugin.contributions ? { contributions: plugin.contributions } : {}),
     ...(plugin.collection ? { collection: plugin.collection } : {}),
-  };
-}
-
-/**
- * Adopt a retired built-in entry as a file plugin: write the artifact into
- * `ihome.meta/plugins/<id>/` (an existing valid folder stays untouched) and
- * return the runtime entry without `builtin`. A failed write reports a problem
- * so the caller can keep the built-in fallback.
- */
-export async function adoptFilePlugin(
-  host: PluginWriteHost,
-  entry: AdapterPlugin,
-  artifact: ImportedPlugin,
-): Promise<{ entry: AdapterPlugin } | { problem: string }> {
-  const runtime = {
-    ...runtimeOnly({ ...entry, builtin: false }),
-    name: artifact.name,
-  };
-  const ensured = await ensurePluginFiles(host, {
-    ...runtime,
-    ...(artifact.api !== undefined ? { api: artifact.api } : {}),
-    ...(artifact.version ? { version: artifact.version } : {}),
-    ...(artifact.help ? { help: artifact.help } : {}),
-    ...(artifact.usage ? { usage: artifact.usage } : {}),
-    ...(artifact.settingsSchema
-      ? { settingsSchema: artifact.settingsSchema }
-      : {}),
-    ...(artifact.settingsTabs ? { settingsTabs: artifact.settingsTabs } : {}),
-    ...(artifact.contributions
-      ? { contributions: artifact.contributions }
-      : {}),
-    ...(artifact.code ? { code: artifact.code } : {}),
-  });
-  if ("problem" in ensured) return { problem: ensured.problem };
-  return { entry: runtime };
-}
-
-/** The runtime half kept in config: no code, schema, help or bundle. */
-export function runtimeOnly(plugin: AdapterPlugin): AdapterPlugin {
-  return {
-    id: plugin.id,
-    name: plugin.name,
-    enabled: plugin.enabled,
-    ...(plugin.builtin ? { builtin: true } : {}),
-    ...(plugin.secured !== undefined ? { secured: plugin.secured } : {}),
-    timeoutMs: plugin.timeoutMs,
-    debug: plugin.debug,
   };
 }

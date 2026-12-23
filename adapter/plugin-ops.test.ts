@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BUILTIN_PLUGINS,
   DEFAULT_PLUGIN_TIMEOUT_MS,
-  LEGACY_BUILTIN_PLUGINS,
+  CATALOG_PLUGIN_DEFS,
   MAX_PLUGIN_CODE,
   MAX_PLUGIN_USAGE,
   parsePluginMessage,
@@ -208,7 +208,6 @@ describe("validAdapterPlugins", () => {
   it("rejects user code on reserved ids, unknown builtins, empty code, bad ids and overlong code", () => {
     expect(
       validAdapterPlugins([
-        { id: "network.wake", name: "shadow", enabled: true, code: "x" },
         { id: "-oops", name: "bad", enabled: true, code: "x" },
         { id: "empty", name: "empty", enabled: true, code: "" },
         {
@@ -406,69 +405,7 @@ describe("seedBuiltinPlugins", () => {
     ]);
   });
 
-  it("retires external-access: never seeded, the legacy entry still works", () => {
-    expect(
-      pluginConfigWithBuiltins([]).some(
-        (plugin) => plugin.id === "external-access",
-      ),
-    ).toBe(false);
-    expect(
-      LEGACY_BUILTIN_PLUGINS.some((plugin) => plugin.id === "external-access"),
-    ).toBe(true);
-    const kept = pluginConfigWithBuiltins([
-      { id: "external-access", builtin: true, secured: false },
-    ]);
-    expect(
-      kept.find((plugin) => plugin.id === "external-access"),
-    ).toMatchObject({ builtin: true, secured: false });
-  });
 
-  it("keeps a retired built-in through startup validation until migrated", () => {
-    const legacy = [
-      {
-        id: "external-access",
-        name: "External access (Caddy)",
-        enabled: true,
-        builtin: true,
-        timeoutMs: 20_000,
-        debug: false,
-        secured: true,
-      },
-    ];
-    const logs: string[] = [];
-    const seeded = seedBuiltinPlugins(legacy, undefined, (message) =>
-      logs.push(message),
-    );
-    expect(
-      seeded.find((plugin) => plugin.id === "external-access"),
-    ).toMatchObject({
-      id: "external-access",
-      builtin: true,
-      enabled: true,
-      timeoutMs: 20_000,
-      secured: true,
-    });
-    expect(logs).toEqual([]);
-
-    const user = [
-      {
-        id: "external-access",
-        name: "External access (Caddy)",
-        enabled: false,
-        timeoutMs: 20_000,
-        debug: false,
-      },
-    ];
-    expect(validAdapterPlugins(user)).toMatchObject([
-      { id: "external-access", builtin: false, enabled: false },
-    ]);
-    expect(
-      validAdapterPlugins(user, [
-        ...BUILTIN_PLUGINS,
-        ...LEGACY_BUILTIN_PLUGINS,
-      ]),
-    ).toMatchObject([{ id: "external-access", builtin: false }]);
-  });
 });
 
 describe("parsePluginMessage", () => {
@@ -504,9 +441,9 @@ describe("plugin replies", () => {
   });
 });
 
-describe("external-access legacy definition", () => {
+describe("external-access catalog definition", () => {
   it("is defined with its five settings", () => {
-    const def = LEGACY_BUILTIN_PLUGINS.find(
+    const def = CATALOG_PLUGIN_DEFS.find(
       (entry) => entry.id === "external-access",
     );
     expect(def?.name).toBeTruthy();
@@ -526,7 +463,7 @@ describe("external-access legacy definition", () => {
   });
 
   it("keeps its longer call budget", () => {
-    const def = LEGACY_BUILTIN_PLUGINS.find(
+    const def = CATALOG_PLUGIN_DEFS.find(
       (entry) => entry.id === "external-access",
     );
     expect(def?.timeoutMs).toBe(20_000);

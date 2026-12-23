@@ -30,7 +30,6 @@
   let plugin = $state<ImportedPlugin | null>(null);
   let fileName = $state("");
   let error = $state("");
-  let warnings = $state<string[]>([]);
   let busy = $state(false);
   let conflicts = $state<{
     id: string;
@@ -53,7 +52,6 @@
 
   async function choose(event: Event): Promise<void> {
     error = "";
-    warnings = [];
     plugin = null;
     const file = (event.currentTarget as HTMLInputElement).files?.[0];
     if (!file) return;
@@ -64,12 +62,10 @@
       return;
     }
     plugin = parsed.plugin;
-    warnings = parsed.warnings ?? [];
   }
 
   function loadExample(): void {
     error = "";
-    warnings = [];
     fileName = "NUT UPS example";
     plugin = NUT_EXAMPLE;
   }
@@ -145,10 +141,6 @@
 
     {#if error}
       <p class="text-danger hint">{error}</p>
-    {/if}
-
-    {#if warnings.length}
-      <p class="warning-banner">{warnings.join(" ")}</p>
     {/if}
 
     {#if plugin}

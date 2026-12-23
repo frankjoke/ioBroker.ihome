@@ -64,40 +64,13 @@ export interface AdapterPlugin {
   settingsSchema?: PluginSettingDef[];
   /** Optional tab layout over the settings schema. */
   settingsTabs?: SettingsTabDef[];
-  /** Retired: accepted from old manifests and ignored. */
-  bundle?: PluginBundle;
   /** Templates and snippets the plugin owns while installed and enabled. */
   contributions?: PluginContributions;
   /** State declarations and logics the plugin owns while installed. */
   collection?: PluginCollection;
-  /** Non-fatal manifest notes, e.g. a retired bundle field. */
+  /** Non-fatal manifest notes. */
   warnings?: string[];
   code?: string;
-}
-
-export interface PluginBundleControl {
-  /** State path relative to the plugin base, or an absolute state id. */
-  state: string;
-  feature: string;
-  label?: string;
-  unit?: string;
-  role?: string;
-  type?: string;
-  writable?: boolean;
-  transform?: unknown;
-}
-
-export interface PluginBundleDevice {
-  name?: string;
-  type?: string;
-  icon?: string;
-  size?: { w: number; h: number };
-  controls: PluginBundleControl[];
-}
-
-export interface PluginBundle {
-  version: 1;
-  device: PluginBundleDevice;
 }
 
 export interface BuiltinPluginDef {
@@ -180,7 +153,7 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDef[] = [
       "});",
       "```",
       "",
-      "A tracked id uses its host and MAC. Direct options: `mac` (required), `ip`/`host`, `broadcast`, `port` (default 9), `timeout` (ms). An IP cannot find the MAC of a switched-off device; WoL needs the MAC. The old `network.wake` calls still work as aliases.",
+      "A tracked id uses its host and MAC. Direct options: `mac` (required), `ip`/`host`, `broadcast`, `port` (default 9), `timeout` (ms). An IP cannot find the MAC of a switched-off device; WoL needs the MAC. The `network.wake` alias has been removed.",
       "",
       "**From an HTML tile**",
       "",
@@ -206,7 +179,7 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDef[] = [
               type: "string",
               required: true,
               description:
-                "Short id used by network.info and the network.wake alias, e.g. tv.",
+                "Short id used by network.info, e.g. tv.",
             },
             {
               name: "name",
@@ -710,13 +683,8 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDef[] = [
   },
 ];
 
-/** Ids kept only as call aliases (`network.wake` → `network.info`); a user
- *  plugin must not take them. */
-const RETIRED_PLUGIN_IDS = new Set(["network.wake"]);
-
-/** Retired built-ins: valid for an existing config entry (migration
- *  fallback) but never seeded for new installs. */
-export const LEGACY_BUILTIN_PLUGINS: readonly BuiltinPluginDef[] = [
+/** Metadata for catalog-shipped plugin files (not seeded as builtins). */
+export const CATALOG_PLUGIN_DEFS: readonly BuiltinPluginDef[] = [
   {
     id: "external-access",
     name: "Caddy services",
@@ -910,96 +878,6 @@ export function pluginSettings(
   }
 }
 
-export const MAX_PLUGIN_BUNDLE = 50_000;
-const MAX_BUNDLE_CONTROLS = 100;
-
-/** Strict shape for a plugin's declarative device; `undefined` means invalid. */
-export function pluginBundleOf(value: unknown): PluginBundle | undefined {
-  if (!record(value) || value.version !== 1) return undefined;
-  if (JSON.stringify(value).length > MAX_PLUGIN_BUNDLE) return undefined;
-  if (!record(value.device)) return undefined;
-  const device = value.device;
-  if (!Array.isArray(device.controls)) return undefined;
-  if (
-    device.controls.length < 1 ||
-    device.controls.length > MAX_BUNDLE_CONTROLS
-  ) {
-    return undefined;
-  }
-  const controls: PluginBundleControl[] = [];
-  for (const raw of device.controls) {
-    if (!record(raw)) return undefined;
-    const state = textOf(raw.state, 200);
-    const feature = textOf(raw.feature, 80);
-    if (!state || !feature) return undefined;
-    const control: PluginBundleControl = { state, feature };
-    if (raw.label !== undefined) {
-      const label = textOf(raw.label, 80);
-      if (!label) return undefined;
-      control.label = label;
-    }
-    if (raw.unit !== undefined) {
-      const unit = textOf(raw.unit, 40);
-      if (!unit) return undefined;
-      control.unit = unit;
-    }
-    if (raw.role !== undefined) {
-      const role = textOf(raw.role, 80);
-      if (!role) return undefined;
-      control.role = role;
-    }
-    if (raw.type !== undefined) {
-      const type = textOf(raw.type, 40);
-      if (!type) return undefined;
-      control.type = type;
-    }
-    if (raw.writable !== undefined) {
-      if (typeof raw.writable !== "boolean") return undefined;
-      control.writable = raw.writable;
-    }
-    if (raw.transform !== undefined) {
-      if (!record(raw.transform)) return undefined;
-      control.transform = raw.transform;
-    }
-    controls.push(control);
-  }
-  const result: PluginBundleDevice = { controls };
-  if (device.name !== undefined) {
-    const name = textOf(device.name, 64);
-    if (!name) return undefined;
-    result.name = name;
-  }
-  if (device.type !== undefined) {
-    const type = textOf(device.type, 40);
-    if (!type) return undefined;
-    result.type = type;
-  }
-  if (device.icon !== undefined) {
-    const icon = textOf(device.icon, 200);
-    if (!icon) return undefined;
-    result.icon = icon;
-  }
-  if (device.size !== undefined) {
-    if (!record(device.size)) return undefined;
-    const w = device.size.w;
-    const h = device.size.h;
-    if (
-      typeof w !== "number" ||
-      typeof h !== "number" ||
-      !Number.isInteger(w) ||
-      !Number.isInteger(h) ||
-      w < 1 ||
-      w > 20 ||
-      h < 1 ||
-      h > 10
-    ) {
-      return undefined;
-    }
-    result.size = { w, h };
-  }
-  return { version: 1, device: result };
-}
-
 export function validPluginId(value: unknown): value is string {
   return typeof value === "string" && ID.test(value);
 }
@@ -1018,7 +896,6 @@ function validEntry(
   if (!record(value)) return null;
   const id = typeof value.id === "string" ? value.id : "";
   if (!validPluginId(id)) return null;
-  if (RETIRED_PLUGIN_IDS.has(id)) return null;
   const name = typeof value.name === "string" ? value.name.trim() : "";
   if (!name || name.length > 64) return null;
   if (value.enabled !== undefined && typeof value.enabled !== "boolean") {
@@ -1028,10 +905,8 @@ function validEntry(
   const builtin = builtinDef(id, builtins);
   const settings = pluginSettings(value.settings);
   if (value.builtin === true) {
-    // A retired built-in keeps validating until the migration turns it into a
-    // file plugin; a user entry must not use a shipped built-in id.
-    const def = builtin ?? builtinDef(id, LEGACY_BUILTIN_PLUGINS);
-    if (!def) return null;
+    if (!builtin) return null;
+    const def = builtin;
     return {
       id,
       name: def.name,
@@ -1049,9 +924,7 @@ function validEntry(
       code: undefined,
     };
   }
-  // A shipped builtin id is reserved for its implementation; a retired one
-  // becomes an ordinary file plugin after the migration.
-  if (builtin && !builtinDef(id, LEGACY_BUILTIN_PLUGINS)) return null;
+  if (builtin) return null;
 
   // Code may live in `ihome.meta/plugins/<id>/index.js`; the config entry
   // then carries only the runtime flags.
@@ -1071,9 +944,6 @@ function validEntry(
         ? parseSettingsTabs(value.settingsTabs, settingsSchema)
         : undefined;
   if (value.settingsTabs !== undefined && !settingsTabs) return null;
-  const bundle =
-    value.bundle === undefined ? undefined : pluginBundleOf(value.bundle);
-  if (value.bundle !== undefined && !bundle) return null;
   return {
     id,
     name,
@@ -1087,7 +957,6 @@ function validEntry(
     ...(settings ? { settings } : {}),
     ...(settingsSchema ? { settingsSchema } : {}),
     ...(settingsTabs ? { settingsTabs } : {}),
-    ...(bundle ? { bundle } : {}),
     ...(code ? { code } : {}),
   };
 }

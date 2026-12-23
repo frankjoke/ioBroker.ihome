@@ -25,14 +25,16 @@ The dashboard stores its documents in the adapter's own namespace, as JSON state
 
 | State | Content |
 |-------|---------|
-| `ihome.0.config.pageList` | pages and tile layout |
-| `ihome.0.config.deviceList` | known devices |
-| `ihome.0.config.templateList` | tile templates |
-| `ihome.0.config.formulaList` | formula definitions |
+| `ihome.0.config.pageList` | pages, sections, tiles and slots |
+| `ihome.0.config.logicList` | logics/actions plus logic and API templates |
+| `ihome.0.config.variableList` | global variables |
+| `ihome.0.config.functionList` | reusable function snippets |
+| `ihome.0.config.overrideList` | source repairs and derived values |
+| `ihome.0.config.iconPool` | icon library and role/template defaults |
 
-On first start the adapter fills an empty `ihome.0.config.*` from the old test namespace
-`0_userdata.0.Test.AiHome.*` (and from the early `ihome.0.*` root states, which are removed
-afterwards). The old test states are left untouched.
+Tile and bundle templates live as one JSON file each under
+`ihome.meta/templates/<kind>/<id>.json`; plugins live under
+`ihome.meta/plugins/<id>/` (`plugin.json` + `index.js`).
 
 The UI connects to socket.io on port `8081` of the host that served the page. For reverse-proxy or
 non-standard setups, open the dashboard as `…/ihome/index.html?socket=wss://host/path/socket.io`.
@@ -72,10 +74,10 @@ fetchJson("https://api.example/price", (data, error) => {
 10 s; a logic waits on at most 10 requests. An optional third argument accepts
 `{ method, headers, body }`.
 
-## Device templates
+## Device templates (API)
 
-**Logic → Device templates** defines a JS object once and generates the states
-plus one machine for a JSON/HTTP device. The object has `params`, an
+**Templates → API (Logic + Device)** defines a JS object once and generates the
+states plus one machine for a JSON/HTTP device. The object has `params`, an
 `itemList`, and pure `readRequest(params)` / `writeRequest(value, item, params)`
 functions that return `{ url, options }`. Each item defines its state (`name`,
 `type`, `role`, `unit`, `states`, `readOnly`, …) and its mapping (`source`,
@@ -97,11 +99,11 @@ power, voltage and current, and needs no HTTP.
 ## Templates page
 
 The cogs menu’s **Templates** page groups the reusable definitions by type:
-Formula, Function, Device, Logic and Logic + device. Formula and Function
-templates are selected from their entry forms; Device, Logic and Logic + device
-templates are applied. Phase 1 provides the page, the Formula/Function editors
-and the Device/Logic definitions; Apply flows for Device/Logic and the composed
-Samsung bundle follow.
+Device (visual tile templates), Logic, Bundle, and API (Logic + Device).
+Templates are stored as files under `ihome.meta/templates/<kind>/<id>.json`
+(the file kind `device` holds the role-based tile templates); formulas and
+functions are edited from their entry forms, and Device/Logic/Bundle/API
+templates are applied from the list.
 
 The generated states and logic are unlinked copies: editing the template later
 does not touch them, and the template stays available for another device.

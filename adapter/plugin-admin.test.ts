@@ -185,7 +185,7 @@ describe("pluginView", () => {
     ).toBeUndefined();
   });
 
-  it("exposes contribution counts and warnings, not the retired bundle", () => {
+  it("exposes contribution counts and warnings", () => {
     const contributions = {
       tiles: [
         { id: "pair", name: "Pair", type: "Custom", features: [], slots: [] },

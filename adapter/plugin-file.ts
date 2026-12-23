@@ -14,7 +14,6 @@ import {
   settingsProblem,
   validPluginId,
   type BuiltinPluginDef,
-  type PluginBundle,
   type PluginContributions,
   type PluginSettingDef,
   type SettingsTabDef,
@@ -40,8 +39,6 @@ export interface ImportedPlugin {
   settings?: Record<string, unknown>;
   settingsSchema?: PluginSettingDef[];
   settingsTabs?: SettingsTabDef[];
-  /** Retired: accepted from old files and ignored. */
-  bundle?: PluginBundle;
   contributions?: PluginContributions;
   /** State declarations and logics the plugin owns while installed. */
   collection?: PluginCollection;
@@ -56,9 +53,6 @@ export interface PluginFile {
 
 export const PLUGIN_FILE_FORMAT = "ihome-plugin";
 export const PLUGIN_FILE_VERSION = 1;
-export const BUNDLE_WARNING =
-  "The device bundle field is retired and was ignored; use contributions instead.";
-
 function record(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value);
 }
@@ -71,7 +65,7 @@ function problem(message: string): { problem: string } {
 export function parsePluginFile(
   raw: unknown,
   builtins: readonly BuiltinPluginDef[] = BUILTIN_PLUGINS,
-): { plugin: ImportedPlugin; warnings?: string[] } | { problem: string } {
+): { plugin: ImportedPlugin } | { problem: string } {
   let value = raw;
   if (typeof value === "string") {
     try {
@@ -133,7 +127,6 @@ export function parsePluginFile(
         ...(settings ? { settings } : {}),
         code: "",
       },
-      ...(plugin.bundle !== undefined ? { warnings: [BUNDLE_WARNING] } : {}),
     };
   }
   if (plugin.builtin === true) {
@@ -219,7 +212,6 @@ export function parsePluginFile(
   if (!code.trim() && !contributions && !collection) {
     return problem("The plugin needs code, contributions or a collection.");
   }
-  const warnings = plugin.bundle !== undefined ? [BUNDLE_WARNING] : [];
 
   const timeoutMs =
     typeof plugin.timeoutMs === "number"
@@ -273,7 +265,6 @@ export function parsePluginFile(
       ...(contributions ? { contributions } : {}),
       ...(collection ? { collection } : {}),
     },
-    ...(warnings.length > 0 ? { warnings } : {}),
   };
 }
 

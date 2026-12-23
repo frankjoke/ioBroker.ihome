@@ -96,33 +96,6 @@ describe("parsePluginFile", () => {
     ).toMatchObject({ problem: expect.any(String) });
   });
 
-  it("accepts a retired device bundle with a warning and drops it", () => {
-    const bundle = {
-      version: 1 as const,
-      device: {
-        name: "NUT UPS",
-        type: "Custom",
-        controls: [
-          {
-            state: "battery.charge",
-            feature: "value",
-            label: "Battery",
-            unit: "%",
-          },
-        ],
-      },
-    };
-    const result = parsePluginFile({
-      ...base,
-      plugin: { ...base.plugin, bundle },
-    });
-    expect("plugin" in result && result.plugin.bundle).toBeUndefined();
-    expect("plugin" in result && result.warnings?.[0]).toMatch(/bundle/i);
-    expect(
-      parsePluginFile({ ...base, plugin: { ...base.plugin, bundle: {} } }),
-    ).toMatchObject({ warnings: [expect.stringMatching(/bundle/i)] });
-  });
-
   it("parses a content-only plugin with a contribution", () => {
     const contributions = {
       tiles: [
@@ -315,7 +288,7 @@ it("rejects a malformed version", () => {
   }
 });
 
-it("accepts the retired external-access id as a user plugin", () => {
+it("accepts the external-access id as a user plugin", () => {
   const parsed = parsePluginFile({
     format: "ihome-plugin",
     version: 1,

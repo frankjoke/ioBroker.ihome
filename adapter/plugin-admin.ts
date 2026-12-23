@@ -58,7 +58,7 @@ export interface PluginView {
   contributions?: ContributionSummary;
   /** Counts of the items the plugin owns; bodies stay in the manifest. */
   collection?: { states: number; logics: number; tiles: number; uses: number };
-  /** Non-fatal manifest notes, e.g. a retired bundle field. */
+  /** Non-fatal manifest notes. */
   warnings?: string[];
   status: PluginViewStatus;
   hotSettings: boolean;
