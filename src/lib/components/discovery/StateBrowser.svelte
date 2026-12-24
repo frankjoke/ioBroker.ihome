@@ -6,9 +6,11 @@
     buildStateTree,
     buildVariableNode,
     collectVisibleLeaves,
+    clipboardSearchCandidate,
     adapterOf,
     firstState,
   } from "#lib/config/state-tree.ts";
+  import { readClipboardText } from "#lib/utils/clipboard.ts";
   import { getVariables } from "#lib/stores/variables.svelte.ts";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import { fetchPickerValues } from "#lib/picker-values.svelte.js";
@@ -95,6 +97,7 @@
   let tab = $state<Tab>("states");
   /** The states results box, so a searched/picked line can be scrolled to. */
   let resultsEl = $state<HTMLElement>();
+  let searchInput = $state<HTMLInputElement>();
   /** The override sub-lists the user unfolded (keyed by real state id). */
   const expandedOverrides = new SvelteSet<string>();
   /** The override being added (`override` absent) or edited. */
@@ -251,6 +254,36 @@
   function pick(id: string, overrideId?: string) {
     if (onPick) onPick(id, overrideId);
     else onToggle(id);
+  }
+
+  /** Clipboard text finds a state by its id/name (or variable/logic name). */
+  function clipboardMatches(text: string): boolean {
+    if (tab === "logic") {
+      return logics.some((logic) =>
+        logic.id.toLowerCase().includes(text.toLowerCase()),
+      );
+    }
+    if (tab === "variables") {
+      return getVariables().some(
+        (v) =>
+          !!v.stateId &&
+          variableMatches(v, objects.get(v.stateId), text),
+      );
+    }
+    const needle = text.toLowerCase().replace(/\s+/g, "");
+    const pool = tab === "options" ? optionStates : allStates;
+    return pool.some((state) =>
+      `${state.id} ${state.obj?.common?.name ?? ""}`
+        .toLowerCase()
+        .replace(/\s+/g, "")
+        .includes(needle),
+    );
+  }
+
+  async function useClipboardSearch(): Promise<void> {
+    const text = clipboardSearchCandidate(await readClipboardText());
+    if (text && clipboardMatches(text)) pickerFilters.search = text;
+    searchInput?.focus();
   }
 
   /** A one-click tree pick: remember its folder for the next open. A variable
@@ -480,11 +513,20 @@
 
 {#if tab === "states"}
   <div class="filters">
-    <input
-      type="search"
-      placeholder="Search id or name…"
-      bind:value={pickerFilters.search}
-    />
+    <div class="search-row">
+      <input
+        type="search"
+        placeholder="Search id or name…"
+        bind:value={pickerFilters.search}
+        bind:this={searchInput}
+      />
+      <IconButton
+        icon="content_paste"
+        label="Use clipboard text as search"
+        title="Use clipboard text as search"
+        onclick={() => void useClipboardSearch()}
+      />
+    </div>
     <select bind:value={pickerFilters.adapter}>
       <option value="">All adapters</option>
       {#each adapters as a (a)}
@@ -536,11 +578,20 @@
   </div>
 {:else if tab === "options"}
   <div class="filters">
-    <input
-      type="search"
-      placeholder="Search id or name…"
-      bind:value={pickerFilters.search}
-    />
+    <div class="search-row">
+      <input
+        type="search"
+        placeholder="Search id or name…"
+        bind:value={pickerFilters.search}
+        bind:this={searchInput}
+      />
+      <IconButton
+        icon="content_paste"
+        label="Use clipboard text as search"
+        title="Use clipboard text as search"
+        onclick={() => void useClipboardSearch()}
+      />
+    </div>
     <select bind:value={pickerFilters.adapter}>
       <option value="">All adapters</option>
       {#each adapters as a (a)}
@@ -592,11 +643,20 @@
   </div>
 {:else if tab === "variables"}
   <div class="filters simple">
-    <input
-      type="search"
-      placeholder="Search variables…"
-      bind:value={pickerFilters.search}
-    />
+    <div class="search-row">
+      <input
+        type="search"
+        placeholder="Search variables…"
+        bind:value={pickerFilters.search}
+        bind:this={searchInput}
+      />
+      <IconButton
+        icon="content_paste"
+        label="Use clipboard text as search"
+        title="Use clipboard text as search"
+        onclick={() => void useClipboardSearch()}
+      />
+    </div>
   </div>
   <div class="results">
     {#if !variableNode}
@@ -627,11 +687,20 @@
   </div>
 {:else}
   <div class="filters simple">
-    <input
-      type="search"
-      placeholder="Search logics…"
-      bind:value={pickerFilters.search}
-    />
+    <div class="search-row">
+      <input
+        type="search"
+        placeholder="Search logics…"
+        bind:value={pickerFilters.search}
+        bind:this={searchInput}
+      />
+      <IconButton
+        icon="content_paste"
+        label="Use clipboard text as search"
+        title="Use clipboard text as search"
+        onclick={() => void useClipboardSearch()}
+      />
+    </div>
   </div>
   <div class="results">
     {#if logicRows.length === 0}
@@ -770,6 +839,17 @@
 
   .filters.simple {
     grid-template-columns: 1fr;
+  }
+
+  .search-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .search-row input {
+    flex: 1 1 auto;
   }
 
   .filters input,

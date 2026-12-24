@@ -1,6 +1,20 @@
 /* global window, document */
 
 /**
+ * Read clipboard text when the browser allows it. Browsers only expose this on
+ * a secure context and may still require a permission grant; plain-http LAN
+ * origins return null so the caller can focus the field instead.
+ */
+export async function readClipboardText(): Promise<string | null> {
+  if (!navigator.clipboard?.readText || !window.isSecureContext) return null;
+  try {
+    return await navigator.clipboard.readText();
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Copy text with the async Clipboard API, falling back to `execCommand` on a
  * plain-http origin (the LAN PWA), where `navigator.clipboard` is blocked.
  */

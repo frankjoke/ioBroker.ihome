@@ -76,6 +76,14 @@ function searchKey(text: string): string {
     .replace(/\s+/g, "");
 }
 
+/** Clipboard text usable as a picker search: one trimmed line, max 200 chars. */
+export function clipboardSearchCandidate(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const text = raw.trim();
+  if (!text || text.length > 200 || /[\r\n]/.test(text)) return null;
+  return text;
+}
+
 export function applyFilters(
   states: StateRef[],
   filters: StateFilters,

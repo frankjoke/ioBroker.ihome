@@ -5,6 +5,7 @@ import {
   buildStateTree,
   buildVariableNode,
   collectVisibleLeaves,
+  clipboardSearchCandidate,
   ancestorObjects,
   parentName,
   nodeKey,
@@ -335,6 +336,14 @@ it("builds the _Variables group from state variables, named as states", () => {
       objects,
     ),
   ).toBeNull();
+});
+
+it("sanitizes clipboard text for the picker search", () => {
+  expect(clipboardSearchCandidate("  zigbee.0.temp  ")).toBe("zigbee.0.temp");
+  expect(clipboardSearchCandidate("")).toBeNull();
+  expect(clipboardSearchCandidate("one\ntwo")).toBeNull();
+  expect(clipboardSearchCandidate(null)).toBeNull();
+  expect(clipboardSearchCandidate("x".repeat(201))).toBeNull();
 });
 
 it("fetches a variable leaf's value from the real state behind it", () => {
