@@ -34,7 +34,15 @@ const doc: LogicDocument = {
 it("parses a JSON string or object and rejects everything else", () => {
   expect(parseLogicDocument(JSON.stringify(doc))?.logics).toHaveLength(1);
   expect(parseLogicDocument(doc)?.logics).toHaveLength(1);
-  for (const bad of [null, "", "{bad", "[1,2]", { version: 4, logics: [] }]) {
+  for (const bad of [
+    null,
+    "",
+    "{bad",
+    "[1,2]",
+    { version: 1, logics: [] },
+    { version: 2, logics: [] },
+    { version: 4, logics: [] },
+  ]) {
     expect(parseLogicDocument(bad)).toBeNull();
   }
 });
@@ -47,23 +55,6 @@ it("reads a never-written document as empty, not unreadable", () => {
     expect(logicDocumentValue(broken)).toBeNull();
   }
   expect(logicDocumentValue(JSON.stringify(doc))?.logics).toHaveLength(1);
-});
-
-it("migrates a v1 document in memory", () => {
-  const v1 = {
-    version: 1,
-    logics: [
-      {
-        id: "f",
-        name: "F",
-        kind: "function",
-        expr: { op: "add", left: { ref: "a" }, right: { const: 1 } },
-      },
-    ],
-  };
-  const parsed = parseLogicDocument(v1);
-  expect(parsed?.version).toBe(3);
-  expect(parsed?.logics[0]).toMatchObject({ expr: { code: 'get("a") + 1' } });
 });
 
 it("accepts a managed marker", () => {
@@ -717,93 +708,6 @@ it("warns that continue cannot outlive a goto in a goto-mode row", () => {
   expect(
     withRow({ continue: true, mode: "function", goto: "B", do: { code: "" } }),
   ).toEqual([]);
-});
-
-it("migrates a v2 document with actions to v3", () => {
-  const v2 = {
-    version: 2,
-    logics: [
-      {
-        id: "m",
-        name: "M",
-        kind: "machine",
-        inputs: {
-          e: { from: { type: "state", ref: "0_userdata.0.E" }, kind: "event" },
-        },
-        output: { scope: "memory" },
-        states: {
-          A: {
-            enter: [{ log: { text: "hi" } }],
-            on: [
-              {
-                on: "e",
-                do: [
-                  {
-                    set: {
-                      target: { ref: "0_userdata.0.X" },
-                      value: { code: "1" },
-                    },
-                  },
-                ],
-              },
-            ],
-          },
-        },
-      },
-    ],
-  };
-  const parsed = parseLogicDocument(v2)!;
-  expect(parsed.version).toBe(3);
-  const state = (parsed.logics[0] as MachineLogic).states.A;
-  expect(state.enter).toEqual({ code: 'log("hi")' });
-  expect(state.on![0]).toMatchObject({
-    mode: "function",
-    do: { code: expect.stringContaining('set("0_userdata.0.X"') },
-  });
-  expect(validateLogicDocument(parsed)).toEqual([]);
-});
-
-it("migrates a v1 document with actions to v3", () => {
-  const v1 = {
-    version: 1,
-    logics: [
-      {
-        id: "m",
-        name: "M",
-        kind: "machine",
-        inputs: {
-          e: { from: { type: "state", ref: "0_userdata.0.E" }, kind: "event" },
-        },
-        output: { scope: "memory" },
-        states: {
-          A: {
-            on: [
-              {
-                on: "e",
-                do: [
-                  {
-                    set: {
-                      target: { ref: "0_userdata.0.X" },
-                      value: {
-                        op: "add",
-                        left: { ref: "e" },
-                        right: { const: 1 },
-                      },
-                    },
-                  },
-                ],
-              },
-            ],
-          },
-        },
-      },
-    ],
-  };
-  const parsed = parseLogicDocument(v1)!;
-  expect(parsed.version).toBe(3);
-  const row = (parsed.logics[0] as MachineLogic).states.A.on![0];
-  expect(row.mode).toBe("function");
-  expect(row.do?.code).toContain('set("0_userdata.0.X"');
 });
 
 it("accepts object outputs on function and machine logics", () => {

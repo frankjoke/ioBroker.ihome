@@ -3,10 +3,8 @@
 // storage keys the app keeps are its cache, never the truth (settings-ops.ts
 // owns what a document may contain, +layout.svelte mirrors it into the cache).
 
-import { DEFAULT_PIN } from "#lib/config/pin.svelte.ts";
 import {
   mergeSettings,
-  missingPin,
   parseSettings,
   settingsDocument,
   type Settings,
@@ -55,10 +53,9 @@ async function ensureSettingsObject() {
 }
 
 /**
- * The one write path (seed and user changes alike): merge, take the change in
- * memory, write, then hand the document to the applier. Immediate — settings
- * change only on a deliberate action, and the forced-PIN flow reloads right
- * after; a debounce would lose that write.
+ * The one write path: merge, take the change in memory, write, then hand the
+ * document to the applier. Immediate — settings change only on a deliberate
+ * action; a debounce would lose that write.
  */
 async function writeDocument(patch: Partial<Settings>): Promise<boolean> {
   const next = mergeSettings(settings, patch);
@@ -129,9 +126,9 @@ export function initSettings(
         st = await ioBroker.getState(settingsId(), true);
       }
       if (!st) {
-        // The object was ensured above and two reads found no value: an empty
-        // document. Seed it, then read it back to attach the update handler.
-        if (!(await writeDocument({ pin: DEFAULT_PIN }))) {
+        // The object was ensured above and two reads found no value: seed an
+        // empty document, then read it back to attach the update handler.
+        if (!(await writeDocument({}))) {
           initPromise = null;
           return;
         }
@@ -153,9 +150,6 @@ export function initSettings(
         settings = parsed;
         loaded = true;
         applier?.(settings);
-        // A document without a valid PIN is seeded again, whichever device
-        // removed it (the rule belongs to the document, not to the first load).
-        if (missingPin(parsed)) void writeDocument({ pin: DEFAULT_PIN });
         return true;
       };
       const doc = settingsDocument(st.value);
@@ -165,9 +159,6 @@ export function initSettings(
       }
       settings = doc;
       loaded = true;
-      if (missingPin(doc)) {
-        await writeDocument({ pin: DEFAULT_PIN });
-      }
       applier?.(getSettings());
     })().catch((e) => {
       console.error("initSettings:", e);

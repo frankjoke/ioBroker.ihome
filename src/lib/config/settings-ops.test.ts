@@ -2,7 +2,6 @@ import { it, expect } from "vitest";
 import {
   effectiveHidePencil,
   mergeSettings,
-  missingPin,
   parseSettings,
   settingsDocument,
 } from "#lib/config/settings-ops.ts";
@@ -39,13 +38,6 @@ it("mergeSettings keeps unknown keys and never mutates its inputs", () => {
   });
   expect(current).toEqual({ pin: "1234", future: 7 });
   expect(patch).toEqual({ lockPencil: true });
-});
-
-it("missingPin counts anything that is not a valid PIN", () => {
-  expect(missingPin({})).toBe(true);
-  expect(missingPin({ pin: "12" })).toBe(true);
-  expect(missingPin({ pin: 1234 })).toBe(true); // a number is not a PIN
-  expect(missingPin({ pin: "1234" })).toBe(false);
 });
 
 it("effectiveHidePencil hides only for a real boolean true", () => {

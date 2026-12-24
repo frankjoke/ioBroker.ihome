@@ -179,7 +179,6 @@ export function makeUser(name: string, role: UserRole = "ui"): IhomeUser {
 }
 
 export function seedUserDocument(
-  settingsPin: unknown,
   now: number,
   token: string,
 ): UserListDocument {
@@ -192,9 +191,6 @@ export function seedUserDocument(
         role: "admin",
         enabled: true,
         token,
-        ...(isValidPin(settingsPin)
-          ? { configPin: { kind: "static", value: settingsPin } as PinDef }
-          : {}),
       },
     ],
   };

@@ -5,8 +5,6 @@ import {
   extractGotos,
   extractRefCalls,
 } from "./expr-code";
-import { migrateActionDocument } from "./migrate-actions";
-import { migrateDocument } from "./migrate-expr";
 import { isAstroEvent, parseCronAt } from "./timer-ops";
 import { OPERATORS } from "./types";
 import type {
@@ -30,9 +28,8 @@ export interface Issue {
 
 /**
  * The document as the adapter and the SPA may use it, or null when it is not
- * one: not JSON, not an object, not `version: 1`/`2`/`3`, or no `logics` array. A
- * v1 document is migrated in memory. A null is never a reason to write: the
- * caller leaves the stored document alone.
+ * one: not JSON, not an object, not `version: 3`, or no `logics` array. A null
+ * is never a reason to write: the caller leaves the stored document alone.
  */
 export function parseLogicDocument(raw: unknown): LogicDocument | null {
   let value = raw;
@@ -49,20 +46,6 @@ export function parseLogicDocument(raw: unknown): LogicDocument | null {
   const doc = value as { version?: unknown; logics?: unknown };
   if (doc.version === 3 && Array.isArray(doc.logics)) {
     return doc as LogicDocument;
-  }
-  if (doc.version === 2 && Array.isArray(doc.logics)) {
-    try {
-      return migrateActionDocument(value);
-    } catch {
-      return null;
-    }
-  }
-  if (doc.version === 1 && Array.isArray(doc.logics)) {
-    try {
-      return migrateActionDocument(migrateDocument(value));
-    } catch {
-      return null;
-    }
   }
   return null;
 }

@@ -1,8 +1,5 @@
-// Everything the settings document is allowed to be: parse, merge, and the
-// legacy PIN seeding predicate. The store and the layout call this module
-// instead of restating them.
-
-import { isValidPin } from "#lib/config/pin.svelte.ts";
+// Everything the settings document is allowed to be: parse and merge. The
+// store and the layout call this module instead of restating them.
 
 export type Settings = Record<string, unknown>;
 
@@ -32,10 +29,6 @@ export function mergeSettings(
   patch: Partial<Settings>,
 ): Settings {
   return { ...current, ...patch };
-}
-
-export function missingPin(settings: Settings): boolean {
-  return !isValidPin(settings.pin);
 }
 
 /** The UI page's "hide the pencil" flag. */

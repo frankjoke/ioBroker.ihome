@@ -4,7 +4,6 @@
 import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import { configId } from "#lib/config/config-id.ts";
 import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
-import { getSettings, initSettings } from "#lib/stores/settings.svelte.ts";
 import {
   generateToken,
   parseUserList,
@@ -96,22 +95,13 @@ export function initUsers(): Promise<void> {
       } catch (error) {
         console.error("initUsers ensureUsersObject:", error);
       }
-      try {
-        await initSettings();
-      } catch {
-        /* fall back to no migrated PIN */
-      }
       let st = await ioBroker.getState(userListId(), true);
       if (!st) {
         await ioBroker.wait(300);
         st = await ioBroker.getState(userListId(), true);
       }
       if (!st) {
-        const seeded = seedUserDocument(
-          getSettings().pin,
-          Date.now(),
-          generateToken(),
-        );
+        const seeded = seedUserDocument(Date.now(), generateToken());
         if (await writeDocument(seeded)) loadKind = "loaded";
         st = await ioBroker.getState(userListId(), true);
         if (!st) {
@@ -138,11 +128,7 @@ export function initUsers(): Promise<void> {
         return true;
       };
       if (st.value == null || st.value === "") {
-        const seeded = seedUserDocument(
-          getSettings().pin,
-          Date.now(),
-          generateToken(),
-        );
+        const seeded = seedUserDocument(Date.now(), generateToken());
         if (await writeDocument(seeded)) {
           document = seeded;
           loadKind = "loaded";

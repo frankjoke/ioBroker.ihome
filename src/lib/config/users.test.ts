@@ -97,8 +97,8 @@ it("parses valid documents and rejects malformed ones", () => {
   ).toBeNull();
 });
 
-it("seeds admin and carries a configured settings pin", () => {
-  const seeded = seedUserDocument("9876", 123, "fixed-token");
+it("seeds an admin without PINs", () => {
+  const seeded = seedUserDocument(123, "fixed-token");
   expect(seeded.version).toBe(1);
   expect(seeded.updatedAt).toBe(123);
   expect(seeded.users).toHaveLength(1);
@@ -107,14 +107,9 @@ it("seeds admin and carries a configured settings pin", () => {
     role: "admin",
     enabled: true,
     token: "fixed-token",
-    configPin: { kind: "static", value: "9876" },
   });
   expect(seeded.users[0].uiPin).toBeUndefined();
-  expect(seedUserDocument("4321", 123, "t").users[0].configPin).toEqual({
-    kind: "static",
-    value: "4321",
-  });
-  expect(seedUserDocument(undefined, 123, "t").users[0].configPin).toBeUndefined();
+  expect(seeded.users[0].configPin).toBeUndefined();
 });
 
 it("generates URL-safe tokens", () => {

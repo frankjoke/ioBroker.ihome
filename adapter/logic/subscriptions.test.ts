@@ -5,7 +5,7 @@ import { createHarness } from "./testing";
 import type { LogicDocument } from "./types";
 
 const logicDoc = (ref: string): LogicDocument => ({
-  version: 2,
+  version: 3,
   logics: [
     {
       id: "watch",
@@ -37,7 +37,7 @@ it("drops a deleted logic's states from the subscription set", () => {
   const before = engine.subscriptions();
   expect(before).toEqual(["0_userdata.0.X"]);
 
-  const empty = createEngine({ version: 2, logics: [] }, h.deps);
+  const empty = createEngine({ version: 3, logics: [] }, h.deps);
   expect(empty.subscriptions()).toEqual([]);
   expect(subscriptionDiff(before, empty.subscriptions(), "ihome.0")).toEqual({
     own: { add: [], remove: [] },
