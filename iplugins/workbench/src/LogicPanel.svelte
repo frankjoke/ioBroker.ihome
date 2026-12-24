@@ -437,6 +437,12 @@
     draft = null;
   }
 
+  /** Open a logic, or close it again when it is already open. */
+  function toggleLogic(logic: LogicDef) {
+    if (selectedId === logic.id) closeEditor();
+    else select(logic);
+  }
+
   /** The whole line opens/closes its item — except the actions and any control
    *  (buttons, the checkboxes). */
   function onLineClick(event: MouseEvent, logic: LogicDef) {
@@ -446,8 +452,7 @@
     ) {
       return;
     }
-    if (selectedId === logic.id) closeEditor();
-    else select(logic);
+    toggleLogic(logic);
   }
 
   // The adapter publishes each logic's live readout as `info.logic`; the list
@@ -721,7 +726,7 @@
           open && draft ? draft.description : logic.description}
         <div class="item" class:open>
           <!-- The free line area is a mouse convenience: keyboard users open/close
-               with the name button and close with the ×. -->
+               with the name button. -->
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <!-- svelte-ignore a11y_no_static_element_interactions -->
           <div class="item-line" onclick={(e) => onLineClick(e, logic)}>
@@ -735,7 +740,12 @@
                 >{logic.kind === "machine" ? "account_tree" : "calculate"}</span
               >
             </span>
-            <button type="button" class="name" onclick={() => select(logic)}>
+            <button
+              type="button"
+              class="name"
+              aria-expanded={open}
+              onclick={() => toggleLogic(logic)}
+            >
               {logic.id}
             </button>
             <span
