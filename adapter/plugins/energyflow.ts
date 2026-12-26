@@ -45,7 +45,15 @@ export const ENERGYFLOW_SETTINGS_SCHEMA: PluginSettingDef[] = [
         { name: "label", label: "Label", type: "string" },
         { name: "icon", label: "Icon", type: "icon" },
         { name: "bgColor", label: "Background", type: "color" },
-        { name: "borderColor", label: "Border", type: "color" },
+        { name: "borderColor", label: "Border colour", type: "color" },
+        {
+          name: "borderWidth",
+          label: "Border width",
+          type: "select",
+          options: ["0", "1", "2", "3", "4", "5"],
+          default: "1",
+          description: "0 = no border.",
+        },
         { name: "state", label: "Main state", type: "state" },
         {
           name: "unit",
@@ -409,6 +417,7 @@ const ENERGYFLOW_TILE_HTML = `<!doctype html>
       }
       rec.el.style.background = cell.bgColor || "";
       rec.el.style.borderColor = cell.borderColor || "";
+      rec.el.style.borderWidth = cell.borderWidth > 0 ? cell.borderWidth + "px" : "0";
       if (cell.level === null || cell.level === undefined) {
         rec.level.classList.add("hidden");
       } else {

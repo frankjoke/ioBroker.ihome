@@ -49,6 +49,7 @@ it("normalizes cells and lines and drops invalid coordinates", () => {
     state: "ihome.0.Solar.Power",
     unit: "W",
     decimals: 1,
+    borderWidth: 1,
   });
   // Later entry for the same row/col replaces the earlier one.
   expect(settings.cells[1]).toMatchObject({ row: 1, col: 2, label: "Second" });
@@ -131,6 +132,23 @@ it("resolves line from/to cell keys to the defined cells' grid points", () => {
     color: "#112233",
     dotColor: "#ff0000",
   });
+});
+
+it("normalizes cell border width from 0 to 5", () => {
+  const widths = normalizeEnergySettings({
+    cells: [
+      { ...CELL, col: "1", borderWidth: "0" },
+      { ...CELL, col: "2", borderWidth: "3" },
+      { ...CELL, col: "3", borderWidth: 9 },
+      { ...CELL, col: "4", borderWidth: "bad" },
+    ],
+  }).cells;
+  expect(widths.map((cell) => cell.borderWidth)).toEqual([0, 3, 5, 1]);
+  const view = buildEnergyView(
+    normalizeEnergySettings({ cells: [{ ...CELL, borderWidth: "0" }] }),
+    { "ihome.0.Solar.Power": 100 },
+  );
+  expect(view.cells[0].borderWidth).toBe(0);
 });
 
 it("formats values with decimals, units and fallbacks", () => {

@@ -18,6 +18,7 @@ export interface EnergyCellConfig {
   levelColor: string;
   bgColor: string;
   borderColor: string;
+  borderWidth: number;
 }
 
 export interface EnergyLineConfig {
@@ -50,6 +51,7 @@ export interface EnergyViewCell {
   level: number | null;
   bgColor: string;
   borderColor: string;
+  borderWidth: number;
   levelColor: string;
 }
 
@@ -104,6 +106,17 @@ function coord(value: unknown, max: number): number | null {
   return n;
 }
 
+function borderWidthOf(value: unknown): number {
+  const n =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number(value)
+        : NaN;
+  if (!Number.isFinite(n)) return 1;
+  return Math.min(5, Math.max(0, Math.round(n)));
+}
+
 function normalizeCell(raw: unknown): EnergyCellConfig | null {
   const cell = record(raw);
   const row = coord(cell.row, 3);
@@ -126,6 +139,7 @@ function normalizeCell(raw: unknown): EnergyCellConfig | null {
     levelColor: text(cell.levelColor),
     bgColor: text(cell.bgColor),
     borderColor: text(cell.borderColor),
+    borderWidth: borderWidthOf(cell.borderWidth),
   };
 }
 
@@ -304,6 +318,7 @@ export function buildEnergyView(
     level: levelFraction(cell, values),
     bgColor: cell.bgColor,
     borderColor: cell.borderColor,
+    borderWidth: cell.borderWidth,
     levelColor: cell.levelColor,
   }));
 

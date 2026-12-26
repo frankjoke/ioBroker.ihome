@@ -64,7 +64,13 @@ it("parses the energy flow settings schema", () => {
   const names = cell.map((field) => field.name);
   expect(names.indexOf("bgColor")).toBe(names.indexOf("icon") + 1);
   expect(names.indexOf("borderColor")).toBe(names.indexOf("icon") + 2);
-  expect(names.indexOf("state")).toBeGreaterThan(names.indexOf("borderColor"));
+  expect(names.indexOf("borderWidth")).toBe(names.indexOf("borderColor") + 1);
+  expect(names.indexOf("state")).toBeGreaterThan(names.indexOf("borderWidth"));
+  expect(cell.find((field) => field.name === "borderWidth")).toMatchObject({
+    type: "select",
+    options: ["0", "1", "2", "3", "4", "5"],
+    default: "1",
+  });
   expect(schema?.[0].slots).toEqual(["row", "col"]);
   const line = (
     schema?.[1].item as {
@@ -122,6 +128,7 @@ it("ships an HTML tile that polls the plugin every 2 seconds", () => {
   expect(html).toContain("htmlIconNode");
   expect(html).toContain("iconHtmlDocument");
   expect(html).not.toContain('value.indexOf("<") !== -1) return null');
+  expect(html).toContain("cell.borderWidth");
   const script = html.slice(
     html.indexOf("<script>") + "<script>".length,
     html.indexOf("</script>"),
