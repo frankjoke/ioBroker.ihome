@@ -99,6 +99,8 @@ it("resolves line from/to cell keys to the defined cells' grid points", () => {
     state: "ihome.0.Solar.Power",
     threshold: 10,
     bidirectional: true,
+    color: "",
+    dotColor: "",
   });
   const view = buildEnergyView(settings, { "ihome.0.Solar.Power": -500 });
   expect(view.lines[0]).toMatchObject({
@@ -107,6 +109,27 @@ it("resolves line from/to cell keys to the defined cells' grid points", () => {
     row2: 1,
     col2: 2,
     active: true,
+    color: "",
+    dotColor: "",
+  });
+  const colored = buildEnergyView(
+    normalizeEnergySettings({
+      cells: [{ ...CELL, row: "1", col: "1" }],
+      lines: [
+        {
+          from: "1-1",
+          to: "1-1",
+          state: "ihome.0.Solar.Power",
+          color: "#112233",
+          dotColor: "#ff0000",
+        },
+      ],
+    }),
+    { "ihome.0.Solar.Power": 500 },
+  );
+  expect(colored.lines[0]).toMatchObject({
+    color: "#112233",
+    dotColor: "#ff0000",
   });
 });
 

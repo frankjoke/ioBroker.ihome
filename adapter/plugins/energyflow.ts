@@ -138,7 +138,13 @@ export const ENERGYFLOW_SETTINGS_SCHEMA: PluginSettingDef[] = [
           default: 1000,
           description: "Absolute value at which the animation is fastest.",
         },
-        { name: "color", label: "Colour", type: "color" },
+        { name: "color", label: "Line colour", type: "color" },
+        {
+          name: "dotColor",
+          label: "Dots colour",
+          type: "color",
+          description: "Empty = the line colour.",
+        },
       ],
     },
   },
@@ -396,8 +402,9 @@ const ENERGYFLOW_TILE_HTML = `<!doctype html>
       recL.flow.classList.toggle("hidden", !on);
       if (on) {
         var color = line.color || "var(--primary-color)";
+        var dotColor = line.dotColor || color;
         recL.base.style.stroke = color;
-        recL.flow.style.stroke = color;
+        recL.flow.style.stroke = dotColor;
         recL.flow.style.animationDuration = line.speedMs + "ms";
       }
     }

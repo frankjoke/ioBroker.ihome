@@ -30,6 +30,7 @@ export interface EnergyLineConfig {
   bidirectional: boolean;
   fullSpeedAt: number;
   color: string;
+  dotColor: string;
 }
 
 export interface EnergySettings {
@@ -60,6 +61,7 @@ export interface EnergyViewLine {
   active: boolean;
   speedMs: number;
   color: string;
+  dotColor: string;
 }
 
 export interface EnergyView {
@@ -172,6 +174,7 @@ function normalizeLine(
     bidirectional: line.bidirectional === true,
     fullSpeedAt: finiteOr(line.fullSpeedAt, 1000),
     color: text(line.color),
+    dotColor: text(line.dotColor),
   };
 }
 
@@ -317,6 +320,7 @@ export function buildEnergyView(
       active,
       speedMs: active ? lineSpeed(line, magnitude) : MAX_LINE_MS,
       color: line.color,
+      dotColor: line.dotColor,
     };
   });
 

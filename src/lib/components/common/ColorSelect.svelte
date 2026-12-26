@@ -56,6 +56,7 @@
   function closeOutside(event: MouseEvent): void {
     if (root && !root.contains(event.target as Node)) {
       open = false;
+      if (editing) commitCustom();
       editing = false;
     }
   }
@@ -132,7 +133,6 @@
         aria-label={`${label} picker`}
         value={isHexColor(value) ? value : customDefault}
         oninput={(e) => onChange(e.currentTarget.value)}
-        onchange={commitCustom}
       />
       <input
         type="text"
@@ -146,7 +146,6 @@
             commitCustom();
           }
         }}
-        onblur={commitCustom}
       />
     </div>
   {/if}

@@ -96,6 +96,7 @@ it("parses the energy flow settings schema", () => {
   expect(lineNames.indexOf("to")).toBeGreaterThan(lineNames.indexOf("state"));
   expect(lineNames).not.toContain("fromRow");
   expect(lineNames).not.toContain("toCol");
+  expect(line.find((field) => field.name === "dotColor")?.type).toBe("color");
 });
 
 it("ships an HTML tile that polls the plugin every 2 seconds", () => {
@@ -114,6 +115,8 @@ it("ships an HTML tile that polls the plugin every 2 seconds", () => {
   expect(html).toContain("parent.getComputedStyle");
   expect(html).toContain("Energy flow plugin not answering");
   expect(html).not.toContain("prefers-reduced-motion");
+  expect(html).toContain("line.dotColor");
+  expect(html).toContain("animation: flow");
   const script = html.slice(
     html.indexOf("<script>") + "<script>".length,
     html.indexOf("</script>"),
