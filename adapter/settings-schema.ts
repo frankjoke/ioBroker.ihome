@@ -37,6 +37,10 @@ export interface SettingsField {
   exactlyOne?: string[];
   /** type: array */
   item?: SettingsArrayItem;
+  /** type: array of objects: fill these sibling select fields with the next
+   *  unused combination of their options when adding a row; the add button is
+   *  disabled when every combination is used. */
+  slots?: string[];
 }
 
 export interface SettingsObjectSchema {
@@ -200,6 +204,7 @@ function fieldOf(
     if (value.action !== "telegram-test" || type !== "string") return null;
     def.action = value.action;
   }
+  if (value.slots !== undefined && type !== "array") return null;
   if (value.options !== undefined) {
     if (type !== "select") return null;
     if (
@@ -240,6 +245,26 @@ function fieldOf(
     const item = arrayItemOf(value.item, depth + 1, state);
     if (!item) return null;
     def.item = item;
+    if (value.slots !== undefined) {
+      if (
+        typeof item === "string" ||
+        !Array.isArray(value.slots) ||
+        value.slots.length === 0 ||
+        value.slots.length > 4 ||
+        !value.slots.every((name) => typeof name === "string")
+      ) {
+        return null;
+      }
+      const names = value.slots as string[];
+      if (new Set(names).size !== names.length) return null;
+      for (const slotName of names) {
+        const slotField = item.fields.find((field) => field.name === slotName);
+        if (!slotField || slotField.type !== "select" || !slotField.options) {
+          return null;
+        }
+      }
+      def.slots = names;
+    }
   }
   return def;
 }

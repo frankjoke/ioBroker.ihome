@@ -61,6 +61,11 @@ it("parses the energy flow settings schema", () => {
   expect(cell.find((field) => field.name === "state")?.type).toBe("state");
   expect(cell.find((field) => field.name === "icon")?.type).toBe("icon");
   expect(cell.find((field) => field.name === "bgColor")?.type).toBe("color");
+  const names = cell.map((field) => field.name);
+  expect(names.indexOf("bgColor")).toBe(names.indexOf("icon") + 1);
+  expect(names.indexOf("borderColor")).toBe(names.indexOf("icon") + 2);
+  expect(names.indexOf("state")).toBeGreaterThan(names.indexOf("borderColor"));
+  expect(schema?.[0].slots).toEqual(["row", "col"]);
   const line = (schema?.[1].item as { fields: Array<{ name: string; type: string }> })
     .fields;
   expect(line.find((field) => field.name === "fromRow")?.type).toBe("select");

@@ -23,6 +23,7 @@ export const ENERGYFLOW_SETTINGS_SCHEMA: PluginSettingDef[] = [
     type: "array",
     description:
       "Grid cells: 5 columns × 3 logical rows. Row 1 is the top cell row, row 2 the middle, row 3 the bottom; lines use the gaps between them.",
+    slots: ["row", "col"],
     item: {
       fields: [
         {
@@ -43,6 +44,8 @@ export const ENERGYFLOW_SETTINGS_SCHEMA: PluginSettingDef[] = [
         },
         { name: "label", label: "Label", type: "string" },
         { name: "icon", label: "Icon", type: "icon" },
+        { name: "bgColor", label: "Background", type: "color" },
+        { name: "borderColor", label: "Border", type: "color" },
         { name: "state", label: "Main state", type: "state" },
         {
           name: "unit",
@@ -73,8 +76,6 @@ export const ENERGYFLOW_SETTINGS_SCHEMA: PluginSettingDef[] = [
         },
         { name: "levelMax", label: "Level max", type: "number" },
         { name: "levelColor", label: "Level colour", type: "color" },
-        { name: "bgColor", label: "Background", type: "color" },
-        { name: "borderColor", label: "Border", type: "color" },
       ],
     },
   },

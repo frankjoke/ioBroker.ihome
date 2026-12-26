@@ -4,6 +4,7 @@
   import type { SettingsField } from "#adapter/settings-schema.ts";
   import {
     itemDefaults,
+    nextFreeSlot,
     objectProblem,
     rowSummary,
     structuredValue,
@@ -31,6 +32,11 @@
     "value" in parsed && Array.isArray(parsed.value) ? parsed.value : [],
   );
   const parsedProblem = $derived("problem" in parsed ? parsed.problem : "");
+  const slotFields = $derived(field.slots ?? []);
+  const nextSlot = $derived(
+    slotFields.length ? nextFreeSlot(item, items, slotFields) : null,
+  );
+  const addDisabled = $derived(slotFields.length > 0 && !nextSlot);
 
   let open = $state<number | null>(null);
   let draft = $state<Record<string, unknown> | null>(null);
@@ -153,12 +159,18 @@
   }
 
   function add(): void {
+    if (addDisabled) return;
+    let row: unknown;
     if (hooks?.createRow) {
-      const row = hooks.createRow();
-      if (row) onchange([...items, row]);
-      return;
+      row = hooks.createRow();
+      if (!row) return;
+    } else {
+      row = itemDefaults(item);
     }
-    onchange([...items, itemDefaults(item)]);
+    if (nextSlot && row && typeof row === "object" && !Array.isArray(row)) {
+      row = { ...(row as Record<string, unknown>), ...nextSlot };
+    }
+    onchange([...items, row]);
   }
 
   function resetJson(): void {
@@ -298,7 +310,11 @@
 
   {#if !parsedProblem}
     <div class="row-actions">
-      <button type="button" class="btn btn-outline btn-sm" onclick={add}
+      <button
+        type="button"
+        class="btn btn-outline btn-sm"
+        disabled={addDisabled}
+        onclick={add}
         >+ Add</button
       >
       {#if objectItem}

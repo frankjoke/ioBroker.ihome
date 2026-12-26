@@ -162,6 +162,49 @@ export function objectProblem(
   return null;
 }
 
+/**
+ * The next unused combination of select options for an array row's slot
+ * fields (in field order, last field varying fastest), or null when every
+ * combination is already used.
+ */
+export function nextFreeSlot(
+  item: SettingsArrayItem,
+  rows: unknown,
+  fields: string[],
+): Record<string, string> | null {
+  if (typeof item !== "object" || fields.length === 0) return null;
+  const options: string[][] = [];
+  for (const name of fields) {
+    const field = item.fields.find((entry) => entry.name === name);
+    if (field?.type !== "select" || !field.options?.length) return null;
+    options.push(field.options);
+  }
+  const used = new Set<string>();
+  if (Array.isArray(rows)) {
+    for (const row of rows) {
+      if (isRecord(row)) {
+        used.add(fields.map((name) => String(row[name] ?? "")).join("\u0000"));
+      }
+    }
+  }
+  const picked: string[] = [];
+  const search = (index: number): string[] | null => {
+    if (index === fields.length) {
+      return used.has(picked.join("\u0000")) ? null : [...picked];
+    }
+    for (const option of options[index]) {
+      picked.push(option);
+      const found = search(index + 1);
+      if (found) return found;
+      picked.pop();
+    }
+    return null;
+  };
+  const found = search(0);
+  if (!found) return null;
+  return Object.fromEntries(fields.map((name, index) => [name, found[index]]));
+}
+
 export function itemDefaults(item: SettingsArrayItem): unknown {
   if (item === "string") return "";
   if (item === "number") return 0;

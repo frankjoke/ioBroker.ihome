@@ -5,6 +5,7 @@ import type {
 } from "#adapter/settings-schema.ts";
 import {
   itemDefaults,
+  nextFreeSlot,
   objectProblem,
   rowSummary,
   structuredValue,
@@ -121,6 +122,69 @@ it("validates state, icon and colour values as text", () => {
       { state: "ihome.0.Logic.power", icon: "bolt" },
     ),
   ).toBe("ihome.0.Logic.power · bolt");
+});
+
+it("finds the next free row/column slot combination", () => {
+  const item = {
+    fields: [
+      {
+        name: "row",
+        label: "Row",
+        type: "select" as const,
+        options: ["1", "2"],
+      },
+      {
+        name: "col",
+        label: "Col",
+        type: "select" as const,
+        options: ["1", "2"],
+      },
+      { name: "label", label: "Label", type: "string" as const },
+    ],
+  };
+  expect(nextFreeSlot(item, [], ["row", "col"])).toEqual({
+    row: "1",
+    col: "1",
+  });
+  expect(
+    nextFreeSlot(item, [{ row: "1", col: "1" }], ["row", "col"]),
+  ).toEqual({ row: "1", col: "2" });
+  expect(
+    nextFreeSlot(
+      item,
+      [
+        { row: "1", col: "1" },
+        { row: "1", col: "2" },
+        { row: "2", col: "1" },
+      ],
+      ["row", "col"],
+    ),
+  ).toEqual({ row: "2", col: "2" });
+  expect(
+    nextFreeSlot(
+      item,
+      [
+        { row: "1", col: "1" },
+        { row: "1", col: "2" },
+        { row: "2", col: "1" },
+        { row: "2", col: "2" },
+      ],
+      ["row", "col"],
+    ),
+  ).toBeNull();
+  // A deleted slot becomes free again; duplicates don't consume two slots.
+  expect(
+    nextFreeSlot(
+      item,
+      [
+        { row: "1", col: "1" },
+        { row: "1", col: "1" },
+        { row: "2", col: "2" },
+      ],
+      ["row", "col"],
+    ),
+  ).toEqual({ row: "1", col: "2" });
+  expect(nextFreeSlot(item, [], ["missing"])).toBeNull();
 });
 
 it("skips required fields that are hidden for the current kind", () => {

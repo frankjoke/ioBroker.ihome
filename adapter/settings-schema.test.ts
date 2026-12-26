@@ -173,6 +173,51 @@ it("accepts state, icon and colour field types", () => {
   ).toMatch(/must be a string/);
 });
 
+it("keeps next-free slot fields on array schemas", () => {
+  const fields = [
+    { name: "row", label: "Row", type: "select", options: ["1", "2"] },
+    { name: "col", label: "Col", type: "select", options: ["1", "2"] },
+    { name: "label", label: "Label", type: "string" },
+  ];
+  const schema = parseSettingsSchema([
+    {
+      name: "cells",
+      label: "Cells",
+      type: "array",
+      slots: ["row", "col"],
+      item: { fields },
+    },
+  ]);
+  expect(schema?.[0].slots).toEqual(["row", "col"]);
+  expect(
+    parseSettingsSchema([
+      {
+        name: "cells",
+        label: "Cells",
+        type: "array",
+        slots: ["label"],
+        item: { fields },
+      },
+    ]),
+  ).toBeUndefined();
+  expect(
+    parseSettingsSchema([
+      {
+        name: "cells",
+        label: "Cells",
+        type: "array",
+        slots: ["missing"],
+        item: { fields },
+      },
+    ]),
+  ).toBeUndefined();
+  expect(
+    parseSettingsSchema([
+      { name: "x", label: "X", type: "string", slots: ["row"] },
+    ]),
+  ).toBeUndefined();
+});
+
 it("accepts a mac lookup only on a string field", () => {
   expect(
     parseSettingsSchema([
