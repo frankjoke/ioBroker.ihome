@@ -66,16 +66,36 @@ it("parses the energy flow settings schema", () => {
   expect(names.indexOf("borderColor")).toBe(names.indexOf("icon") + 2);
   expect(names.indexOf("state")).toBeGreaterThan(names.indexOf("borderColor"));
   expect(schema?.[0].slots).toEqual(["row", "col"]);
-  const line = (schema?.[1].item as { fields: Array<{ name: string; type: string }> })
-    .fields;
-  expect(line.find((field) => field.name === "fromRow")?.type).toBe("select");
+  const line = (
+    schema?.[1].item as {
+      fields: Array<{
+        name: string;
+        type: string;
+        optionsFrom?: Record<string, unknown>;
+      }>;
+    }
+  ).fields;
+  expect(line.find((field) => field.name === "from")?.type).toBe("select");
+  expect(line.find((field) => field.name === "from")?.optionsFrom).toEqual({
+    array: "cells",
+    fields: ["row", "col"],
+    labelField: "label",
+    separator: "-",
+  });
+  expect(line.find((field) => field.name === "to")?.optionsFrom).toEqual({
+    array: "cells",
+    fields: ["row", "col"],
+    labelField: "label",
+    separator: "-",
+  });
   expect(line.find((field) => field.name === "bidirectional")?.type).toBe(
     "boolean",
   );
   const lineNames = line.map((field) => field.name);
-  expect(lineNames.indexOf("state")).toBe(lineNames.indexOf("fromCol") + 1);
-  expect(lineNames.indexOf("toRow")).toBeGreaterThan(lineNames.indexOf("state"));
-  expect(lineNames.indexOf("toCol")).toBe(lineNames.indexOf("toRow") + 1);
+  expect(lineNames.indexOf("state")).toBe(lineNames.indexOf("from") + 1);
+  expect(lineNames.indexOf("to")).toBeGreaterThan(lineNames.indexOf("state"));
+  expect(lineNames).not.toContain("fromRow");
+  expect(lineNames).not.toContain("toCol");
 });
 
 it("ships an HTML tile that polls the plugin every 2 seconds", () => {

@@ -8,6 +8,7 @@ import {
   nextFreeSlot,
   objectProblem,
   rowSummary,
+  selectChoices,
   structuredValue,
   valueProblem,
   visibleFields,
@@ -122,6 +123,49 @@ it("validates state, icon and colour values as text", () => {
       { state: "ihome.0.Logic.power", icon: "bolt" },
     ),
   ).toBe("ihome.0.Logic.power · bolt");
+});
+
+it("builds select choices from sibling array rows", () => {
+  const field: SettingsField = {
+    name: "from",
+    label: "From cell",
+    type: "select",
+    optionsFrom: {
+      array: "cells",
+      fields: ["row", "col"],
+      labelField: "label",
+      separator: "-",
+    },
+  };
+  const context = {
+    cells: [
+      { row: "1", col: "1", label: "Solar" },
+      { row: "1", col: "2" },
+      { row: "2", col: "4", label: "Battery" },
+      { row: "", col: "3" },
+    ],
+  };
+  expect(selectChoices(field, context, "")).toEqual([
+    { value: "1-1", label: "Solar (1 · 1)" },
+    { value: "1-2", label: "1 · 2" },
+    { value: "2-4", label: "Battery (2 · 4)" },
+  ]);
+  // A stored value that no longer matches a cell stays selectable.
+  expect(selectChoices(field, context, "3-5")[0]).toEqual({
+    value: "3-5",
+    label: "3-5",
+  });
+  expect(selectChoices(field, {}, "")).toEqual([]);
+  expect(
+    selectChoices(
+      { name: "mode", label: "Mode", type: "select", options: ["a", "b"] },
+      {},
+      "a",
+    ),
+  ).toEqual([
+    { value: "a", label: "a" },
+    { value: "b", label: "b" },
+  ]);
 });
 
 it("shows a dash placeholder for an empty cell label and skips number defaults", () => {

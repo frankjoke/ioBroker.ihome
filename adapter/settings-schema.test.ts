@@ -218,6 +218,86 @@ it("keeps next-free slot fields on array schemas", () => {
   ).toBeUndefined();
 });
 
+it("accepts dynamic select options from a sibling array", () => {
+  const schema = parseSettingsSchema([
+    {
+      name: "cells",
+      label: "Cells",
+      type: "array",
+      item: {
+        fields: [
+          { name: "row", label: "Row", type: "string" },
+          { name: "col", label: "Col", type: "string" },
+        ],
+      },
+    },
+    {
+      name: "books",
+      label: "Books",
+      type: "array",
+      item: {
+        fields: [
+          {
+            name: "from",
+            label: "From",
+            type: "select",
+            optionsFrom: {
+              array: "cells",
+              fields: ["row", "col"],
+              labelField: "label",
+              separator: "-",
+            },
+          },
+        ],
+      },
+    },
+  ]);
+  expect(schema?.[1].item).toMatchObject({
+    fields: [
+      {
+        name: "from",
+        type: "select",
+        optionsFrom: {
+          array: "cells",
+          fields: ["row", "col"],
+          labelField: "label",
+          separator: "-",
+        },
+      },
+    ],
+  });
+  expect(
+    parseSettingsSchema([
+      {
+        name: "from",
+        label: "From",
+        type: "string",
+        optionsFrom: { array: "cells", fields: ["row"] },
+      },
+    ]),
+  ).toBeUndefined();
+  expect(
+    parseSettingsSchema([
+      {
+        name: "from",
+        label: "From",
+        type: "select",
+        optionsFrom: { array: "cells", fields: [] },
+      },
+    ]),
+  ).toBeUndefined();
+  expect(
+    parseSettingsSchema([
+      {
+        name: "from",
+        label: "From",
+        type: "select",
+        optionsFrom: { fields: ["row"] },
+      },
+    ]),
+  ).toBeUndefined();
+});
+
 it("accepts a mac lookup only on a string field", () => {
   expect(
     parseSettingsSchema([

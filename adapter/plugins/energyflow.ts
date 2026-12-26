@@ -84,24 +84,20 @@ export const ENERGYFLOW_SETTINGS_SCHEMA: PluginSettingDef[] = [
     label: "Lines",
     type: "array",
     description:
-      "Connections between cells. The flow state drives active state, direction and speed.",
+      "Connections between defined cells. The flow state drives active state, direction and speed.",
     item: {
       fields: [
         {
-          name: "fromRow",
-          label: "From row",
+          name: "from",
+          label: "From cell",
           type: "select",
-          options: ROW_OPTIONS,
-          default: "1",
           required: true,
-        },
-        {
-          name: "fromCol",
-          label: "From column",
-          type: "select",
-          options: COL_OPTIONS,
-          default: "1",
-          required: true,
+          optionsFrom: {
+            array: "cells",
+            fields: ["row", "col"],
+            labelField: "label",
+            separator: "-",
+          },
         },
         {
           name: "state",
@@ -111,20 +107,16 @@ export const ENERGYFLOW_SETTINGS_SCHEMA: PluginSettingDef[] = [
           description: "Defaults to the main state of the from cell.",
         },
         {
-          name: "toRow",
-          label: "To row",
+          name: "to",
+          label: "To cell",
           type: "select",
-          options: ROW_OPTIONS,
-          default: "3",
           required: true,
-        },
-        {
-          name: "toCol",
-          label: "To column",
-          type: "select",
-          options: COL_OPTIONS,
-          default: "1",
-          required: true,
+          optionsFrom: {
+            array: "cells",
+            fields: ["row", "col"],
+            labelField: "label",
+            separator: "-",
+          },
         },
         {
           name: "threshold",
@@ -156,7 +148,7 @@ export const ENERGYFLOW_HELP = `A 5-column × 3-row energy flow grid drawn on a 
 
 **Cells** — row 1–3 and column 1–5; label, icon, main state with unit/decimals, optional secondary state, optional level bar (min/max plus optional level state) and background/border colours.
 
-**Lines** — from/to cell coordinates and a signed flow state. A line is active while \`abs(value) > threshold\`. With **Bidirectional** a negative value reverses the direction. The animation reaches fastest speed at \`fullSpeedAt\` (default 1000).
+**Lines** — pick the from and to cells (the grid points come from the selected cells) and a signed flow state. A line is active while \`abs(value) > threshold\`. With **Bidirectional** a negative value reverses the direction. The animation reaches fastest speed at \`fullSpeedAt\` (default 1000).
 
 **Tile** — in the layout editor press **Add tile** and pick **Energy flow** on the **Templates** tab (the tile slot is an HTML slot that polls the \`view\` action every 2 seconds).`;
 

@@ -1,5 +1,5 @@
-// Editor helpers for the energyflow plugin settings: line rows default their
-// flow state to the main state of the from cell.
+// Editor helpers for the energyflow plugin settings: lines select defined
+// cells by their "row-col" key and default their flow state to the from cell.
 
 function coord(value: unknown): number | null {
   const n =
@@ -11,35 +11,50 @@ function coord(value: unknown): number | null {
   return Number.isInteger(n) ? n : null;
 }
 
-export function cellStateAt(
-  cells: unknown,
-  row: unknown,
-  col: unknown,
-): string {
-  const rowNumber = coord(row);
-  const colNumber = coord(col);
-  if (rowNumber === null || colNumber === null || !Array.isArray(cells)) {
-    return "";
-  }
-  for (const entry of cells) {
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
-    const cell = entry as Record<string, unknown>;
-    if (coord(cell.row) === rowNumber && coord(cell.col) === colNumber) {
+function cellEntries(cells: unknown): Array<Record<string, unknown>> {
+  if (!Array.isArray(cells)) return [];
+  return cells.filter(
+    (entry): entry is Record<string, unknown> =>
+      !!entry && typeof entry === "object" && !Array.isArray(entry),
+  );
+}
+
+export function cellKeyOf(row: unknown, col: unknown): string {
+  const rowText = coord(row);
+  const colText = coord(col);
+  if (rowText === null || colText === null) return "";
+  return `${rowText}-${colText}`;
+}
+
+export function cellStateByKey(cells: unknown, key: unknown): string {
+  const text = typeof key === "string" ? key.trim() : "";
+  if (!text) return "";
+  for (const cell of cellEntries(cells)) {
+    if (cellKeyOf(cell.row, cell.col) === text) {
       return typeof cell.state === "string" ? cell.state : "";
     }
   }
   return "";
 }
 
+export function cellStateAt(
+  cells: unknown,
+  row: unknown,
+  col: unknown,
+): string {
+  return cellStateByKey(cells, cellKeyOf(row, col));
+}
+
 export function energyflowLineRow(cells: unknown): Record<string, unknown> {
-  const fromRow = "1";
-  const fromCol = "1";
+  const keys = cellEntries(cells)
+    .map((cell) => cellKeyOf(cell.row, cell.col))
+    .filter((key) => key !== "");
+  const from = keys[0] ?? "";
+  const to = keys.length > 1 ? keys[keys.length - 1] : from;
   return {
-    fromRow,
-    fromCol,
-    state: cellStateAt(cells, fromRow, fromCol),
-    toRow: "3",
-    toCol: "1",
+    from,
+    state: cellStateByKey(cells, from),
+    to,
     threshold: 0,
     bidirectional: false,
     fullSpeedAt: 1000,
@@ -52,9 +67,9 @@ export function followLineFromState(
   previous: Record<string, unknown>,
   cells: unknown,
 ): Record<string, unknown> {
-  if (name !== "fromRow" && name !== "fromCol") return row;
-  const previousDefault = cellStateAt(cells, previous.fromRow, previous.fromCol);
-  const nextDefault = cellStateAt(cells, row.fromRow, row.fromCol);
+  if (name !== "from") return row;
+  const previousDefault = cellStateByKey(cells, previous.from);
+  const nextDefault = cellStateByKey(cells, row.from);
   const current = typeof row.state === "string" ? row.state : "";
   if (current === "" || current === previousDefault) {
     return { ...row, state: nextDefault };

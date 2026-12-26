@@ -14,6 +14,16 @@ export type SettingsFieldType =
   | "object"
   | "array";
 
+export interface SettingsOptionsFrom {
+  /** Sibling array field holding the rows to build options from. */
+  array: string;
+  /** Row fields joined by `separator` to form the stored option value. */
+  fields: string[];
+  /** Optional row field used as the human label. */
+  labelField?: string;
+  separator?: string;
+}
+
 export interface SettingsField {
   name: string;
   label: string;
@@ -22,6 +32,8 @@ export interface SettingsField {
   default?: string | number | boolean;
   placeholder?: string;
   options?: string[];
+  /** type: select — build options from rows of a sibling array field. */
+  optionsFrom?: SettingsOptionsFrom;
   required?: boolean;
   readonly?: boolean;
   /** Show only when a sibling field has this value. */
@@ -217,7 +229,34 @@ function fieldOf(
     }
     def.options = value.options as string[];
   }
-  if (type === "select" && !def.options) return null;
+  if (value.optionsFrom !== undefined) {
+    if (type !== "select" || !record(value.optionsFrom)) return null;
+    const source = value.optionsFrom;
+    const array = textOf(source.array, 64);
+    const fields =
+      Array.isArray(source.fields) &&
+      source.fields.length > 0 &&
+      source.fields.length <= 4 &&
+      source.fields.every((name) => textOf(name, 64))
+        ? (source.fields as string[])
+        : null;
+    if (!array || !fields || new Set(fields).size !== fields.length) {
+      return null;
+    }
+    const optionsFrom: SettingsOptionsFrom = { array, fields };
+    if (source.labelField !== undefined) {
+      const labelField = textOf(source.labelField, 64);
+      if (!labelField) return null;
+      optionsFrom.labelField = labelField;
+    }
+    if (source.separator !== undefined) {
+      const separator = textOf(source.separator, 8);
+      if (!separator) return null;
+      optionsFrom.separator = separator;
+    }
+    def.optionsFrom = optionsFrom;
+  }
+  if (type === "select" && !def.options && !def.optionsFrom) return null;
   if (value.default !== undefined) {
     if (
       typeof value.default !== "string" &&
@@ -227,7 +266,11 @@ function fieldOf(
       return null;
     }
     if (type === "json" && typeof value.default !== "string") return null;
-    if (type === "select" && !def.options?.includes(String(value.default))) {
+    if (
+      type === "select" &&
+      def.options &&
+      !def.options.includes(String(value.default))
+    ) {
       return null;
     }
     if (type === "object" || type === "array") return null;

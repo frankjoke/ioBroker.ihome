@@ -17,11 +17,13 @@
     rows,
     onchange,
     hooks,
+    context = undefined,
   }: {
     field: SettingsField;
     rows: unknown;
     onchange: (next: unknown[]) => void;
     hooks?: ArrayHooks;
+    context?: Record<string, unknown>;
   } = $props();
 
   const item = $derived(field.item!);
@@ -258,6 +260,7 @@
               schema={itemFields}
               value={editorValue(index)}
               onchange={(name, next) => change(index, name, next)}
+              context={context}
             />
           </div>
         {/if}

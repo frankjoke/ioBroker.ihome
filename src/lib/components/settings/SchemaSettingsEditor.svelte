@@ -66,7 +66,13 @@
     {/if}
   </label>
 {:else}
-  <SchemaFields {schema} value={values} onchange={change} {hooks} />
+  <SchemaFields
+    {schema}
+    value={values}
+    onchange={change}
+    {hooks}
+    context={values}
+  />
 {/if}
 
 <style>

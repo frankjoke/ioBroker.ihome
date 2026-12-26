@@ -127,19 +127,40 @@ function normalizeCell(raw: unknown): EnergyCellConfig | null {
   };
 }
 
-function normalizeLine(raw: unknown): EnergyLineConfig | null {
+function cellKey(row: number, col: number): string {
+  return `${row}-${col}`;
+}
+
+function normalizeLine(
+  raw: unknown,
+  cells: Map<string, EnergyCellConfig>,
+): EnergyLineConfig | null {
   const line = record(raw);
-  const fromRow = coord(line.fromRow, 3);
-  const fromCol = coord(line.fromCol, 5);
-  const toRow = coord(line.toRow, 3);
-  const toCol = coord(line.toCol, 5);
-  if (
-    fromRow === null ||
-    fromCol === null ||
-    toRow === null ||
-    toCol === null
-  ) {
-    return null;
+  let fromRow: number | null;
+  let fromCol: number | null;
+  let toRow: number | null;
+  let toCol: number | null;
+  if (line.from !== undefined || line.to !== undefined) {
+    const from = cells.get(String(line.from ?? "").trim());
+    const to = cells.get(String(line.to ?? "").trim());
+    if (!from || !to) return null;
+    fromRow = from.row;
+    fromCol = from.col;
+    toRow = to.row;
+    toCol = to.col;
+  } else {
+    fromRow = coord(line.fromRow, 3);
+    fromCol = coord(line.fromCol, 5);
+    toRow = coord(line.toRow, 3);
+    toCol = coord(line.toCol, 5);
+    if (
+      fromRow === null ||
+      fromCol === null ||
+      toRow === null ||
+      toCol === null
+    ) {
+      return null;
+    }
   }
   return {
     fromRow,
@@ -164,10 +185,13 @@ export function normalizeEnergySettings(raw: unknown): EnergySettings {
       cells.set(`${cell.row}-${cell.col}`, cell);
     }
   }
+  const byKey = new Map(
+    [...cells.values()].map((cell) => [cellKey(cell.row, cell.col), cell]),
+  );
   const lines: EnergyLineConfig[] = [];
   if (Array.isArray(settings.lines)) {
     for (const entry of settings.lines) {
-      const line = normalizeLine(entry);
+      const line = normalizeLine(entry, byKey);
       if (line) lines.push(line);
     }
   }

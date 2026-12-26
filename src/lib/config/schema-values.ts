@@ -233,6 +233,58 @@ export function visibleFields(
   );
 }
 
+export interface SelectChoice {
+  value: string;
+  label: string;
+}
+
+/**
+ * Select choices for a field: static options or values built from sibling
+ * array rows (e.g. energyflow cells → "row-col" with the cell label). A
+ * stored value that is not among the choices stays selectable.
+ */
+export function selectChoices(
+  field: SettingsField,
+  context: Record<string, unknown>,
+  current: unknown,
+): SelectChoice[] {
+  const currentText = typeof current === "string" ? current : "";
+  const source = field.optionsFrom;
+  if (source) {
+    const choices: SelectChoice[] = [];
+    const rows = context[source.array];
+    if (Array.isArray(rows)) {
+      for (const entry of rows) {
+        if (!isRecord(entry)) continue;
+        const parts = source.fields.map((name) =>
+          String(entry[name] ?? "").trim(),
+        );
+        if (parts.some((part) => part === "")) continue;
+        const value = parts.join(source.separator ?? "-");
+        if (choices.some((choice) => choice.value === value)) continue;
+        const labelText = source.labelField
+          ? String(entry[source.labelField] ?? "").trim()
+          : "";
+        const base = parts.join(" · ");
+        choices.push({
+          value,
+          label: labelText ? `${labelText} (${base})` : base,
+        });
+      }
+    }
+    if (
+      currentText &&
+      !choices.some((choice) => choice.value === currentText)
+    ) {
+      choices.unshift({ value: currentText, label: currentText });
+    }
+    return choices;
+  }
+  const options = [...(field.options ?? [])];
+  if (currentText && !options.includes(currentText)) options.unshift(currentText);
+  return options.map((value) => ({ value, label: value }));
+}
+
 export function rowSummary(
   fields: SettingsField[],
   row: Record<string, unknown>,

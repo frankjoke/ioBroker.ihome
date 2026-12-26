@@ -73,6 +73,43 @@ it("normalizes cells and lines and drops invalid coordinates", () => {
   expect(normalizeEnergySettings("nope")).toEqual({ cells: [], lines: [] });
 });
 
+it("resolves line from/to cell keys to the defined cells' grid points", () => {
+  const settings = normalizeEnergySettings({
+    cells: [
+      { ...CELL, row: "1", col: "2", label: "Solar" },
+      { ...CELL, row: "3", col: "4", label: "House", state: "ihome.0.House" },
+    ],
+    lines: [
+      {
+        from: "1-2",
+        to: "3-4",
+        state: "ihome.0.Solar.Power",
+        threshold: 10,
+        bidirectional: true,
+      },
+      { from: "1-2", to: "2-2", state: "ihome.0.Solar.Power" },
+    ],
+  });
+  expect(settings.lines).toHaveLength(1);
+  expect(settings.lines[0]).toMatchObject({
+    fromRow: 1,
+    fromCol: 2,
+    toRow: 3,
+    toCol: 4,
+    state: "ihome.0.Solar.Power",
+    threshold: 10,
+    bidirectional: true,
+  });
+  const view = buildEnergyView(settings, { "ihome.0.Solar.Power": -500 });
+  expect(view.lines[0]).toMatchObject({
+    row1: 3,
+    col1: 4,
+    row2: 1,
+    col2: 2,
+    active: true,
+  });
+});
+
 it("formats values with decimals, units and fallbacks", () => {
   expect(formatEnergyValue(null, 1, "W")).toBe("—");
   expect(formatEnergyValue(undefined, 1, "W")).toBe("—");

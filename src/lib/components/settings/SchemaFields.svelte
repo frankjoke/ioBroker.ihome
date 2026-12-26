@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { SettingsField } from "#adapter/settings-schema.ts";
   import {
+    selectChoices,
     structuredValue,
     valueProblem,
     visibleFields,
@@ -24,11 +25,14 @@
     value,
     onchange,
     hooks,
+    context = undefined,
   }: {
     schema: SettingsField[];
     value: Record<string, unknown>;
     onchange: (name: string, next: unknown) => void;
     hooks?: Record<string, ArrayHooks>;
+    /** Top-level settings values, for fields whose options read a sibling array. */
+    context?: Record<string, unknown>;
   } = $props();
 
   const shown = $derived(visibleFields(schema, value));
@@ -143,13 +147,8 @@
     }
   }
 
-  function selectOptions(field: SettingsField): string[] {
-    const current = value[field.name];
-    const options = [...(field.options ?? [])];
-    if (typeof current === "string" && current && !options.includes(current)) {
-      options.unshift(current);
-    }
-    return options;
+  function selectOptions(field: SettingsField) {
+    return selectChoices(field, context ?? value, value[field.name]);
   }
 
   function textValue(field: SettingsField): string {
@@ -216,8 +215,8 @@
           {#if field.placeholder}
             <option value="">{field.placeholder}</option>
           {/if}
-          {#each selectOptions(field) as option (option)}
-            <option value={option}>{option}</option>
+          {#each selectOptions(field) as option (option.value)}
+            <option value={option.value}>{option.label}</option>
           {/each}
         </select>
       {:else if field.type === "number"}
@@ -314,6 +313,7 @@
             onchange={(name, next) =>
               set(field.name, { ...objectValue(field), [name]: next })}
             {hooks}
+            context={context ?? value}
           />
         </div>
       {:else if field.type === "array"}
@@ -322,6 +322,7 @@
           rows={asArray(field)}
           onchange={(next) => set(field.name, next)}
           hooks={hooks?.[field.name]}
+          context={context ?? value}
         />
       {:else}
         <div class="lookup-row">
