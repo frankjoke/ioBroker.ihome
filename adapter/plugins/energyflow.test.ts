@@ -71,6 +71,9 @@ it("parses the energy flow settings schema", () => {
     options: ["0", "1", "2", "3", "4", "5"],
     default: "1",
   });
+  expect(cell.find((field) => field.name === "row")?.compact).toBe(true);
+  expect(cell.find((field) => field.name === "col")?.compact).toBe(true);
+  expect(cell.find((field) => field.name === "label")?.compact).toBeUndefined();
   expect(schema?.[0].slots).toEqual(["row", "col"]);
   const line = (
     schema?.[1].item as {

@@ -218,6 +218,23 @@ it("keeps next-free slot fields on array schemas", () => {
   ).toBeUndefined();
 });
 
+it("accepts compact field hints and rejects non-boolean values", () => {
+  expect(
+    parseSettingsSchema([
+      { name: "row", label: "Row", type: "select", options: ["1", "2"], compact: true },
+      { name: "label", label: "Label", type: "string" },
+    ]),
+  ).toMatchObject([
+    { name: "row", compact: true },
+    { name: "label" },
+  ]);
+  expect(
+    parseSettingsSchema([
+      { name: "row", label: "Row", type: "string", compact: "yes" },
+    ]),
+  ).toBeUndefined();
+});
+
 it("accepts dynamic select options from a sibling array", () => {
   const schema = parseSettingsSchema([
     {

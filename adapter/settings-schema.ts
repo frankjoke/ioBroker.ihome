@@ -36,6 +36,8 @@ export interface SettingsField {
   optionsFrom?: SettingsOptionsFrom;
   required?: boolean;
   readonly?: boolean;
+  /** Render at half width in compact-aware schema layouts (e.g. row/col). */
+  compact?: boolean;
   /** Show only when a sibling field has this value. */
   visibleWhen?: { field: string; equals: string | number | boolean };
   /** Optional server-side lookup that fills this string field from a sibling
@@ -202,6 +204,10 @@ function fieldOf(
   if (value.readonly !== undefined) {
     if (typeof value.readonly !== "boolean") return null;
     def.readonly = value.readonly;
+  }
+  if (value.compact !== undefined) {
+    if (typeof value.compact !== "boolean") return null;
+    def.compact = value.compact;
   }
   if (value.lookup !== undefined) {
     if (

@@ -36,6 +36,7 @@
   } = $props();
 
   const shown = $derived(visibleFields(schema, value));
+  const compactFlow = $derived(schema.some((field) => field.compact === true));
 
   function set(name: string, next: unknown): void {
     onchange(name, next);
@@ -178,12 +179,13 @@
   }
 </script>
 
-<div class="schema-fields">
+<div class="schema-fields" class:compact-flow={compactFlow}>
   {#each shown as field (field.name)}
     {@const problem = fieldProblem(field)}
     <div
       class="field"
       class:wide={field.type === "object" || field.type === "array"}
+      class:compact={field.compact === true}
     >
       <span class="label-mono">{field.label}</span>
       {#if field.type === "boolean"}
@@ -407,6 +409,24 @@
   }
   .wide {
     grid-column: 1 / -1;
+  }
+  .schema-fields.compact-flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .compact-flow .field {
+    flex: 1 1 11rem;
+  }
+  .compact-flow .field.compact {
+    flex: 0 0 6rem;
+    width: 6rem;
+  }
+  .compact-flow .field.compact select {
+    width: 100%;
+  }
+  .compact-flow .field.wide {
+    flex: 1 1 100%;
   }
   .check {
     display: inline-flex;

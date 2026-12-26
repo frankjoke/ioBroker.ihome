@@ -33,6 +33,7 @@ export const ENERGYFLOW_SETTINGS_SCHEMA: PluginSettingDef[] = [
           options: ROW_OPTIONS,
           default: "1",
           required: true,
+          compact: true,
         },
         {
           name: "col",
@@ -41,6 +42,7 @@ export const ENERGYFLOW_SETTINGS_SCHEMA: PluginSettingDef[] = [
           options: COL_OPTIONS,
           default: "1",
           required: true,
+          compact: true,
         },
         { name: "label", label: "Label", type: "string" },
         { name: "icon", label: "Icon", type: "icon" },
