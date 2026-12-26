@@ -96,9 +96,8 @@ export async function loadUsedStates() {
     return;
   }
   loading = true;
-  // Charts wait for the main values: history queries must not compete with
-  // the one bulk state read.
-  statesReady = false;
+  // statesReady starts false for the first load and stays true afterwards, so
+  // a background resync never swaps the display for a loading screen.
   try {
     // Arm the subscriptions first: whatever changed between the last
     // subscribe and this read would otherwise never reach the cache.

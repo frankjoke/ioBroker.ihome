@@ -6,11 +6,8 @@ import { resolveConnection } from "./transport";
 import { subscriptionPlan } from "./subscriptions";
 import { customs, enums, states, objects } from "./StateClass.svelte.js";
 import {
-  RELOAD_AFTER_HIDDEN_MS,
+  RECONNECT_AFTER_HIDDEN_MS,
   getVisibility,
-  canReload,
-  reloadOnReturn,
-  reloadOnLongReturn,
   typeOfP,
 } from "./tools.svelte";
 import { setContext, getContext } from "svelte";
@@ -43,8 +40,10 @@ export const ioBroker = $state({
   serviceWorker: navigator.serviceWorker,
   socket,
   connected: 0,
-  /** When a `*.config.*` document last changed; restarts the reload timer. */
+  /** When a `*.config.*` document last changed; restarts the refresh timer. */
   configChangedAt: 0,
+  /** Bumped when the page resumes or a socket reconnects: re-read used states. */
+  resyncAt: 0,
   /** Which client is live: "io2" (the web adapter's socket.io) or "ws" (the
    *  admin's ws-server). Shown in the settings; set on every connect. */
   transport: null,
@@ -259,7 +258,7 @@ document.onreadystatechange = () => {
   // console.log('onReadyStateChange', ioBroker.visibilityState);
 };
 
-/** Last time the page was actually on screen (see `reloadOnReturn`). */
+/** Last time the page was actually on screen. */
 let lastVisible = Date.now();
 
 // The socket clients retry themselves within seconds. Only a sustained outage
@@ -312,7 +311,8 @@ async function forceReconnect() {
     /* connectIOBroker logs and keeps connected at 0 */
   } finally {
     reconnectBusy = false;
-    if (!ioBroker.connected) scheduleReconnect();
+    if (ioBroker.connected) ioBroker.resyncAt = Date.now();
+    else scheduleReconnect();
   }
 }
 
@@ -323,29 +323,17 @@ document.onvisibilitychange = () => {
     lastVisible = Date.now();
     return;
   }
-  // An hour away refreshes even an editor or an open dialog: changes made
-  // elsewhere outweigh the unsaved draft.
-  if (reloadOnLongReturn(lastVisible)) {
-    location.reload();
-    return;
-  }
   const hiddenFor = Date.now() - lastVisible;
-  // A tab that slept comes back with a dead socket that never reconnects, so
-  // reload instead of waiting. Editor forms only live in memory until Save, so
-  // an open config page is left alone.
-  if (reloadOnReturn(lastVisible) && canReload()) {
-    location.reload();
-    return;
-  }
   lastVisible = Date.now();
-  // An editor/dialog cannot reload without losing its draft, but its socket may
-  // be dead while still claiming connected. Recreate it and re-read the states.
-  if (hiddenFor > RELOAD_AFTER_HIDDEN_MS) {
+  // A long-sleeping tab may have a dead socket that still claims connected:
+  // rebuild the socket without reloading the page, then resync values.
+  if (hiddenFor > RECONNECT_AFTER_HIDDEN_MS) {
     void forceReconnect();
     return;
   }
+  // Short absences only need fresh values: bulk re-read and update changed ids.
+  ioBroker.resyncAt = Date.now();
   if (!ioBroker.connected) scheduleReconnect();
-  // console.log('onVisibilityChange', ioBroker.visibilityState);
 };
 
 async function connectIOBroker(options = {}) {
@@ -402,6 +390,7 @@ async function connectIOBroker(options = {}) {
   console.log("connectIOBroker", ioBroker.connectOptions);
   // ioBroker.adapterConfigName = adapterConfig ?? `system.adapter.${namespace}`;
   try {
+    const wasConnected = !!ioBroker.connected;
     const transportChanged = plan.client !== connectedClient;
     if (!socket || rectreateSocket || transportChanged) {
       const prev = socket || ioBroker.socket;
@@ -430,7 +419,9 @@ async function connectIOBroker(options = {}) {
       // 30 s waitconn timeout plus ioBroker.connected = 0 stays the signal.
       ioBroker.socket = socket = client.connect(plan.url, plan.options);
       connectedClient = plan.client;
-      ioBroker.connected = 0;
+      // A forced reconnect keeps the page rendered on its cached values while
+      // the fresh socket comes up; an initial connect starts disconnected.
+      if (!wasConnected) ioBroker.connected = 0;
     } else {
       // The reuse path is the ws client's (`connect(url, options)`); the io2
       // socket cannot switch address and is always recreated above.
@@ -482,6 +473,7 @@ async function connectIOBroker(options = {}) {
       // toggle, which is relative to the live value, would look like it did
       // nothing. The same used set as on connect, so a reconnect stays cheap.
       ioBroker.syncSubscriptions();
+      ioBroker.resyncAt = Date.now();
       //Connected -> Starting point
       // if(!reconnectedShortly){
       // 	console.log('Socket connected - getStarted');

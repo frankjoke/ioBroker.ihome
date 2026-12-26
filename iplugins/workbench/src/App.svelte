@@ -26,6 +26,11 @@
   import { initFunctions } from "#lib/functions.svelte.js";
   import { initTemplateBundles } from "#lib/template-bundles.svelte.js";
   import { initHistoryDerived } from "#lib/stores/history-derived.svelte.ts";
+  import { getUsedStateIds } from "#lib/stores/program-states.svelte.ts";
+  import {
+    loadUsedStates,
+    reloadUsedStates,
+  } from "#lib/states.svelte.js";
   import {
     applyOverrideValue,
     initOverrides,
@@ -60,6 +65,21 @@
     void initSparklines();
     initOverrides();
     return () => setCodeEditorBackend(null);
+  });
+
+  // The tool has its own socket and stores: mirror the SPA layout's live
+  // subscriptions and data loads so edits from another tab/tool arrive here.
+  $effect(() => {
+    getUsedStateIds();
+    if (!ioBroker.connected) return;
+    ioBroker.syncSubscriptions();
+    void loadUsedStates();
+  });
+
+  $effect(() => {
+    const at = ioBroker.resyncAt;
+    if (!at || !ioBroker.connected) return;
+    void reloadUsedStates();
   });
 
   $effect(() => {

@@ -87,7 +87,7 @@ export interface UiDefaults {
   primary: number;
   secondary: number;
   tileScale: number;
-  /** Whole minutes between automatic reloads; 0 is off. */
+  /** Whole minutes between background data refreshes; 0 is off. */
   reloadMinutes: number;
   /** The tile's text face (names, labels, badges). */
   textFont: FontId;

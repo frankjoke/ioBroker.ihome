@@ -16,7 +16,6 @@
   import {
     APP_STORAGE_OPTIONS,
     defineStorage,
-    canReload,
   } from "#lib/tools.svelte.js";
   import {
     loadUsedStates,
@@ -337,20 +336,25 @@
   /** The display defaults, published as custom properties for every component. */
   const ui = $derived(effectiveUi(getSettings()));
 
-  // A wall display stays open for days; a periodic reload clears a socket that
-  // died without an event. Display view mode only: config pages, the layout
-  // editor, dialogs and the cog menu hold in-memory state. Visible pages only
-  // (a phone in a pocket already reloads on return). Any config write restarts
-  // the count, so configuring never meets a reload.
+  // Periodic background data refresh: re-reads the used states in one bulk
+  // call and updates only values that changed, without reloading the page.
   $effect(() => {
     const minutes = ui.reloadMinutes;
     ioBroker.configChangedAt; // tracked: a config write re-arms the timer
     if (minutes <= 0) return;
     const id = setInterval(() => {
-      if (document.visibilityState === "visible" && canReload())
-        location.reload();
+      if (document.visibilityState === "visible" && ioBroker.connected)
+        void reloadUsedStates();
     }, minutes * 60_000);
     return () => clearInterval(id);
+  });
+
+  // Returning to the tab (or a socket reconnect) re-reads the used values;
+  // unchanged values do not trigger a UI update.
+  $effect(() => {
+    const at = ioBroker.resyncAt;
+    if (!at || !ioBroker.connected) return;
+    void reloadUsedStates();
   });
 
   /**

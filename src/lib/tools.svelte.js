@@ -83,92 +83,10 @@ export function getVisibility() {
 
 export let visibilityState = $state(getVisibility());
 
-/** Away for longer than this and the page is reloaded on return: a phone that
- *  slept usually comes back with a dead socket that never reconnects. */
-export const RELOAD_AFTER_HIDDEN_MS = 5 * 60_000;
-
-/** After an hour away even an editor or an open dialog reloads: changes made
- *  elsewhere outweigh the unsaved draft. */
-export const RELOAD_AFTER_LONG_HIDDEN_MS = 60 * 60_000;
-
-/**
- * Whether coming back to the page should reload it instead of reusing the
- * likely dead connection.
- * @param {number} lastVisible when the page was last on screen
- * @param {number} [now]
- */
-export function reloadOnReturn(lastVisible, now = Date.now()) {
-  return now - lastVisible > RELOAD_AFTER_HIDDEN_MS;
-}
-
-/**
- * The long-absence override: reload even pages that normally keep their
- * in-memory state (editors, dialogs, the layout sheet).
- * @param {number} lastVisible when the page was last on screen
- * @param {number} [now]
- */
-export function reloadOnLongReturn(lastVisible, now = Date.now()) {
-  return now - lastVisible > RELOAD_AFTER_LONG_HIDDEN_MS;
-}
-
-/** Pages whose editors live in memory until Save. */
-const EDITOR_ROUTES = [
-  "/config",
-  "/tool",
-  "/templates",
-  "/plugins",
-  "/setup",
-  "/server",
-  "/admin",
-];
-
-/** The route the app is on: the hash route when there is one (the app is a
- *  hash SPA in production), else the pathname. */
-export function routePath(pathname = location.pathname, hash = location.hash) {
-  return hash && hash.startsWith("#/") ? hash.slice(1) : pathname;
-}
-
-/**
- * A config page keeps its editor values in memory until Save, so the page must
- * not reload under the user there. The deployed app lives under a base
- * (`/ihome`), so the route can follow one path segment.
- * @param {string} [path]
- */
-export function onEditorPage(path = routePath()) {
-  const route = path.replace(/\/+$/, "");
-  return EDITOR_ROUTES.some(
-    (prefix) =>
-      route === prefix ||
-      route.endsWith(prefix) ||
-      route.includes(`${prefix}/`),
-  );
-}
-
-/** The display's view routes: the layout and its pages. */
-export function onDisplayRoute(path = routePath()) {
-  const route = String(path ?? "").replace(/\/+$/, "") || "/";
-  return (
-    route === "/" ||
-    route === "/layout" ||
-    route.startsWith("/layout/") ||
-    route.includes("/p/")
-  );
-}
-
-/** True while a surface that must survive a reload is open: a modal, the cog
- *  menu, or the layout editor. */
-export function overlaysOpen() {
-  if (typeof document === "undefined" || !document.querySelector) return false;
-  return !!document.querySelector(
-    '[role="dialog"], .cog-menu .menu-panel, .sheet',
-  );
-}
-
-/** Only the display's view mode may reload itself: config pages, edit mode,
- *  dialogs and the cog menu all hold in-memory state. */
-export function canReload(path = routePath(), overlay = overlaysOpen()) {
-  return onDisplayRoute(path) && !overlay;
-}
+/** Away for longer than this and a forced reconnect rebuilds the socket on
+ *  return: a sleeping tab can come back with a dead socket that still claims
+ *  connected. */
+export const RECONNECT_AFTER_HIDDEN_MS = 5 * 60_000;
 
 export const currentTime = new SvelteDate();
 

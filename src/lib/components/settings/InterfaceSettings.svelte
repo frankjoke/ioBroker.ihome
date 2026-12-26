@@ -271,13 +271,13 @@
           type="button"
           class="name"
           aria-expanded={openSection === "reload"}
-          onclick={() => toggle("reload")}>Automatic reload</button
+          onclick={() => toggle("reload")}>Automatic data refresh</button
         >
         <span class="item-actions">
           <input
             class="reload-input"
             type="number"
-            aria-label="Reload every (minutes)"
+            aria-label="Refresh data every (minutes)"
             min={UI_LIMITS.reloadMinutes.min}
             max={UI_LIMITS.reloadMinutes.max}
             step={UI_LIMITS.reloadMinutes.step}
@@ -291,12 +291,10 @@
       {#if openSection === "reload"}
         <div class="item-editor">
           <p class="hint text-muted">
-            For a wall display that runs for days: it reloads itself on this
-            interval, clearing a connection that died without an event. 0 = off.
-            The count restarts whenever a config document is saved, so
-            configuring never meets a reload — and it only runs while the page
-            is visible, never on a config page (its edits are only in memory
-            until Save).
+            Refreshes live values in the background on this interval without
+            reloading the page; only changed values update. Returning to the
+            tab also re-reads them. 0 = off. The count restarts whenever a
+            config document is saved.
           </p>
         </div>
       {/if}
