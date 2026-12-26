@@ -325,6 +325,40 @@ it("computes line activity, direction and animation speed", () => {
     speedMs: 1725,
   });
 
+  // Reverse negates the value before the check, even without bidirectional.
+  const reversedLine = normalizeEnergySettings({
+    lines: [
+      { ...LINE, threshold: 100, bidirectional: false, reverse: true },
+      { ...LINE, threshold: 100, bidirectional: true, reverse: true },
+    ],
+  });
+  const reversedAt = (value: unknown) =>
+    buildEnergyView(reversedLine, { "ihome.0.Solar.Power": value }).lines;
+  expect(reversedAt(-600).at(0)).toMatchObject({
+    row1: 1,
+    col1: 1,
+    row2: 3,
+    col2: 3,
+    active: true,
+    speedMs: 1583,
+  });
+  expect(reversedAt(600).at(0)?.active).toBe(false);
+  // Bidirectional + Reverse: -600 becomes +600 (forward), +600 becomes -600 (reversed).
+  expect(reversedAt(-600).at(1)).toMatchObject({
+    row1: 1,
+    col1: 1,
+    row2: 3,
+    col2: 3,
+    active: true,
+  });
+  expect(reversedAt(600).at(1)).toMatchObject({
+    row1: 3,
+    col1: 3,
+    row2: 1,
+    col2: 1,
+    active: true,
+  });
+
   // Threshold 0 without bidirectional: only positive flow activates.
   const zeroLine = normalizeEnergySettings({
     lines: [{ ...LINE, threshold: 0, bidirectional: false }],

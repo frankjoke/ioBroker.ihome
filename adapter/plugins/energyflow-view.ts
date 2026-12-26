@@ -29,6 +29,7 @@ export interface EnergyLineConfig {
   state: string;
   threshold: number;
   bidirectional: boolean;
+  reverse: boolean;
   fullSpeedAt: number;
   color: string;
   dotColor: string;
@@ -186,6 +187,7 @@ function normalizeLine(
     state: text(line.state),
     threshold: finiteOr(line.threshold, 0),
     bidirectional: line.bidirectional === true,
+    reverse: line.reverse === true,
     fullSpeedAt: finiteOr(line.fullSpeedAt, 1000),
     color: text(line.color),
     dotColor: text(line.dotColor),
@@ -323,19 +325,20 @@ export function buildEnergyView(
   }));
 
   const lines: EnergyViewLine[] = config.lines.map((line) => {
-    const value = line.state ? numeric(values[line.state]) : null;
+    const raw = line.state ? numeric(values[line.state]) : null;
+    const value = raw === null ? null : line.reverse ? -raw : raw;
     const active =
       value !== null &&
       (line.bidirectional
         ? Math.abs(value) > line.threshold
         : value > line.threshold);
-    const reverse = active && line.bidirectional && value < 0;
+    const reversed = active && line.bidirectional && value < 0;
     const magnitude = active ? (line.bidirectional ? Math.abs(value) : value) : 0;
     return {
-      row1: reverse ? line.toRow : line.fromRow,
-      col1: reverse ? line.toCol : line.fromCol,
-      row2: reverse ? line.fromRow : line.toRow,
-      col2: reverse ? line.fromCol : line.toCol,
+      row1: reversed ? line.toRow : line.fromRow,
+      col1: reversed ? line.toCol : line.fromCol,
+      row2: reversed ? line.fromRow : line.toRow,
+      col2: reversed ? line.fromCol : line.toCol,
       active,
       speedMs: active ? lineSpeed(line, magnitude) : MAX_LINE_MS,
       color: line.color,

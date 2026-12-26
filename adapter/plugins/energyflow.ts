@@ -138,9 +138,18 @@ export const ENERGYFLOW_SETTINGS_SCHEMA: PluginSettingDef[] = [
         },
         {
           name: "bidirectional",
-          label: "Bidirectional (negative reverses)",
+          label: "Bidirectional",
           type: "boolean",
           default: false,
+          description: "Both directions: negative values reverse the flow.",
+        },
+        {
+          name: "reverse",
+          label: "Reverse (negate value)",
+          type: "boolean",
+          default: false,
+          description:
+            "Negates the value before the threshold and direction check; lets a unidirectional line use negative values.",
         },
         {
           name: "fullSpeedAt",
@@ -165,7 +174,7 @@ export const ENERGYFLOW_HELP = `A 5-column × 3-row energy flow grid drawn on a 
 
 **Cells** — row 1–3 and column 1–5; label, icon, main state with unit/decimals, optional secondary state, optional level bar (min/max plus optional level state) and background/border colours.
 
-**Lines** — pick the from and to cells (the grid points come from the selected cells) and a signed flow state. A line is active while \`value > threshold\`; with **Bidirectional**, \`abs(value) > threshold\` and a negative value reverses the direction. The animation reaches fastest speed at \`fullSpeedAt\` (default 1000). **Line colour** draws the static line and **Dots colour** the moving dots; empty dots use the theme primary colour (line colour empty also uses primary).
+**Lines** — pick the from and to cells (the grid points come from the selected cells) and a signed flow state. A line is active while \`value > threshold\`; with **Bidirectional**, \`abs(value) > threshold\` and a negative value reverses the direction. **Reverse** negates the value before the check, so a unidirectional line can also use negative values. The animation reaches fastest speed at \`fullSpeedAt\` (default 1000). **Line colour** draws the static line and **Dots colour** the moving dots; empty dots use the theme primary colour (line colour empty also uses primary).
 
 **Tile** — in the layout editor press **Add tile** and pick **Energy flow** on the **Templates** tab (the tile slot is an HTML slot that polls the \`view\` action every 2 seconds).`;
 

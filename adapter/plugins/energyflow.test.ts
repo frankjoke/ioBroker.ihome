@@ -100,7 +100,11 @@ it("parses the energy flow settings schema", () => {
   expect(line.find((field) => field.name === "bidirectional")?.type).toBe(
     "boolean",
   );
+  expect(line.find((field) => field.name === "reverse")?.type).toBe("boolean");
   const lineNames = line.map((field) => field.name);
+  expect(lineNames.indexOf("reverse")).toBe(
+    lineNames.indexOf("bidirectional") + 1,
+  );
   expect(lineNames.indexOf("state")).toBe(lineNames.indexOf("from") + 1);
   expect(lineNames.indexOf("to")).toBeGreaterThan(lineNames.indexOf("state"));
   expect(lineNames).not.toContain("fromRow");
