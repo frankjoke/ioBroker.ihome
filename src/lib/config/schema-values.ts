@@ -99,6 +99,9 @@ export function valueProblem(
   }
   switch (field.type) {
     case "string":
+    case "state":
+    case "icon":
+    case "color":
       return typeof value === "string" ? null : `${field.label} must be text.`;
     case "number":
       return typeof value === "number" && Number.isFinite(value)

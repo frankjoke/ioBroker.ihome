@@ -14,6 +14,10 @@
     testTelegramChat,
   } from "#lib/stores/plugins.svelte.ts";
   import IconButton from "#lib/components/common/IconButton.svelte";
+  import ColorSelect from "#lib/components/common/ColorSelect.svelte";
+  import Icon from "#lib/components/common/Icon.svelte";
+  import IconPicker from "#lib/components/common/IconPicker.svelte";
+  import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
 
   let {
     schema,
@@ -49,6 +53,8 @@
   let actionErrorField = $state("");
   let actionNote = $state("");
   let actionNoteField = $state("");
+  let statePickerFor = $state("");
+  let iconPickerFor = $state("");
 
   /** Fill a `lookup: "mac"` field from the same object's host. */
   async function findMac(field: SettingsField): Promise<void> {
@@ -146,6 +152,11 @@
     return options;
   }
 
+  function textValue(field: SettingsField): string {
+    const current = value[field.name];
+    return typeof current === "string" ? current : "";
+  }
+
   function jsonValue(field: SettingsField): string {
     const current = value[field.name];
     return typeof current === "string"
@@ -230,6 +241,71 @@
           value={jsonValue(field)}
           oninput={(event) => set(field.name, event.currentTarget.value)}
         ></textarea>
+      {:else if field.type === "color"}
+        <ColorSelect
+          label={field.label}
+          value={textValue(field) || undefined}
+          onChange={(next) => set(field.name, next ?? "")}
+        />
+      {:else if field.type === "state"}
+        <div class="lookup-row">
+          <input
+            type="text"
+            value={String(value[field.name] ?? "")}
+            placeholder={field.placeholder}
+            disabled={field.readonly}
+            oninput={(event) => set(field.name, event.currentTarget.value)}
+          />
+          <IconButton
+            icon="search"
+            label="Choose state"
+            title="Choose a state"
+            disabled={field.readonly}
+            onclick={() => (statePickerFor = field.name)}
+          />
+        </div>
+        {#if statePickerFor === field.name}
+          <SourcePicker
+            mode="state"
+            title="Choose state"
+            currentState={String(value[field.name] ?? "")}
+            onState={(stateId) => {
+              set(field.name, stateId);
+              statePickerFor = "";
+            }}
+            onClose={() => (statePickerFor = "")}
+          />
+        {/if}
+      {:else if field.type === "icon"}
+        <div class="lookup-row">
+          <input
+            type="text"
+            value={String(value[field.name] ?? "")}
+            placeholder={field.placeholder}
+            disabled={field.readonly}
+            oninput={(event) => set(field.name, event.currentTarget.value)}
+          />
+          {#if textValue(field)}
+            <Icon value={textValue(field)} size={18} />
+          {/if}
+          <IconButton
+            icon="search"
+            label="Choose icon"
+            title="Choose an icon"
+            disabled={field.readonly}
+            onclick={() => (iconPickerFor = field.name)}
+          />
+        </div>
+        {#if iconPickerFor === field.name}
+          <IconPicker
+            icon={textValue(field)}
+            onPick={(next) => {
+              set(field.name, next);
+              iconPickerFor = "";
+            }}
+            onClose={() => (iconPickerFor = "")}
+          />
+        {/if}
       {:else if field.type === "object"}
         <div class="section-panel nested">
           <SchemaFields

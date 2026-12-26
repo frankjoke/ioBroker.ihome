@@ -124,6 +124,55 @@ it("validates nested settings and exactlyOne", () => {
   expect(settingsProblem(schema, { endpoints: "not json" })).toMatch(/JSON/);
 });
 
+it("accepts state, icon and colour field types", () => {
+  const schema = parseSettingsSchema([
+    { name: "source", label: "Source", type: "state" },
+    { name: "glyph", label: "Glyph", type: "icon" },
+    { name: "tint", label: "Tint", type: "color" },
+    {
+      name: "cells",
+      label: "Cells",
+      type: "array",
+      item: {
+        fields: [
+          { name: "state", label: "State", type: "state", required: true },
+          { name: "icon", label: "Icon", type: "icon" },
+          { name: "bg", label: "Background", type: "color", default: "#fff" },
+        ],
+      },
+    },
+  ]);
+  expect(schema?.map((field) => field.type)).toEqual([
+    "state",
+    "icon",
+    "color",
+    "array",
+  ]);
+  expect(schema?.[3].item).toMatchObject({
+    fields: [
+      { name: "state", type: "state", required: true },
+      { name: "icon", type: "icon" },
+      { name: "bg", type: "color", default: "#fff" },
+    ],
+  });
+  expect(
+    settingsProblem(schema!, {
+      source: "ihome.0.Logic.power",
+      glyph: "bolt",
+      tint: "var(--primary-color)",
+      cells: [{ state: "ihome.0.Logic.power", icon: "bolt", bg: "#fff" }],
+    }),
+  ).toBeNull();
+  expect(
+    settingsProblem(schema!, {
+      source: 7,
+      glyph: "bolt",
+      tint: "#fff",
+      cells: [{ state: "ihome.0.Logic.power" }],
+    }),
+  ).toMatch(/must be a string/);
+});
+
 it("accepts a mac lookup only on a string field", () => {
   expect(
     parseSettingsSchema([

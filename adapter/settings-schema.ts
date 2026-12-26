@@ -3,7 +3,16 @@
 // legacy JSON-string form until the editor writes a real array/object.
 
 export type SettingsFieldType =
-  "string" | "number" | "boolean" | "select" | "json" | "object" | "array";
+  | "string"
+  | "number"
+  | "boolean"
+  | "select"
+  | "json"
+  | "state"
+  | "icon"
+  | "color"
+  | "object"
+  | "array";
 
 export interface SettingsField {
   name: string;
@@ -57,8 +66,25 @@ const MAX_OPTIONS = 50;
 const TAB_ID = /^[a-z0-9-]{1,16}$/;
 const RESERVED_TABS = new Set(["help", "code"]);
 
-type ScalarType = "string" | "number" | "boolean" | "select" | "json";
-const SCALAR_TYPES = ["string", "number", "boolean", "select", "json"] as const;
+type ScalarType =
+  | "string"
+  | "number"
+  | "boolean"
+  | "select"
+  | "json"
+  | "state"
+  | "icon"
+  | "color";
+const SCALAR_TYPES = [
+  "string",
+  "number",
+  "boolean",
+  "select",
+  "json",
+  "state",
+  "icon",
+  "color",
+] as const;
 
 function record(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value);
@@ -346,7 +372,12 @@ function fieldProblem(
   path: string,
 ): string | null {
   const at = `${path}.${field.name}`;
-  if (field.type === "string") {
+  if (
+    field.type === "string" ||
+    field.type === "state" ||
+    field.type === "icon" ||
+    field.type === "color"
+  ) {
     return typeof value === "string" ? null : `${at} must be a string`;
   }
   if (field.type === "number") {

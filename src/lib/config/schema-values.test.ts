@@ -100,6 +100,29 @@ it("defaults new rows and filters hidden fields", () => {
   ).toBe("/a");
 });
 
+it("validates state, icon and colour values as text", () => {
+  for (const type of ["state", "icon", "color"] as const) {
+    const field: SettingsField = {
+      name: "value",
+      label: "Value",
+      type,
+      required: true,
+    };
+    expect(valueProblem(field, "ihome.0.Logic.power")).toBeNull();
+    expect(valueProblem(field, "")).toMatch(/required/);
+    expect(valueProblem(field, 42)).toMatch(/must be text/);
+  }
+  expect(
+    rowSummary(
+      [
+        { name: "state", label: "State", type: "state" },
+        { name: "icon", label: "Icon", type: "icon" },
+      ],
+      { state: "ihome.0.Logic.power", icon: "bolt" },
+    ),
+  ).toBe("ihome.0.Logic.power · bolt");
+});
+
 it("skips required fields that are hidden for the current kind", () => {
   const schema: SettingsObjectSchema = {
     fields: [
