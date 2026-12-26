@@ -156,6 +156,8 @@ it("builds select choices from sibling array rows", () => {
     label: "3-5",
   });
   expect(selectChoices(field, {}, "")).toEqual([]);
+  expect(valueProblem(field, "1-1")).toBeNull();
+  expect(valueProblem(field, 5)).toMatch(/must be text/);
   expect(
     selectChoices(
       { name: "mode", label: "Mode", type: "select", options: ["a", "b"] },

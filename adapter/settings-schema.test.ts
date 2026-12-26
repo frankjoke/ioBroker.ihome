@@ -267,6 +267,18 @@ it("accepts dynamic select options from a sibling array", () => {
     ],
   });
   expect(
+    settingsProblem(schema!, {
+      cells: [{ row: "1", col: "1" }],
+      books: [{ from: "1-1" }],
+    }),
+  ).toBeNull();
+  expect(
+    settingsProblem(schema!, {
+      cells: [{ row: "1", col: "1" }],
+      books: [{ from: 5 }],
+    }),
+  ).toMatch(/must be a string/);
+  expect(
     parseSettingsSchema([
       {
         name: "from",

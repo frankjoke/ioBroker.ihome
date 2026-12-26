@@ -118,6 +118,11 @@ export function valueProblem(
         ? null
         : `${field.label} must be true or false.`;
     case "select":
+      if (field.optionsFrom) {
+        return typeof value === "string"
+          ? null
+          : `${field.label} must be text.`;
+      }
       return typeof value === "string" && field.options?.includes(value)
         ? null
         : `${field.label} must be one of ${field.options?.join(", ")}.`;

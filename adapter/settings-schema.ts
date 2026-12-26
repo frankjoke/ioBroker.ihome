@@ -457,6 +457,9 @@ function fieldProblem(
     return typeof value === "boolean" ? null : `${at} must be a boolean`;
   }
   if (field.type === "select") {
+    if (field.optionsFrom) {
+      return typeof value === "string" ? null : `${at} must be a string`;
+    }
     return typeof value === "string" && field.options?.includes(value)
       ? null
       : `${at} must be one of ${field.options?.join(", ")}`;
