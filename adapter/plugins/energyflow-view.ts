@@ -1,0 +1,296 @@
+// Pure view model for the energy flow tile: normalizes plugin settings, reads
+// no states itself and turns raw values into formatted cells and line states.
+
+export interface EnergyCellConfig {
+  row: number;
+  col: number;
+  label: string;
+  icon: string;
+  state: string;
+  unit: string;
+  decimals: number;
+  secondary: string;
+  secondaryUnit: string;
+  secondaryDecimals: number;
+  levelState: string;
+  levelMin?: number;
+  levelMax?: number;
+  levelColor: string;
+  bgColor: string;
+  borderColor: string;
+}
+
+export interface EnergyLineConfig {
+  fromRow: number;
+  fromCol: number;
+  toRow: number;
+  toCol: number;
+  state: string;
+  threshold: number;
+  bidirectional: boolean;
+  fullSpeedAt: number;
+  color: string;
+}
+
+export interface EnergySettings {
+  cells: EnergyCellConfig[];
+  lines: EnergyLineConfig[];
+}
+
+export interface EnergyViewCell {
+  row: number;
+  col: number;
+  label: string;
+  icon: string;
+  value: string;
+  secondary: string;
+  level: number | null;
+  bgColor: string;
+  borderColor: string;
+  levelColor: string;
+}
+
+export interface EnergyViewLine {
+  row1: number;
+  col1: number;
+  row2: number;
+  col2: number;
+  active: boolean;
+  speedMs: number;
+  color: string;
+}
+
+export interface EnergyView {
+  key: string;
+  cells: EnergyViewCell[];
+  lines: EnergyViewLine[];
+}
+
+export const MIN_LINE_MS = 450;
+export const MAX_LINE_MS = 3000;
+
+function record(value: unknown): Record<string, unknown> {
+  return value != null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function finiteOr(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function optionalNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value)
+    ? value
+    : undefined;
+}
+
+function coord(value: unknown, max: number): number | null {
+  const n =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number(value)
+        : NaN;
+  if (!Number.isInteger(n) || n < 1 || n > max) return null;
+  return n;
+}
+
+function normalizeCell(raw: unknown): EnergyCellConfig | null {
+  const cell = record(raw);
+  const row = coord(cell.row, 3);
+  const col = coord(cell.col, 5);
+  if (row === null || col === null) return null;
+  return {
+    row,
+    col,
+    label: text(cell.label),
+    icon: text(cell.icon),
+    state: text(cell.state),
+    unit: text(cell.unit),
+    decimals: finiteOr(cell.decimals, 1),
+    secondary: text(cell.secondary),
+    secondaryUnit: text(cell.secondaryUnit),
+    secondaryDecimals: finiteOr(cell.secondaryDecimals, 0),
+    levelState: text(cell.levelState),
+    levelMin: optionalNumber(cell.levelMin),
+    levelMax: optionalNumber(cell.levelMax),
+    levelColor: text(cell.levelColor),
+    bgColor: text(cell.bgColor),
+    borderColor: text(cell.borderColor),
+  };
+}
+
+function normalizeLine(raw: unknown): EnergyLineConfig | null {
+  const line = record(raw);
+  const fromRow = coord(line.fromRow, 3);
+  const fromCol = coord(line.fromCol, 5);
+  const toRow = coord(line.toRow, 3);
+  const toCol = coord(line.toCol, 5);
+  if (
+    fromRow === null ||
+    fromCol === null ||
+    toRow === null ||
+    toCol === null
+  ) {
+    return null;
+  }
+  return {
+    fromRow,
+    fromCol,
+    toRow,
+    toCol,
+    state: text(line.state),
+    threshold: finiteOr(line.threshold, 0),
+    bidirectional: line.bidirectional === true,
+    fullSpeedAt: finiteOr(line.fullSpeedAt, 1000),
+    color: text(line.color),
+  };
+}
+
+export function normalizeEnergySettings(raw: unknown): EnergySettings {
+  const settings = record(raw);
+  const cells = new Map<string, EnergyCellConfig>();
+  if (Array.isArray(settings.cells)) {
+    for (const entry of settings.cells) {
+      const cell = normalizeCell(entry);
+      if (!cell) continue;
+      cells.set(`${cell.row}-${cell.col}`, cell);
+    }
+  }
+  const lines: EnergyLineConfig[] = [];
+  if (Array.isArray(settings.lines)) {
+    for (const entry of settings.lines) {
+      const line = normalizeLine(entry);
+      if (line) lines.push(line);
+    }
+  }
+  return { cells: [...cells.values()], lines };
+}
+
+export function energyStyleKey(settings: EnergySettings): string {
+  return JSON.stringify(settings);
+}
+
+export function formatEnergyValue(
+  raw: unknown,
+  decimals: number,
+  unit: string,
+): string {
+  if (raw === undefined || raw === null || raw === "") return "—";
+  const number =
+    typeof raw === "number"
+      ? raw
+      : typeof raw === "string"
+        ? Number(raw.replace(",", "."))
+        : NaN;
+  if (!Number.isFinite(number)) return String(raw);
+  const digits = Math.min(4, Math.max(0, Math.floor(decimals)));
+  const suffix = unit ? (unit === "%" ? unit : ` ${unit}`) : "";
+  return `${number.toFixed(digits)}${suffix}`;
+}
+
+function numeric(raw: unknown): number | null {
+  if (raw === undefined || raw === null || raw === "") return null;
+  const number =
+    typeof raw === "number"
+      ? raw
+      : typeof raw === "string"
+        ? Number(raw.replace(",", "."))
+        : NaN;
+  return Number.isFinite(number) ? number : null;
+}
+
+function clampFraction(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+function levelFraction(
+  cell: EnergyCellConfig,
+  values: Record<string, unknown>,
+): number | null {
+  if (
+    cell.levelMin === undefined ||
+    cell.levelMax === undefined ||
+    cell.levelMax <= cell.levelMin
+  ) {
+    return null;
+  }
+  const id = cell.levelState || cell.state;
+  if (!id) return null;
+  const raw = numeric(values[id]);
+  if (raw === null) return null;
+  return clampFraction((raw - cell.levelMin) / (cell.levelMax - cell.levelMin));
+}
+
+function lineSpeed(
+  line: EnergyLineConfig,
+  magnitude: number,
+): number {
+  const span = line.fullSpeedAt - line.threshold;
+  const fraction =
+    span > 0 ? clampFraction((magnitude - line.threshold) / span) : 1;
+  return Math.round(MAX_LINE_MS - fraction * (MAX_LINE_MS - MIN_LINE_MS));
+}
+
+export function energyStateIds(settings: EnergySettings): string[] {
+  const ids = new Set<string>();
+  for (const cell of settings.cells) {
+    for (const id of [cell.state, cell.secondary, cell.levelState]) {
+      if (id) ids.add(id);
+    }
+  }
+  for (const line of settings.lines) {
+    if (line.state) ids.add(line.state);
+  }
+  return [...ids];
+}
+
+export function buildEnergyView(
+  settings: unknown,
+  values: Record<string, unknown>,
+): EnergyView {
+  const config = normalizeEnergySettings(settings);
+  const cells: EnergyViewCell[] = config.cells.map((cell) => ({
+    row: cell.row,
+    col: cell.col,
+    label: cell.label,
+    icon: cell.icon,
+    value: cell.state
+      ? formatEnergyValue(values[cell.state], cell.decimals, cell.unit)
+      : "—",
+    secondary: cell.secondary
+      ? formatEnergyValue(
+          values[cell.secondary],
+          cell.secondaryDecimals,
+          cell.secondaryUnit,
+        )
+      : "",
+    level: levelFraction(cell, values),
+    bgColor: cell.bgColor,
+    borderColor: cell.borderColor,
+    levelColor: cell.levelColor,
+  }));
+
+  const lines: EnergyViewLine[] = config.lines.map((line) => {
+    const value = line.state ? numeric(values[line.state]) : null;
+    const active = value !== null && Math.abs(value) > line.threshold;
+    const reverse = active && line.bidirectional && value < 0;
+    const magnitude = active ? Math.abs(value) : 0;
+    return {
+      row1: reverse ? line.toRow : line.fromRow,
+      col1: reverse ? line.toCol : line.fromCol,
+      row2: reverse ? line.fromRow : line.toRow,
+      col2: reverse ? line.fromCol : line.toCol,
+      active,
+      speedMs: active ? lineSpeed(line, magnitude) : MAX_LINE_MS,
+      color: line.color,
+    };
+  });
+
+  return { key: energyStyleKey(config), cells, lines };
+}
