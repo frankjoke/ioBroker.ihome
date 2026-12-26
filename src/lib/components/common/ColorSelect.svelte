@@ -54,11 +54,15 @@
   }
 
   function closeOutside(event: MouseEvent): void {
-    if (root && !root.contains(event.target as Node)) {
-      open = false;
-      if (editing) commitCustom();
-      editing = false;
-    }
+    if (!root) return;
+    // The path is captured at dispatch time; a click on an option can detach
+    // the option from the DOM before this bubble listener runs.
+    const path =
+      typeof event.composedPath === "function" ? event.composedPath() : [];
+    if (path.includes(root) || root.contains(event.target as Node)) return;
+    open = false;
+    if (editing) commitCustom();
+    editing = false;
   }
 </script>
 
