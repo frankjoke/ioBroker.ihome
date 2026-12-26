@@ -113,6 +113,7 @@ it("ships an HTML tile that polls the plugin every 2 seconds", () => {
   expect(html).toContain("1fr .45fr 1fr .45fr 1fr");
   expect(html).toContain("parent.getComputedStyle");
   expect(html).toContain("Energy flow plugin not answering");
+  expect(html).not.toContain("prefers-reduced-motion");
   const script = html.slice(
     html.indexOf("<script>") + "<script>".length,
     html.indexOf("</script>"),

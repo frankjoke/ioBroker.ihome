@@ -191,7 +191,6 @@ const ENERGYFLOW_TILE_HTML = `<!doctype html>
   #hint { top: 50%; transform: translate(-50%, -50%); color: var(--text-muted); }
   #error { bottom: 4px; color: #e55353; }
   .hidden { display: none !important; }
-  @media (prefers-reduced-motion: reduce) { .line-flow { animation: none !important; stroke-dasharray: none; opacity: 1; } }
 </style>
 </head>
 <body>
