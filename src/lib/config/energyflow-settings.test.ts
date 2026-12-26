@@ -3,6 +3,7 @@ import {
   cellStateAt,
   cellStateByKey,
   energyflowLineRow,
+  energyflowLineSummary,
   followLineFromState,
 } from "./energyflow-settings";
 
@@ -38,6 +39,29 @@ it("builds a new line row from defined cells and the from cell's state", () => {
     from: "1-1",
     to: "1-1",
   });
+});
+
+it("summarizes a line by cell labels and flow state", () => {
+  expect(
+    energyflowLineSummary(
+      { from: "1-1", to: "3-5", state: "ihome.0.Logic.solarPower" },
+      CELLS,
+    ),
+  ).toBe("Solar - Haus (ihome.0.Logic.solarPower)");
+  // Unlabelled cells fall back to their grid position.
+  expect(
+    energyflowLineSummary(
+      { from: "1-2", to: "1-1", state: "" },
+      CELLS,
+    ),
+  ).toBe("1 · 2 - Solar");
+  // A missing cell keeps its stored key so the line is still identifiable.
+  expect(
+    energyflowLineSummary({ from: "1-1", to: "2-2", state: "" }, CELLS),
+  ).toBe("Solar - 2-2");
+  expect(energyflowLineSummary({ from: "", to: "", state: "" }, CELLS)).toBe(
+    "— - —",
+  );
 });
 
 it("follows the from cell's state while the flow state is still the default", () => {

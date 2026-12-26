@@ -24,6 +24,7 @@
   } from "#lib/config/schema-values.ts";
   import {
     energyflowLineRow,
+    energyflowLineSummary,
     followLineFromState,
   } from "#lib/config/energyflow-settings.ts";
   import {
@@ -119,6 +120,7 @@
         createRow: () => energyflowLineRow(settings.cells),
         changedRow: (row, name, previous) =>
           followLineFromState(row, name, previous, settings.cells),
+        rowSummary: (row) => energyflowLineSummary(row, settings.cells),
       },
     };
   });

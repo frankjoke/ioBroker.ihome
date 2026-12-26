@@ -45,6 +45,28 @@ export function cellStateAt(
   return cellStateByKey(cells, cellKeyOf(row, col));
 }
 
+export function cellLabelByKey(cells: unknown, key: unknown): string {
+  const text = typeof key === "string" ? key.trim() : "";
+  if (!text) return "—";
+  for (const cell of cellEntries(cells)) {
+    if (cellKeyOf(cell.row, cell.col) !== text) continue;
+    const label = typeof cell.label === "string" ? cell.label.trim() : "";
+    return label || `${cell.row} · ${cell.col}`;
+  }
+  return text;
+}
+
+export function energyflowLineSummary(
+  row: Record<string, unknown>,
+  cells: unknown,
+): string {
+  const from = cellLabelByKey(cells, row.from);
+  const to = cellLabelByKey(cells, row.to);
+  const state = typeof row.state === "string" ? row.state.trim() : "";
+  const base = `${from} - ${to}`;
+  return state ? `${base} (${state})` : base;
+}
+
 export function energyflowLineRow(cells: unknown): Record<string, unknown> {
   const keys = cellEntries(cells)
     .map((cell) => cellKeyOf(cell.row, cell.col))

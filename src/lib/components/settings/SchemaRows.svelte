@@ -195,8 +195,10 @@
   }
 
   function labelFor(index: number): string {
+    const row = (items[index] ?? {}) as Record<string, unknown>;
     return (
-      rowSummary(itemFields, (items[index] ?? {}) as Record<string, unknown>) ||
+      hooks?.rowSummary?.(row) ||
+      rowSummary(itemFields, row) ||
       `entry ${index + 1}`
     );
   }

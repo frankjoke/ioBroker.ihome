@@ -29,6 +29,8 @@ export interface ArrayHooks {
   saveRow?: (row: Record<string, unknown>) => Promise<void>;
   removeRow?: (row: Record<string, unknown>) => Promise<void> | void;
   rowActions?: (row: Record<string, unknown>) => ArrayRowAction[];
+  /** Replaces the generic field-value row summary (e.g. resolve labels). */
+  rowSummary?: (row: Record<string, unknown>) => string;
   rowNote?: (row: Record<string, unknown>) => string;
   validateItem?: (row: Record<string, unknown>) => string | null;
 }
