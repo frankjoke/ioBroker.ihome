@@ -292,16 +292,12 @@ it("computes line activity, direction and animation speed", () => {
   expect(fastest[1].speedMs).toBe(MIN_LINE_MS);
   expect(at(5000)[0].speedMs).toBe(MIN_LINE_MS);
 
-  // Non-bidirectional: negative values keep the configured direction.
-  expect(at(-600).at(0)).toMatchObject({
-    row1: 1,
-    col1: 1,
-    row2: 3,
-    col2: 3,
-    active: true,
-  });
+  // Non-bidirectional lines ignore negative values.
+  const negative = at(-600);
+  expect(negative[0].active).toBe(false);
+  expect(negative[1].active).toBe(false);
   // Bidirectional: a negative value swaps endpoints.
-  const reversed = at(-600).at(2)!;
+  const reversed = negative[2]!;
   expect(reversed).toMatchObject({
     row1: 3,
     col1: 5,
@@ -310,6 +306,19 @@ it("computes line activity, direction and animation speed", () => {
     active: true,
     speedMs: 1725,
   });
+
+  // Threshold 0 without bidirectional: only positive flow activates.
+  const zeroLine = normalizeEnergySettings({
+    lines: [{ ...LINE, threshold: 0, bidirectional: false }],
+  });
+  expect(
+    buildEnergyView(zeroLine, { "ihome.0.Solar.Power": -1079 }).lines[0]
+      .active,
+  ).toBe(false);
+  expect(
+    buildEnergyView(zeroLine, { "ihome.0.Solar.Power": 1079 }).lines[0]
+      .active,
+  ).toBe(true);
 
   // Missing / non-numeric values are inactive.
   expect(at(undefined)[0].active).toBe(false);

@@ -264,15 +264,16 @@
     }
   });
 
-  // One snapshot for the dirty check; the form never updates it.
-  const initial = (() => ({
+  // Snapshot for the dirty check; refreshed after a successful save.
+  // svelte-ignore state_referenced_locally
+  let initial = $state({
     name,
     timeoutMs,
     help,
     usage,
     secured,
     settings: JSON.stringify(settings),
-  }))();
+  });
   const changed = $derived(
     name !== initial.name ||
       timeoutMs !== initial.timeoutMs ||
@@ -383,6 +384,16 @@
       }
       await savePlugin(patch);
       if (manifestChanged || codeChanged) await reloadPlugin(plugin.id);
+      initial = {
+        name,
+        timeoutMs,
+        help,
+        usage,
+        secured,
+        settings: JSON.stringify(settings),
+      };
+      if (initialCode !== null) initialCode = code;
+      if (initialContributions !== null) initialContributions = contributionsText;
       onSaved();
     } catch (failure) {
       error = failure instanceof Error ? failure.message : String(failure);

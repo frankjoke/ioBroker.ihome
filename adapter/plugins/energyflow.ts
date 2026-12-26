@@ -123,7 +123,8 @@ export const ENERGYFLOW_SETTINGS_SCHEMA: PluginSettingDef[] = [
           label: "Threshold",
           type: "number",
           default: 0,
-          description: "The line is active while the absolute value is above this.",
+          description:
+            "The line is active while the value is above this; with Bidirectional, while its absolute value is above this.",
         },
         {
           name: "bidirectional",
@@ -154,7 +155,7 @@ export const ENERGYFLOW_HELP = `A 5-column × 3-row energy flow grid drawn on a 
 
 **Cells** — row 1–3 and column 1–5; label, icon, main state with unit/decimals, optional secondary state, optional level bar (min/max plus optional level state) and background/border colours.
 
-**Lines** — pick the from and to cells (the grid points come from the selected cells) and a signed flow state. A line is active while \`abs(value) > threshold\`. With **Bidirectional** a negative value reverses the direction. The animation reaches fastest speed at \`fullSpeedAt\` (default 1000). **Line colour** draws the static line and **Dots colour** the moving dots; empty dots use the theme primary colour (line colour empty also uses primary).
+**Lines** — pick the from and to cells (the grid points come from the selected cells) and a signed flow state. A line is active while \`value > threshold\`; with **Bidirectional**, \`abs(value) > threshold\` and a negative value reverses the direction. The animation reaches fastest speed at \`fullSpeedAt\` (default 1000). **Line colour** draws the static line and **Dots colour** the moving dots; empty dots use the theme primary colour (line colour empty also uses primary).
 
 **Tile** — in the layout editor press **Add tile** and pick **Energy flow** on the **Templates** tab (the tile slot is an HTML slot that polls the \`view\` action every 2 seconds).`;
 

@@ -309,9 +309,13 @@ export function buildEnergyView(
 
   const lines: EnergyViewLine[] = config.lines.map((line) => {
     const value = line.state ? numeric(values[line.state]) : null;
-    const active = value !== null && Math.abs(value) > line.threshold;
+    const active =
+      value !== null &&
+      (line.bidirectional
+        ? Math.abs(value) > line.threshold
+        : value > line.threshold);
     const reverse = active && line.bidirectional && value < 0;
-    const magnitude = active ? Math.abs(value) : 0;
+    const magnitude = active ? (line.bidirectional ? Math.abs(value) : value) : 0;
     return {
       row1: reverse ? line.toRow : line.fromRow,
       col1: reverse ? line.toCol : line.fromCol,

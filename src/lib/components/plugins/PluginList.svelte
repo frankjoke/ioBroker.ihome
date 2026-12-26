@@ -330,10 +330,7 @@
             bind:valid={editorValid}
             {onEditCollection}
             {onNavigate}
-            onSaved={() => {
-              selectedId = "";
-              resetDraft();
-            }}
+            onSaved={() => resetDraft()}
           />
         </div>
       {/if}
