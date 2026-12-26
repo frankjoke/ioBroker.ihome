@@ -187,6 +187,7 @@ const ENERGYFLOW_TILE_HTML = `<!doctype html>
   .cell .content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
   .icon { display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; color: var(--primary-color); }
   .icon img { width: 22px; height: 22px; object-fit: contain; }
+  .icon iframe { width: 22px; height: 22px; border: 0; background: transparent; }
   .icon.material-symbols-outlined { font-family: "Material Symbols Outlined"; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; word-wrap: normal; direction: ltr; font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; -webkit-font-feature-settings: "liga"; font-feature-settings: "liga"; }
   .label { font-size: 11px; color: var(--text-muted); text-align: center; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .value { font-size: 15px; font-weight: 600; white-space: nowrap; }
@@ -292,15 +293,38 @@ const ENERGYFLOW_TILE_HTML = `<!doctype html>
   function isImageIcon(value) {
     return /^(https?:|data:|\\/)/i.test(value) || value.indexOf("/") !== -1 || /\\.(png|jpe?g|gif|svg|webp|ico|bmp|avif)([?#].*)?$/i.test(value);
   }
+  function iconHtmlDocument(markup) {
+    var style = getComputedStyle(document.documentElement);
+    var color = (style.getPropertyValue("--primary-color") || style.getPropertyValue("--text-color") || "#888").trim();
+    var filled = markup.replace(/\\{\\{\\s*([^{}]+?)\\s*\\}\\}/g, function (match, key) {
+      key = String(key).trim();
+      if (key === "$color") return color;
+      if (key === "$value") return "0";
+      if (key === "$on") return "false";
+      return "";
+    });
+    return '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;width:100%;height:100%;background:transparent;overflow:hidden;color:' + color + '}svg{display:block;width:100%;height:100%}</style></head><body data-on="false">' + filled + '</body></html>';
+  }
+  function htmlIconNode(markup) {
+    var frame = document.createElement("iframe");
+    frame.className = "icon-html";
+    frame.setAttribute("sandbox", "");
+    frame.setAttribute("aria-hidden", "true");
+    frame.setAttribute("tabindex", "-1");
+    frame.setAttribute("title", "Icon");
+    frame.srcdoc = iconHtmlDocument(markup);
+    return frame;
+  }
   function iconNode(value) {
     if (!value) return null;
-    // HTML/SVG icon markup is not supported in the tile; keep only symbol names and images.
-    if (value.indexOf("<") !== -1) return null;
-    if (isImageIcon(value)) {
+    var text = String(value).trim();
+    if (text.charAt(0) === "<") return htmlIconNode(text);
+    if (text.indexOf("<") !== -1) return null;
+    if (isImageIcon(text)) {
       var img = document.createElement("img");
-      var src = value;
-      if (!/^(https?:|data:|\\/)/i.test(value)) {
-        src = (parent.location ? parent.location.origin : "") + "/" + value.replace(/^\\/+/, "");
+      var src = text;
+      if (!/^(https?:|data:|\\/)/i.test(text)) {
+        src = (parent.location ? parent.location.origin : "") + "/" + text.replace(/^\\/+/, "");
       }
       img.src = src;
       img.alt = "";
@@ -308,7 +332,7 @@ const ENERGYFLOW_TILE_HTML = `<!doctype html>
     }
     var span = document.createElement("span");
     span.className = "material-symbols-outlined";
-    span.textContent = value;
+    span.textContent = text;
     return span;
   }
 

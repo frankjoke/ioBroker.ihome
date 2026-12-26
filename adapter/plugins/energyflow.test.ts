@@ -119,6 +119,9 @@ it("ships an HTML tile that polls the plugin every 2 seconds", () => {
   expect(html).toContain('line.dotColor || "var(--primary-color)"');
   expect(html).toContain("opacity: .55");
   expect(html).toContain("animation: flow");
+  expect(html).toContain("htmlIconNode");
+  expect(html).toContain("iconHtmlDocument");
+  expect(html).not.toContain('value.indexOf("<") !== -1) return null');
   const script = html.slice(
     html.indexOf("<script>") + "<script>".length,
     html.indexOf("</script>"),
