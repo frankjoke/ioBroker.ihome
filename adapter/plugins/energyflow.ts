@@ -143,7 +143,7 @@ export const ENERGYFLOW_SETTINGS_SCHEMA: PluginSettingDef[] = [
           name: "dotColor",
           label: "Dots colour",
           type: "color",
-          description: "Empty = the line colour.",
+          description: "Empty = the theme primary colour.",
         },
       ],
     },
@@ -154,7 +154,7 @@ export const ENERGYFLOW_HELP = `A 5-column × 3-row energy flow grid drawn on a 
 
 **Cells** — row 1–3 and column 1–5; label, icon, main state with unit/decimals, optional secondary state, optional level bar (min/max plus optional level state) and background/border colours.
 
-**Lines** — pick the from and to cells (the grid points come from the selected cells) and a signed flow state. A line is active while \`abs(value) > threshold\`. With **Bidirectional** a negative value reverses the direction. The animation reaches fastest speed at \`fullSpeedAt\` (default 1000).
+**Lines** — pick the from and to cells (the grid points come from the selected cells) and a signed flow state. A line is active while \`abs(value) > threshold\`. With **Bidirectional** a negative value reverses the direction. The animation reaches fastest speed at \`fullSpeedAt\` (default 1000). **Line colour** draws the static line and **Dots colour** the moving dots; empty dots use the theme primary colour (line colour empty also uses primary).
 
 **Tile** — in the layout editor press **Add tile** and pick **Energy flow** on the **Templates** tab (the tile slot is an HTML slot that polls the \`view\` action every 2 seconds).`;
 
@@ -190,7 +190,7 @@ const ENERGYFLOW_TILE_HTML = `<!doctype html>
   .label { font-size: 11px; color: var(--text-muted); text-align: center; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .value { font-size: 15px; font-weight: 600; white-space: nowrap; }
   .secondary { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
-  .line-base { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; opacity: .3; }
+  .line-base { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
   .line-flow { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: .5 14.5; animation: flow 1.5s linear infinite; }
   @keyframes flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -30; } }
   #hint, #error { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; text-align: center; font-size: 12px; padding: 0 12px; z-index: 2; pointer-events: none; }
@@ -402,7 +402,7 @@ const ENERGYFLOW_TILE_HTML = `<!doctype html>
       recL.flow.classList.toggle("hidden", !on);
       if (on) {
         var color = line.color || "var(--primary-color)";
-        var dotColor = line.dotColor || color;
+        var dotColor = line.dotColor || "var(--primary-color)";
         recL.base.style.stroke = color;
         recL.flow.style.stroke = dotColor;
         recL.flow.style.animationDuration = line.speedMs + "ms";

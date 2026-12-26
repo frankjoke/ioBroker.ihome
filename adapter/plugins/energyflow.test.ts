@@ -116,6 +116,8 @@ it("ships an HTML tile that polls the plugin every 2 seconds", () => {
   expect(html).toContain("Energy flow plugin not answering");
   expect(html).not.toContain("prefers-reduced-motion");
   expect(html).toContain("line.dotColor");
+  expect(html).toContain('line.dotColor || "var(--primary-color)"');
+  expect(html).toContain("opacity: .55");
   expect(html).toContain("animation: flow");
   const script = html.slice(
     html.indexOf("<script>") + "<script>".length,
