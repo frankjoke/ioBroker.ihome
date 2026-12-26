@@ -402,6 +402,19 @@ describe("seedBuiltinPlugins", () => {
         settingsSchema: BUILTIN_PLUGINS[5].settingsSchema,
         code: undefined,
       },
+      {
+        id: "energyflow",
+        name: BUILTIN_PLUGINS[6].name,
+        enabled: true,
+        builtin: true,
+        timeoutMs: BUILTIN_PLUGINS[6].timeoutMs ?? DEFAULT_PLUGIN_TIMEOUT_MS,
+        debug: false,
+        help: BUILTIN_PLUGINS[6].help,
+        usage: BUILTIN_PLUGINS[6].usage,
+        settingsSchema: BUILTIN_PLUGINS[6].settingsSchema,
+        contributions: BUILTIN_PLUGINS[6].contributions,
+        code: undefined,
+      },
     ]);
   });
 

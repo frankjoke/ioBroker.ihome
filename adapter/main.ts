@@ -112,6 +112,7 @@ import {
   type AdapterPlugin,
   type PluginReply,
 } from "./plugin-ops";
+import { createEnergyFlowPlugin } from "./plugins/energyflow";
 import { createHttpPlugins } from "./plugins/http-in";
 import { createMcpPlugins } from "./plugins/mcp";
 import { createExternalAccessPlugins } from "./plugins/external-access";
@@ -2137,6 +2138,7 @@ class IHome extends utils.Adapter {
         ...createExternalAccessPlugins(),
         ...createTechnitiumPlugins(),
         ...createTelegramPlugins(),
+        energyflow: createEnergyFlowPlugin(),
       },
       (level, message) => this.log[level](message),
     );

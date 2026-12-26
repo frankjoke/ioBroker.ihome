@@ -42,6 +42,8 @@ export interface EnergyViewCell {
   col: number;
   label: string;
   icon: string;
+  hasState: boolean;
+  hasSecondary: boolean;
   value: string;
   secondary: string;
   level: number | null;
@@ -260,6 +262,8 @@ export function buildEnergyView(
     col: cell.col,
     label: cell.label,
     icon: cell.icon,
+    hasState: !!cell.state,
+    hasSecondary: !!cell.secondary,
     value: cell.state
       ? formatEnergyValue(values[cell.state], cell.decimals, cell.unit)
       : "—",

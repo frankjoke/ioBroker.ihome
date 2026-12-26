@@ -6,6 +6,12 @@ import type { PluginSettingDef, SettingsTabDef } from "./settings-schema";
 import { parseSettingsTabs, pluginSettingsSchema } from "./settings-schema";
 import type { PluginContributions } from "./plugin-contributions";
 import type { PluginCollection } from "./plugin-collection-types";
+import {
+  ENERGYFLOW_CONTRIBUTIONS,
+  ENERGYFLOW_HELP,
+  ENERGYFLOW_SETTINGS_SCHEMA,
+  ENERGYFLOW_USAGE,
+} from "./plugins/energyflow";
 
 export type {
   ContributionItem,
@@ -680,6 +686,14 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDef[] = [
           "Folder for pre-change JSON snapshots. Newest 20 snapshots per document are kept.",
       },
     ],
+  },
+  {
+    id: "energyflow",
+    name: "Energy flow",
+    help: ENERGYFLOW_HELP,
+    usage: ENERGYFLOW_USAGE,
+    settingsSchema: ENERGYFLOW_SETTINGS_SCHEMA,
+    contributions: ENERGYFLOW_CONTRIBUTIONS,
   },
 ];
 
