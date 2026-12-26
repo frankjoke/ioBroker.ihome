@@ -4,15 +4,23 @@ import type { PluginApi } from "../plugin-api";
 import {
   createEnergyFlowPlugin,
   ENERGYFLOW_CONTRIBUTIONS,
+  ENERGYFLOW_HELP,
   ENERGYFLOW_SETTINGS_SCHEMA,
 } from "./energyflow";
 
-function fakeApi(settings: Record<string, unknown>) {
+function fakeApi(
+  settings: Record<string, unknown>,
+  options: {
+    variables?: unknown[];
+    values?: Record<string, unknown>;
+  } = {},
+) {
   const reads: string[] = [];
   const values: Record<string, unknown> = {
     "ihome.0.Solar.Power": 1200,
     "ihome.0.Battery.Soc": 55,
     "ihome.0.Grid.Power": -300,
+    ...(options.values ?? {}),
   };
   const api = {
     id: "energyflow",
@@ -21,7 +29,10 @@ function fakeApi(settings: Record<string, unknown>) {
     settings,
     log: { debug: () => {}, info: () => {}, warn: () => {}, error: () => {} },
     state: {
-      get: async () => undefined,
+      get: async (id: string) =>
+        id === "ihome.0.config.variableList"
+          ? JSON.stringify({ version: 1, variables: options.variables ?? [] })
+          : undefined,
       set: async () => {},
       getForeign: async (id: string) => {
         reads.push(id);
@@ -135,6 +146,76 @@ it("reads only configured unique states and builds the view", async () => {
     active: true,
   });
   expect(view.key).toContain('"label":"Solar"');
+});
+
+it("resolves iHome variable names to their broker states", async () => {
+  const { api, reads } = fakeApi(
+    {
+      cells: [
+        {
+          row: "1",
+          col: "1",
+          label: "Solar",
+          state: "SolarPower",
+          unit: "W",
+          levelState: "SolarPower",
+          levelMin: 0,
+          levelMax: 1000,
+        },
+      ],
+      lines: [],
+    },
+    {
+      variables: [
+        {
+          id: "v1",
+          name: "SolarPower",
+          stateId: "ihome.0.Variables.SolarPower",
+          type: "number",
+        },
+      ],
+      values: { "ihome.0.Variables.SolarPower": 900 },
+    },
+  );
+  const mod = createEnergyFlowPlugin()(api);
+  const view = (await mod.call!({ action: "view" })) as {
+    cells: Array<Record<string, unknown>>;
+  };
+  expect(reads).toEqual(["ihome.0.Variables.SolarPower"]);
+  expect(view.cells[0]).toMatchObject({ value: "900.0 W", level: 0.9 });
+});
+
+it("syncs the parent palette tokens into the tile iframe", () => {
+  const html = (
+    ENERGYFLOW_CONTRIBUTIONS.tiles?.[0]?.slots as Array<{
+      options: { html: string };
+    }>
+  )[0].options.html;
+  for (const token of [
+    "--primary-color",
+    "--secondary-color",
+    "--text-color",
+    "--text-muted",
+    "--success-color",
+    "--warning-color",
+    "--danger-color",
+    "--surface-color",
+    "--border-color",
+    "--surface-container-low",
+    "--border-radius-lg",
+    "--font-family",
+  ]) {
+    expect(html).toContain(`"${token}"`);
+  }
+  expect(html).toContain("root.setProperty(name, value.trim())");
+  expect(html).not.toContain("THEME_MAP");
+});
+
+it("documents the layout editor path for adding the tile", () => {
+  const tile = ENERGYFLOW_CONTRIBUTIONS.tiles?.[0];
+  expect(ENERGYFLOW_HELP).toContain("Add tile");
+  expect(tile?.help).toContain("Add tile");
+  expect(tile?.help).not.toContain("Templates → Plugins");
 });
 
 it("rejects unknown actions", async () => {
