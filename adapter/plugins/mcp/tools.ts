@@ -1,6 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { extractRefCalls } from "../../logic/expr-code";
+import {
+  extractRefCalls,
+  extractStringLiterals,
+} from "../../logic/expr-code";
 import type { Input, LogicDef } from "../../logic/types";
 import { isOptionTreeMember } from "../../options-tree";
 import type { PluginApi } from "../../plugin-api";
@@ -496,9 +499,18 @@ async function stateReferences(deps: McpToolDeps, stateId: string) {
     const codes: Array<{ path: string; code: string }> = [];
     codeEntries(logic, "", codes);
     for (const entry of codes) {
-      for (const call of extractRefCalls(entry.code)) {
+      const calls = extractRefCalls(entry.code);
+      const direct = calls.some(
+        (call) => resolveRef(call.name, variables) === target,
+      );
+      for (const call of calls) {
         if (resolveRef(call.name, variables) !== target) continue;
         add(call.fn === "set" ? "write" : "read", `${call.fn}("${call.name}")`);
+      }
+      if (direct) continue;
+      for (const literal of extractStringLiterals(entry.code)) {
+        if (resolveRef(literal, variables) !== target) continue;
+        add("state", `string literal "${literal}"`);
       }
     }
   }

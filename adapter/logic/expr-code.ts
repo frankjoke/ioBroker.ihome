@@ -138,6 +138,55 @@ function parseOrNull(code: string): Program | null {
   }
 }
 
+/** Unique string literals in code, in source order (also bare expressions). */
+export function extractStringLiterals(code: string): string[] {
+  const program = parseOrNull(code) ?? parseOrNull(wrapExpression(code));
+  if (!program) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const scan = (node: unknown, propertyKey = false): void => {
+    if (Array.isArray(node)) {
+      for (const item of node) scan(item);
+      return;
+    }
+    if (!node || typeof node !== "object") return;
+    const value = node as Record<string, unknown>;
+    if (typeof value.type !== "string") return;
+    if (!propertyKey) {
+      let text: string | null = null;
+      if (value.type === "Literal" && typeof value.value === "string") {
+        text = value.value;
+      } else if (
+        value.type === "TemplateLiteral" &&
+        Array.isArray(value.expressions) &&
+        value.expressions.length === 0
+      ) {
+        const quasis = value.quasis as
+          | Array<{ value?: { cooked?: unknown } }>
+          | undefined;
+        const cooked = quasis?.[0]?.value?.cooked;
+        if (typeof cooked === "string") text = cooked;
+      }
+      if (text !== null && !seen.has(text)) {
+        seen.add(text);
+        out.push(text);
+      }
+    }
+    for (const [key, item] of Object.entries(value)) {
+      if (key === "type" || key === "start" || key === "end") continue;
+      const keyNode =
+        key === "key" &&
+        (value.type === "Property" ||
+          value.type === "MethodDefinition" ||
+          value.type === "PropertyDefinition") &&
+        value.computed !== true;
+      scan(item, keyNode);
+    }
+  };
+  scan(program);
+  return out;
+}
+
 /** Literal calls to `names` in source order, or null when the code does not parse. */
 function programCalls(
   code: string,

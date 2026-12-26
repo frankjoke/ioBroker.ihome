@@ -5,6 +5,7 @@ import {
   extractGotos,
   extractRefCalls,
   extractRefs,
+  extractStringLiterals,
   highlightCode,
   renameCodeRefs,
   renameGotoRefs,
@@ -183,6 +184,26 @@ describe("extractRefCalls", () => {
       { fn: "set", name: "a" },
       { fn: "get", name: "b" },
     ]);
+  });
+});
+
+describe("extractStringLiterals", () => {
+  it("finds string literals in statements, including lists of state ids", () => {
+    const code =
+      'const defs = [["washer", "ihome.0.Logic.WashingMachinePowerLog"], ["pool", `ihome.0.Logic.PoolPumpPowerLog`]];\nfor (const [key, id] of defs) set(id, 1);';
+    expect(extractStringLiterals(code)).toEqual([
+      "washer",
+      "ihome.0.Logic.WashingMachinePowerLog",
+      "pool",
+      "ihome.0.Logic.PoolPumpPowerLog",
+    ]);
+  });
+
+  it("handles bare object expressions, ignores templates with expressions and dedupes", () => {
+    expect(
+      extractStringLiterals('{"id": "ihome.0.Logic.X", "same": "ihome.0.Logic.X"}.id'),
+    ).toEqual(["ihome.0.Logic.X"]);
+    expect(extractStringLiterals("`prefix-${get('x')}`")).toEqual(["x"]);
   });
 });
 

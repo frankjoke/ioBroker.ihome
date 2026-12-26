@@ -1,5 +1,8 @@
 /** Which variables, logics and tile slots reference one broker state. */
-import { extractRefCalls } from "#logic/expr-code.ts";
+import {
+  extractRefCalls,
+  extractStringLiterals,
+} from "#logic/expr-code.ts";
 import type { LogicDef } from "#logic/types.ts";
 import type { GlobalVariable } from "#lib/config/variables.ts";
 import { resolveVariable, stateIdFor } from "#lib/config/variables.ts";
@@ -225,11 +228,20 @@ function logicReferences(
   const codes: Array<{ path: string; code: string }> = [];
   codeEntries(logic, "", codes);
   for (const entry of codes) {
-    for (const call of extractRefCalls(entry.code)) {
+    const calls = extractRefCalls(entry.code);
+    const direct = calls.some(
+      (call) => resolvedRef(call.name, variables) === target,
+    );
+    for (const call of calls) {
       if (resolvedRef(call.name, variables) !== target) continue;
       const role: LogicReferenceRole =
         call.fn === "set" ? "write" : "read";
       add(role, `${call.fn}("${call.name}")`);
+    }
+    if (direct) continue;
+    for (const literal of extractStringLiterals(entry.code)) {
+      if (resolvedRef(literal, variables) !== target) continue;
+      add("state", `string literal "${literal}"`);
     }
   }
   return out;

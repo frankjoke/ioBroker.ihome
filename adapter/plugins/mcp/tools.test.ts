@@ -384,6 +384,32 @@ describe("MCP read tools", () => {
     });
   });
 
+  it("finds indirect state ids in logic code string literals", async () => {
+    const { call, states } = await setup();
+    const doc = JSON.parse(String(states.get("ihome.0.config.logicList")));
+    doc.logics.push({
+      id: "powerLogs",
+      kind: "function",
+      mode: "statements",
+      inputs: { tick: { from: { type: "timer", every: "5m" }, kind: "event" } },
+      output: { scope: "memory", name: "powerLogs" },
+      expr: {
+        code: 'const defs = [["washer", "ihome.0.Logic.WashingMachinePowerLog"]]; for (const [key, id] of defs) set(id, 1);',
+      },
+    });
+    states.set("ihome.0.config.logicList", JSON.stringify(doc));
+    const refs = await call("ihome_state_references", {
+      stateId: "ihome.0.Logic.WashingMachinePowerLog",
+    });
+    expect(refs.logics).toEqual([
+      expect.objectContaining({
+        logicId: "powerLogs",
+        role: "state",
+        detail: 'string literal "ihome.0.Logic.WashingMachinePowerLog"',
+      }),
+    ]);
+  });
+
   it("refuses reads of missing or unreadable documents", async () => {
     const { states, raw } = await setup();
     states.delete("ihome.0.config.pageList");

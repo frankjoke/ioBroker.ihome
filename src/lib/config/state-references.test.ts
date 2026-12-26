@@ -145,6 +145,42 @@ it("finds tile slot and active references with labels", () => {
   );
 });
 
+it("finds state ids named in code literals for dynamic set targets", () => {
+  const powerLogs = logic({
+    id: "powerLogs",
+    name: "powerLogs",
+    inputs: {},
+    output: { scope: "memory" },
+    expr: {
+      code: 'const defs = [["washer", "ihome.0.Logic.WashingMachinePowerLog"]];\nfor (const [key, id] of defs) set(id, 1);\nset("ihome.0.Logic.Verbraucher", 1);',
+    },
+  });
+  const refs = findStateReferences("ihome.0.Logic.WashingMachinePowerLog", {
+    logics: [powerLogs],
+    variables,
+    pages: [],
+    namespace: "ihome.0",
+  });
+  expect(refs.logics).toEqual([
+    expect.objectContaining({
+      logicId: "powerLogs",
+      name: "powerLogs",
+      kind: "function",
+      role: "state",
+      detail: 'string literal "ihome.0.Logic.WashingMachinePowerLog"',
+    }),
+  ]);
+  // A direct literal set call is still reported once, not twice.
+  const direct = findStateReferences("ihome.0.Logic.Verbraucher", {
+    logics: [powerLogs],
+    variables,
+    pages: [],
+    namespace: "ihome.0",
+  });
+  expect(direct.logics).toHaveLength(1);
+  expect(direct.logics[0]).toMatchObject({ role: "write" });
+});
+
 it("ignores pseudo and unrelated references", () => {
   const refs = findStateReferences("zigbee.0.other.state", {
     logics: [logic({ inputs: { x: { from: { type: "state", ref: "$logic.foo" }, kind: "event" } } })],
