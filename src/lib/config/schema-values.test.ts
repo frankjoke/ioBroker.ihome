@@ -124,6 +124,21 @@ it("validates state, icon and colour values as text", () => {
   ).toBe("ihome.0.Logic.power · bolt");
 });
 
+it("shows a dash placeholder for an empty cell label and skips number defaults", () => {
+  const fields: SettingsField[] = [
+    { name: "row", label: "Row", type: "select", options: ["1", "2"] },
+    { name: "col", label: "Col", type: "select", options: ["1", "2"] },
+    { name: "label", label: "Label", type: "string" },
+    { name: "decimals", label: "Decimals", type: "number", default: 1 },
+  ];
+  expect(rowSummary(fields, { row: "1", col: "2", decimals: 1 })).toBe(
+    "1 · 2 · -",
+  );
+  expect(
+    rowSummary(fields, { row: "1", col: "2", label: "Solar", decimals: 1 }),
+  ).toBe("1 · 2 · Solar");
+});
+
 it("finds the next free row/column slot combination", () => {
   const item = {
     fields: [

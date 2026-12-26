@@ -72,6 +72,10 @@ it("parses the energy flow settings schema", () => {
   expect(line.find((field) => field.name === "bidirectional")?.type).toBe(
     "boolean",
   );
+  const lineNames = line.map((field) => field.name);
+  expect(lineNames.indexOf("state")).toBe(lineNames.indexOf("fromCol") + 1);
+  expect(lineNames.indexOf("toRow")).toBeGreaterThan(lineNames.indexOf("state"));
+  expect(lineNames.indexOf("toCol")).toBe(lineNames.indexOf("toRow") + 1);
 });
 
 it("ships an HTML tile that polls the plugin every 2 seconds", () => {

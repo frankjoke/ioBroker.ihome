@@ -20,6 +20,12 @@ export interface ArrayHooks {
   /** Host owns persistence; rows save/delete through these hooks. */
   managed?: boolean;
   createRow?: () => Record<string, unknown> | null;
+  /** Adjust a row after one field changed (e.g. keep a default linked to another field). */
+  changedRow?: (
+    row: Record<string, unknown>,
+    name: string,
+    previous: Record<string, unknown>,
+  ) => Record<string, unknown>;
   saveRow?: (row: Record<string, unknown>) => Promise<void>;
   removeRow?: (row: Record<string, unknown>) => Promise<void> | void;
   rowActions?: (row: Record<string, unknown>) => ArrayRowAction[];
@@ -236,8 +242,11 @@ export function rowSummary(
     if (field.type === "object" || field.type === "array") continue;
     if (field.name === "token") continue;
     const value = row[field.name];
-    if (!isSet(value) || typeof value === "object") continue;
-    parts.push(String(value));
+    if (!isSet(value) || typeof value === "object") {
+      if (field.name === "label") parts.push("-");
+    } else {
+      parts.push(String(value));
+    }
     if (parts.length === 3) break;
   }
   return parts.join(" · ");

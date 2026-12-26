@@ -18,7 +18,14 @@
   } from "#lib/config/plugin-editor.ts";
   import { savePluginManifest } from "#lib/config/plugin-storage.ts";
   import { isLocalUi } from "#lib/config/session-locality.svelte.ts";
-  import { objectProblem } from "#lib/config/schema-values.ts";
+  import {
+    objectProblem,
+    type ArrayHooks,
+  } from "#lib/config/schema-values.ts";
+  import {
+    energyflowLineRow,
+    followLineFromState,
+  } from "#lib/config/energyflow-settings.ts";
   import {
     META_ADAPTER,
     readMetaText,
@@ -105,6 +112,16 @@
       ? objectProblem({ fields: plugin.settingsSchema }, settings)
       : null,
   );
+  const settingsHooks = $derived.by((): Record<string, ArrayHooks> | undefined => {
+    if (plugin.id !== "energyflow") return undefined;
+    return {
+      lines: {
+        createRow: () => energyflowLineRow(settings.cells),
+        changedRow: (row, name, previous) =>
+          followLineFromState(row, name, previous, settings.cells),
+      },
+    };
+  });
 
   $effect(() => {
     valid = editorValid && !schemaProblem && !contributionsError;
@@ -430,6 +447,7 @@
           schema={settingsFields}
           bind:values={settings}
           bind:valid={editorValid}
+          hooks={settingsHooks}
         />
       {:else}
         <p class="hint text-muted">
@@ -613,6 +631,7 @@
         schema={tabFields}
         bind:values={settings}
         bind:valid={editorValid}
+        hooks={settingsHooks}
       />
     {:else}
       <p class="hint text-muted">No fields.</p>

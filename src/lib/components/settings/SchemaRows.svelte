@@ -109,13 +109,12 @@
       draft = { ...draft, [name]: next };
       return;
     }
-    onchange(
-      items.map((row, at) =>
-        at === index
-          ? { ...(row as Record<string, unknown>), [name]: next }
-          : row,
-      ),
-    );
+    const previous = (items[index] ?? {}) as Record<string, unknown>;
+    const updated = { ...previous, [name]: next };
+    const row = hooks?.changedRow
+      ? hooks.changedRow(updated, name, previous)
+      : updated;
+    onchange(items.map((current, at) => (at === index ? row : current)));
   }
 
   function scalarChange(index: number, value: unknown): void {

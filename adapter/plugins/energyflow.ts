@@ -104,6 +104,13 @@ export const ENERGYFLOW_SETTINGS_SCHEMA: PluginSettingDef[] = [
           required: true,
         },
         {
+          name: "state",
+          label: "Flow state",
+          type: "state",
+          required: true,
+          description: "Defaults to the main state of the from cell.",
+        },
+        {
           name: "toRow",
           label: "To row",
           type: "select",
@@ -119,7 +126,6 @@ export const ENERGYFLOW_SETTINGS_SCHEMA: PluginSettingDef[] = [
           default: "1",
           required: true,
         },
-        { name: "state", label: "Flow state", type: "state", required: true },
         {
           name: "threshold",
           label: "Threshold",
