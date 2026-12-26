@@ -1,5 +1,5 @@
-// Editor helpers for the energyflow plugin settings: lines select defined
-// cells by their "row-col" key and default their flow state to the from cell.
+// Editor helpers for the energyflow plugin settings: lines reference cells by
+// a stable id and default their flow state to the from cell.
 
 function coord(value: unknown): number | null {
   const n =
@@ -26,11 +26,50 @@ export function cellKeyOf(row: unknown, col: unknown): string {
   return `${rowText}-${colText}`;
 }
 
+/** A cell's stable id; legacy cells without one fall back to their grid key. */
+export function cellIdOf(cell: Record<string, unknown>): string {
+  const id = typeof cell.id === "string" ? cell.id.trim() : "";
+  return id || cellKeyOf(cell.row, cell.col);
+}
+
+function cellMatches(cell: Record<string, unknown>, ref: string): boolean {
+  return cellIdOf(cell) === ref || cellKeyOf(cell.row, cell.col) === ref;
+}
+
+export function nextCellId(cells: unknown): string {
+  const used = new Set<string>();
+  for (const cell of cellEntries(cells)) {
+    const id = cellIdOf(cell);
+    if (id) used.add(id);
+  }
+  let index = 1;
+  while (used.has(`c${index}`)) index += 1;
+  return `c${index}`;
+}
+
+export function ensureEnergyflowCellIds(settings: unknown): Record<string, unknown> {
+  if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+    return settings as Record<string, unknown>;
+  }
+  const doc = settings as Record<string, unknown>;
+  if (!Array.isArray(doc.cells)) return doc;
+  return {
+    ...doc,
+    cells: doc.cells.map((entry) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        return entry;
+      }
+      const cell = entry as Record<string, unknown>;
+      return { ...cell, id: cellIdOf(cell) };
+    }),
+  };
+}
+
 export function cellStateByKey(cells: unknown, key: unknown): string {
   const text = typeof key === "string" ? key.trim() : "";
   if (!text) return "";
   for (const cell of cellEntries(cells)) {
-    if (cellKeyOf(cell.row, cell.col) === text) {
+    if (cellMatches(cell, text)) {
       return typeof cell.state === "string" ? cell.state : "";
     }
   }
@@ -49,7 +88,7 @@ export function cellLabelByKey(cells: unknown, key: unknown): string {
   const text = typeof key === "string" ? key.trim() : "";
   if (!text) return "—";
   for (const cell of cellEntries(cells)) {
-    if (cellKeyOf(cell.row, cell.col) !== text) continue;
+    if (!cellMatches(cell, text)) continue;
     const label = typeof cell.label === "string" ? cell.label.trim() : "";
     return label || `${cell.row} · ${cell.col}`;
   }
@@ -68,17 +107,18 @@ export function energyflowLineSummary(
 }
 
 export function energyflowLineRow(cells: unknown): Record<string, unknown> {
-  const keys = cellEntries(cells)
-    .map((cell) => cellKeyOf(cell.row, cell.col))
-    .filter((key) => key !== "");
-  const from = keys[0] ?? "";
-  const to = keys.length > 1 ? keys[keys.length - 1] : from;
+  const ids = cellEntries(cells)
+    .map((cell) => cellIdOf(cell))
+    .filter((id) => id !== "");
+  const from = ids[0] ?? "";
+  const to = ids.length > 1 ? ids[ids.length - 1] : from;
   return {
     from,
     state: cellStateByKey(cells, from),
     to,
     threshold: 0,
     bidirectional: false,
+    reverse: false,
     fullSpeedAt: 1000,
   };
 }

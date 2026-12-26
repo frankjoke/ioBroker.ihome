@@ -163,8 +163,13 @@
     if (addDisabled) return;
     let row: unknown;
     if (hooks?.createRow) {
-      row = hooks.createRow();
-      if (!row) return;
+      const created = hooks.createRow();
+      if (!created) return;
+      const base = itemDefaults(item);
+      row =
+        base && typeof base === "object" && !Array.isArray(base)
+          ? { ...(base as Record<string, unknown>), ...created }
+          : created;
     } else {
       row = itemDefaults(item);
     }

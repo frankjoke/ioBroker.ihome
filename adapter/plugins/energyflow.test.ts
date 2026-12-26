@@ -88,12 +88,14 @@ it("parses the energy flow settings schema", () => {
   expect(line.find((field) => field.name === "from")?.optionsFrom).toEqual({
     array: "cells",
     fields: ["row", "col"],
+    valueField: "id",
     labelField: "label",
     separator: "-",
   });
   expect(line.find((field) => field.name === "to")?.optionsFrom).toEqual({
     array: "cells",
     fields: ["row", "col"],
+    valueField: "id",
     labelField: "label",
     separator: "-",
   });

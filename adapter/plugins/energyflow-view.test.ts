@@ -151,6 +151,31 @@ it("normalizes cell border width from 0 to 5", () => {
   expect(view.cells[0].borderWidth).toBe(0);
 });
 
+it("resolves lines by stable cell id after the cell moves position", () => {
+  const settings = normalizeEnergySettings({
+    cells: [
+      { ...CELL, id: "c1", row: "3", col: "5", label: "Moved" },
+      { ...CELL, id: "c2", row: "3", col: "1", label: "House" },
+    ],
+    lines: [{ from: "c1", to: "c2", state: "ihome.0.Solar.Power" }],
+  });
+  expect(settings.cells[0].id).toBe("c1");
+  expect(settings.lines[0]).toMatchObject({
+    fromRow: 3,
+    fromCol: 5,
+    toRow: 3,
+    toCol: 1,
+  });
+  const view = buildEnergyView(settings, { "ihome.0.Solar.Power": 500 });
+  expect(view.lines[0]).toMatchObject({
+    row1: 3,
+    col1: 5,
+    row2: 3,
+    col2: 1,
+    active: true,
+  });
+});
+
 it("formats values with decimals, units and fallbacks", () => {
   expect(formatEnergyValue(null, 1, "W")).toBe("—");
   expect(formatEnergyValue(undefined, 1, "W")).toBe("—");

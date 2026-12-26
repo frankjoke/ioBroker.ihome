@@ -2,6 +2,7 @@
 // no states itself and turns raw values into formatted cells and line states.
 
 export interface EnergyCellConfig {
+  id: string;
   row: number;
   col: number;
   label: string;
@@ -124,6 +125,7 @@ function normalizeCell(raw: unknown): EnergyCellConfig | null {
   const col = coord(cell.col, 5);
   if (row === null || col === null) return null;
   return {
+    id: text(cell.id) || cellKey(row, col),
     row,
     col,
     label: text(cell.label),
@@ -150,7 +152,8 @@ function cellKey(row: number, col: number): string {
 
 function normalizeLine(
   raw: unknown,
-  cells: Map<string, EnergyCellConfig>,
+  cellsById: Map<string, EnergyCellConfig>,
+  cellsByKey: Map<string, EnergyCellConfig>,
 ): EnergyLineConfig | null {
   const line = record(raw);
   let fromRow: number | null;
@@ -158,8 +161,10 @@ function normalizeLine(
   let toRow: number | null;
   let toCol: number | null;
   if (line.from !== undefined || line.to !== undefined) {
-    const from = cells.get(String(line.from ?? "").trim());
-    const to = cells.get(String(line.to ?? "").trim());
+    const fromRef = String(line.from ?? "").trim();
+    const toRef = String(line.to ?? "").trim();
+    const from = cellsById.get(fromRef) ?? cellsByKey.get(fromRef);
+    const to = cellsById.get(toRef) ?? cellsByKey.get(toRef);
     if (!from || !to) return null;
     fromRow = from.row;
     fromCol = from.col;
@@ -207,10 +212,11 @@ export function normalizeEnergySettings(raw: unknown): EnergySettings {
   const byKey = new Map(
     [...cells.values()].map((cell) => [cellKey(cell.row, cell.col), cell]),
   );
+  const byId = new Map([...cells.values()].map((cell) => [cell.id, cell]));
   const lines: EnergyLineConfig[] = [];
   if (Array.isArray(settings.lines)) {
     for (const entry of settings.lines) {
-      const line = normalizeLine(entry, byKey);
+      const line = normalizeLine(entry, byId, byKey);
       if (line) lines.push(line);
     }
   }

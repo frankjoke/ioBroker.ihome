@@ -158,6 +158,33 @@ it("builds select choices from sibling array rows", () => {
   expect(selectChoices(field, {}, "")).toEqual([]);
   expect(valueProblem(field, "1-1")).toBeNull();
   expect(valueProblem(field, 5)).toMatch(/must be text/);
+  const idField: SettingsField = {
+    ...field,
+    optionsFrom: {
+      array: "cells",
+      fields: ["row", "col"],
+      valueField: "id",
+      labelField: "label",
+      separator: "-",
+    },
+  };
+  expect(
+    selectChoices(
+      idField,
+      {
+        cells: [
+          { id: "c1", row: "2", col: "4", label: "House" },
+          { id: "c2", row: "1", col: "1" },
+          { row: "3", col: "3", label: "No id" },
+        ],
+      },
+      "",
+    ),
+  ).toEqual([
+    { value: "c1", label: "House (2 · 4)" },
+    { value: "c2", label: "1 · 1" },
+    { value: "3-3", label: "No id (3 · 3)" },
+  ]);
   expect(
     selectChoices(
       { name: "mode", label: "Mode", type: "select", options: ["a", "b"] },

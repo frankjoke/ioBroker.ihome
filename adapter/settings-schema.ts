@@ -19,6 +19,8 @@ export interface SettingsOptionsFrom {
   array: string;
   /** Row fields joined by `separator` to form the stored option value. */
   fields: string[];
+  /** Optional row field used as the stored option value (e.g. a cell id). */
+  valueField?: string;
   /** Optional row field used as the human label. */
   labelField?: string;
   separator?: string;
@@ -250,6 +252,11 @@ function fieldOf(
       return null;
     }
     const optionsFrom: SettingsOptionsFrom = { array, fields };
+    if (source.valueField !== undefined) {
+      const valueField = textOf(source.valueField, 64);
+      if (!valueField) return null;
+      optionsFrom.valueField = valueField;
+    }
     if (source.labelField !== undefined) {
       const labelField = textOf(source.labelField, 64);
       if (!labelField) return null;

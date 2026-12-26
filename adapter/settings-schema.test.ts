@@ -261,6 +261,7 @@ it("accepts dynamic select options from a sibling array", () => {
             optionsFrom: {
               array: "cells",
               fields: ["row", "col"],
+              valueField: "id",
               labelField: "label",
               separator: "-",
             },
@@ -277,6 +278,7 @@ it("accepts dynamic select options from a sibling array", () => {
         optionsFrom: {
           array: "cells",
           fields: ["row", "col"],
+          valueField: "id",
           labelField: "label",
           separator: "-",
         },

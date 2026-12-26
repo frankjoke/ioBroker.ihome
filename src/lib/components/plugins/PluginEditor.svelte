@@ -25,7 +25,9 @@
   import {
     energyflowLineRow,
     energyflowLineSummary,
+    ensureEnergyflowCellIds,
     followLineFromState,
+    nextCellId,
   } from "#lib/config/energyflow-settings.ts";
   import {
     META_ADAPTER,
@@ -68,9 +70,14 @@
   let secured = $state(plugin.secured === true);
   const local = $derived(isLocalUi());
   // svelte-ignore state_referenced_locally
-  let settings = $state<Record<string, unknown>>({
-    ...defaults(plugin.settingsSchema, plugin.settings),
-  });
+  let settings = $state<Record<string, unknown>>(
+    // svelte-ignore state_referenced_locally
+    plugin.id === "energyflow"
+      ? ensureEnergyflowCellIds({
+          ...defaults(plugin.settingsSchema, plugin.settings),
+        })
+      : { ...defaults(plugin.settingsSchema, plugin.settings) },
+  );
   let busy = $state(false);
   let error = $state("");
   let activeTab = $state("settings");
@@ -116,6 +123,9 @@
   const settingsHooks = $derived.by((): Record<string, ArrayHooks> | undefined => {
     if (plugin.id !== "energyflow") return undefined;
     return {
+      cells: {
+        createRow: () => ({ id: nextCellId(settings.cells) }),
+      },
       lines: {
         createRow: () => energyflowLineRow(settings.cells),
         changedRow: (row, name, previous) =>

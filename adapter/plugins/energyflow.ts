@@ -105,6 +105,7 @@ export const ENERGYFLOW_SETTINGS_SCHEMA: PluginSettingDef[] = [
           optionsFrom: {
             array: "cells",
             fields: ["row", "col"],
+            valueField: "id",
             labelField: "label",
             separator: "-",
           },
@@ -124,6 +125,7 @@ export const ENERGYFLOW_SETTINGS_SCHEMA: PluginSettingDef[] = [
           optionsFrom: {
             array: "cells",
             fields: ["row", "col"],
+            valueField: "id",
             labelField: "label",
             separator: "-",
           },

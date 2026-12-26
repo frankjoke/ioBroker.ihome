@@ -267,7 +267,11 @@ export function selectChoices(
           String(entry[name] ?? "").trim(),
         );
         if (parts.some((part) => part === "")) continue;
-        const value = parts.join(source.separator ?? "-");
+        const fallback = parts.join(source.separator ?? "-");
+        const fieldValue = source.valueField
+          ? String(entry[source.valueField] ?? "").trim()
+          : "";
+        const value = fieldValue || fallback;
         if (choices.some((choice) => choice.value === value)) continue;
         const labelText = source.labelField
           ? String(entry[source.labelField] ?? "").trim()
