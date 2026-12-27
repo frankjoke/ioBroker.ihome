@@ -53,21 +53,51 @@
     if (!value?.trim()) onChange(undefined);
   }
 
-  function closeOutside(event: MouseEvent): void {
-    if (!root) return;
-    // Pointerdown keeps the field open while selecting text with a drag that
-    // ends outside the narrow input.
+  let pressInside = false;
+
+  function isInside(event: MouseEvent): boolean {
+    if (!root) return false;
     const path =
       typeof event.composedPath === "function" ? event.composedPath() : [];
-    if (path.includes(root) || root.contains(event.target as Node)) return;
+    return path.includes(root) || root.contains(event.target as Node);
+  }
+
+  function onPointerDown(event: MouseEvent): void {
+    if (!root) return;
+    if (isInside(event)) {
+      pressInside = true;
+      return;
+    }
+    pressInside = false;
     open = false;
     if (editing) commitCustom();
     editing = false;
   }
+
+  function onPointerUp(): void {
+    if (!pressInside) return;
+    // The click event follows pointerup in the same task; clear the guard if
+    // no click fires (e.g. after a drag selection).
+    setTimeout(() => {
+      pressInside = false;
+    }, 0);
+  }
+
+  /** A drag selection that starts in the field and ends outside must not
+   *  click whatever sits under the pointer. */
+  function onClickCapture(event: MouseEvent): void {
+    if (!pressInside) return;
+    pressInside = false;
+    if (isInside(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
 </script>
 
 <svelte:window
-  onpointerdown={closeOutside}
+  onpointerdown={onPointerDown}
+  onpointerup={onPointerUp}
+  onclickcapture={onClickCapture}
   onkeydown={(e) => {
     if (e.key === "Escape") {
       open = false;
