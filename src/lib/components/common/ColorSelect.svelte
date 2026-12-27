@@ -55,8 +55,8 @@
 
   function closeOutside(event: MouseEvent): void {
     if (!root) return;
-    // The path is captured at dispatch time; a click on an option can detach
-    // the option from the DOM before this bubble listener runs.
+    // Pointerdown keeps the field open while selecting text with a drag that
+    // ends outside the narrow input.
     const path =
       typeof event.composedPath === "function" ? event.composedPath() : [];
     if (path.includes(root) || root.contains(event.target as Node)) return;
@@ -67,7 +67,7 @@
 </script>
 
 <svelte:window
-  onclick={closeOutside}
+  onpointerdown={closeOutside}
   onkeydown={(e) => {
     if (e.key === "Escape") {
       open = false;
