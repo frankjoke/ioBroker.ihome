@@ -128,6 +128,20 @@ export function mapUrl(location: PhoneLocation | null): string {
   return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}`;
 }
 
+/** At-home location/map fields derived from the configured home point. */
+export function homeLocationFields(
+  home: PhoneHome | null,
+  now: number,
+): { location: string; locationText: string; mapUrl: string } {
+  if (!home) return { location: "", locationText: "At home", mapUrl: "" };
+  const location: PhoneLocation = { lat: home.lat, lon: home.lon, ts: now };
+  return {
+    location: JSON.stringify(location),
+    locationText: "At home",
+    mapUrl: mapUrl(location),
+  };
+}
+
 export function normalizeConnection(value: unknown): PhoneConnection {
   if (!isRecord(value) || typeof value.type !== "string") return "unknown";
   const type = value.type.toLowerCase();

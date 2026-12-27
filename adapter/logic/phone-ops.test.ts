@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import {
   distanceMeters,
   homeFromSystemConfig,
+  homeLocationFields,
   isAtHome,
   locationText,
   mapUrl,
@@ -47,6 +48,23 @@ it("validates locations and homes", () => {
     lat: 48,
     lon: 16,
     radius: 10_000,
+  });
+});
+
+it("uses the home point for at-home location and map fields", () => {
+  const home = { lat: 48.1122534, lon: 16.6932143, radius: 150 };
+  const fields = homeLocationFields(home, 123);
+  expect(fields.locationText).toBe("At home");
+  expect(JSON.parse(fields.location)).toEqual({
+    lat: home.lat,
+    lon: home.lon,
+    ts: 123,
+  });
+  expect(fields.mapUrl).toContain(`marker=${home.lat},${home.lon}`);
+  expect(homeLocationFields(null, 123)).toEqual({
+    location: "",
+    locationText: "At home",
+    mapUrl: "",
   });
 });
 

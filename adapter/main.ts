@@ -126,6 +126,7 @@ import {
   sendTelegramTest,
 } from "./plugins/telegram";
 import {
+  homeLocationFields,
   locationText,
   mapUrl,
   normalizeConnection,
@@ -1551,9 +1552,19 @@ class IHome extends utils.Adapter {
 
     const atHome = data.atHome === true;
     if (atHome) {
-      await write("location", "");
-      await write("locationText", "At home");
-      await write("mapUrl", "");
+      const homeState = await this.getStateAsync("phone.home");
+      let rawHome: unknown = homeState?.val;
+      if (typeof rawHome === "string") {
+        try {
+          rawHome = JSON.parse(rawHome);
+        } catch {
+          rawHome = null;
+        }
+      }
+      const fields = homeLocationFields(validHome(rawHome), Date.now());
+      await write("location", fields.location);
+      await write("locationText", fields.locationText);
+      await write("mapUrl", fields.mapUrl);
     } else if (data.location !== undefined) {
       if (data.location === null) {
         await write("location", "");
@@ -1567,7 +1578,7 @@ class IHome extends utils.Adapter {
         await write("mapUrl", mapUrl(location));
       }
     }
-    if (data.locationText !== undefined) {
+    if (!atHome && data.locationText !== undefined) {
       if (
         typeof data.locationText !== "string" ||
         data.locationText.length > 200
@@ -1576,7 +1587,7 @@ class IHome extends utils.Adapter {
       }
       await write("locationText", data.locationText);
     }
-    if (data.mapUrl !== undefined) {
+    if (!atHome && data.mapUrl !== undefined) {
       if (typeof data.mapUrl !== "string" || data.mapUrl.length > 500) {
         throw new Error("invalid mapUrl");
       }
