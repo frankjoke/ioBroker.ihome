@@ -35,6 +35,7 @@ import { logicOutputSpec, numberStatesOf } from "./logic/state-specs";
 import type { AstroEvent, LogicDocument } from "./logic/types";
 import { createLogBuffer } from "./log-buffer";
 import { NetworkPresenceService } from "./network-presence";
+import { parseUserStates } from "./user-states";
 import {
   overrideListId,
   parseOverrideDocument,
@@ -508,6 +509,73 @@ class IHome extends utils.Adapter {
         ack: true,
       }).catch(() => {});
     }, 500);
+  }
+
+  /** Mirror the user config into `user.<name>.*` and the tracked-user list. */
+  private async loadUsers(): Promise<void> {
+    const state = await this.getStateAsync(`${CONFIG_FOLDER}.userList`);
+    const plan = parseUserStates(state?.val, this.namespace);
+    await this.setObjectNotExistsAsync("user", {
+      type: "folder",
+      common: { name: "iHome users" },
+      native: {},
+    });
+    for (const user of plan.users) {
+      const base = `user.${user.name}`;
+      await this.setObjectNotExistsAsync(base, {
+        type: "folder",
+        common: { name: user.name },
+        native: {},
+      });
+      await this.setObjectNotExistsAsync(`${base}.message`, {
+        type: "state",
+        common: {
+          name: `${user.name} message`,
+          type: "string",
+          role: "text",
+          read: true,
+          write: true,
+        },
+        native: {},
+      });
+      for (const [field, value, label] of [
+        ["phone", user.phone, "Phone state base"],
+        ["network", user.network, "Network state base"],
+      ] as const) {
+        const id = `${base}.${field}`;
+        await this.setObjectNotExistsAsync(id, {
+          type: "state",
+          common: {
+            name: `${user.name} ${label}`,
+            type: "string",
+            role: "text",
+            read: true,
+            write: false,
+          },
+          native: {},
+        });
+        const current = await this.getStateAsync(id);
+        if (String(current?.val ?? "") !== value) {
+          await this.setStateAsync(id, { val: value, ack: true });
+        }
+      }
+    }
+    await this.setObjectNotExistsAsync("userList", {
+      type: "state",
+      common: {
+        name: "iHome tracked users",
+        type: "string",
+        role: "text.json",
+        read: true,
+        write: false,
+      },
+      native: {},
+    });
+    const listText = JSON.stringify(plan.tracked);
+    const currentList = await this.getStateAsync("userList");
+    if (String(currentList?.val ?? "") !== listText) {
+      await this.setStateAsync("userList", { val: listText, ack: true });
+    }
   }
 
   /**
@@ -3499,6 +3567,8 @@ class IHome extends utils.Adapter {
     // The state variables of the loaded config live in memory (loadVariables);
     // the list itself may be edited by the SPA later, so keep the copy current.
     await this.loadVariables();
+    await this.loadUsers();
+    this.subscribeStates(`${CONFIG_FOLDER}.userList`);
     this.subscribeStates(`${CONFIG_FOLDER}.variableList`);
     this.subscribeStates(`${CONFIG_FOLDER}.logicList`);
     this.subscribeStates(`${CONFIG_FOLDER}.functionList`);
@@ -3589,6 +3659,13 @@ class IHome extends utils.Adapter {
             this.log.warn(`plugin settings: ${String(error)}`),
           );
         }
+      } else if (id === `${this.namespace}.${CONFIG_FOLDER}.userList`) {
+        this.log.debug(`${CONFIG_FOLDER}.userList changed; syncing users`);
+        void this.loadUsers()
+          .then(() => this.loadLogics())
+          .catch((error) =>
+            this.log.warn(`user states: ${String(error)}`),
+          );
       } else if (id === `${this.namespace}.${CONFIG_FOLDER}.variableList`) {
         this.log.debug(`${CONFIG_FOLDER}.variableList changed; reloading`);
         // A variable edit can change what a logic ref resolves to.

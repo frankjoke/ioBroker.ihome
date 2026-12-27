@@ -12,6 +12,7 @@ import {
   userNameProblem,
   userListProblem,
   userStateFrom,
+  validStateBase,
   validUserName,
   visiblePages,
   type IhomeUser,
@@ -44,6 +45,64 @@ it("validates one-word names and case-insensitive uniqueness", () => {
   expect(userNameProblem([user("wife")], "WIFE")).toMatch(/already/i);
   expect(userNameProblem([user("wife")], "WIFE", "wife")).toBeNull();
   expect(userNameProblem([], "bad name")).not.toBeNull();
+});
+
+it("validates and keeps phone/network state bases in the user list", () => {
+  expect(validStateBase("ihome.0.phone.535f420a-d98f-4ec9-a179-d6828fdb7f7a")).toBe(true);
+  expect(validStateBase("ihome.0.network.Franz24U")).toBe(true);
+  expect(validStateBase("ihome.0.phone")).toBe(false);
+  expect(validStateBase("ihome.0.phone.bad id")).toBe(false);
+  expect(validStateBase("")).toBe(false);
+
+  const withMaps = doc([
+    admin("Franz", {
+      phone: "ihome.0.phone.535f420a-d98f-4ec9-a179-d6828fdb7f7a",
+      network: "ihome.0.network.Franz24U",
+    }),
+    user("Sissi", {
+      phone: "ihome.0.phone.89f3ffa2-8d37-43b9-b575-977c9025b9a5",
+      network: "ihome.0.network.A56Sissi",
+    }),
+  ]);
+  expect(userListProblem(withMaps)).toBeNull();
+  expect(parseUserList(JSON.stringify(withMaps))).toEqual(withMaps);
+
+  expect(
+    userListProblem(
+      doc([admin("Franz", { phone: "ihome.0.phone.123" })]),
+    ),
+  ).toBeNull();
+  expect(
+    userListProblem(
+      doc([admin("Franz", { phone: "ihome.0.phone.bad id" })]),
+    ),
+  ).toMatch(/phone/i);
+  expect(
+    userListProblem(
+      doc([admin("Franz", { network: "not a base" })]),
+    ),
+  ).toMatch(/network/i);
+  expect(
+    userListProblem(
+      doc([
+        admin("Franz", { phone: "ihome.0.phone.same" }),
+        user("Sissi", { phone: "ihome.0.phone.same" }),
+      ]),
+    ),
+  ).toMatch(/already used/i);
+  expect(
+    userListProblem(
+      doc([
+        admin("Franz", { network: "ihome.0.network.same" }),
+        user("Sissi", { network: "ihome.0.network.same" }),
+      ]),
+    ),
+  ).toMatch(/already used/i);
+  expect(
+    parseUserList(
+      JSON.stringify(doc([admin("Franz", { phone: "bad" })])),
+    ),
+  ).toBeNull();
 });
 
 it("enforces guest UI PIN and one enabled admin", () => {

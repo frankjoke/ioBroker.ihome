@@ -330,6 +330,34 @@
               />
             </label>
 
+            <div class="grid">
+              <label class="field">
+                <span class="label-mono">Phone state base</span>
+                <input
+                  type="text"
+                  value={draft.phone ?? ""}
+                  placeholder="ihome.0.phone.<device-id>"
+                  oninput={(e) =>
+                    patch({ phone: e.currentTarget.value.trim() || undefined })}
+                />
+              </label>
+              <label class="field">
+                <span class="label-mono">Network state base</span>
+                <input
+                  type="text"
+                  value={draft.network ?? ""}
+                  placeholder="ihome.0.network.<id>"
+                  oninput={(e) =>
+                    patch({ network: e.currentTarget.value.trim() || undefined })}
+                />
+              </label>
+            </div>
+            <span class="hint text-muted">
+              Full state bases used by the presence logic; a configured phone
+              base adds this user to house presence. Leave empty for accounts
+              that should not count.
+            </span>
+
             {#if links}
               <div class="link-block">
                 <span class="label-mono">Links</span>

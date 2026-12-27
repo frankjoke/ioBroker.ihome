@@ -18,6 +18,10 @@ export interface IhomeUser {
   configPin?: PinDef;
   brokerUser?: string;
   brokerPassword?: string;
+  /** Base state id of this user's phone states, e.g. ihome.0.phone.<id>. */
+  phone?: string;
+  /** Base state id of this user's network presence states, e.g. ihome.0.network.<id>. */
+  network?: string;
 }
 
 export interface UserListDocument {
@@ -31,6 +35,22 @@ export const USER_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 export function validUserName(name: unknown): name is string {
   return typeof name === "string" && USER_NAME_PATTERN.test(name);
+}
+
+const STATE_BASE_PATTERN =
+  /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){3,}$/;
+
+/** A full state base path such as ihome.0.phone.<id> or ihome.0.network.<id>. */
+export function validStateBase(value: unknown): value is string {
+  return typeof value === "string" && STATE_BASE_PATTERN.test(value.trim());
+}
+
+function optionalStateBase(value: unknown): string | undefined | null {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  if (!text) return undefined;
+  return STATE_BASE_PATTERN.test(text) ? text : null;
 }
 
 export function userNameProblem(
@@ -85,6 +105,9 @@ function normalizeUser(raw: unknown): IhomeUser | null {
     return null;
   if (raw.brokerPassword !== undefined && typeof raw.brokerPassword !== "string")
     return null;
+  const phone = optionalStateBase(raw.phone);
+  const network = optionalStateBase(raw.network);
+  if (phone === null || network === null) return null;
   return {
     name: raw.name,
     role: raw.role as UserRole,
@@ -98,6 +121,8 @@ function normalizeUser(raw: unknown): IhomeUser | null {
     ...(raw.brokerPassword
       ? { brokerPassword: raw.brokerPassword as string }
       : {}),
+    ...(phone ? { phone } : {}),
+    ...(network ? { network } : {}),
   };
 }
 
@@ -105,12 +130,30 @@ export function userListProblem(doc: UserListDocument): string | null {
   if (!doc || doc.version !== USER_LIST_VERSION || !Array.isArray(doc.users))
     return "Unreadable user list.";
   const seen = new Set<string>();
+  const phones = new Map<string, string>();
+  const networks = new Map<string, string>();
   let admins = 0;
   for (const user of doc.users) {
     if (!validUserName(user.name)) return "A user name is invalid.";
     const key = user.name.toLowerCase();
     if (seen.has(key)) return `Duplicate user name: ${user.name}`;
     seen.add(key);
+    if (user.phone !== undefined) {
+      if (!validStateBase(user.phone))
+        return `Invalid phone state base for ${user.name}.`;
+      const phone = user.phone.trim();
+      const owner = phones.get(phone);
+      if (owner) return `Phone state base is already used by ${owner}.`;
+      phones.set(phone, user.name);
+    }
+    if (user.network !== undefined) {
+      if (!validStateBase(user.network))
+        return `Invalid network state base for ${user.name}.`;
+      const network = user.network.trim();
+      const owner = networks.get(network);
+      if (owner) return `Network state base is already used by ${owner}.`;
+      networks.set(network, user.name);
+    }
     if (!ROLES.has(user.role)) return `Unknown role for ${user.name}`;
     if (!user.token?.trim()) return `Missing token for ${user.name}`;
     if (user.role === "guest" && !user.uiPin)
