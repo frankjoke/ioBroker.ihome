@@ -11,6 +11,10 @@ import {
   type HttpInEndpoint,
 } from "#lib/config/http-in-endpoints.ts";
 import {
+  ensureUserWebhookEndpoint,
+  userWebhookPath,
+} from "#lib/config/user-webhooks.ts";
+import {
   getPlugins,
   loadPlugins,
   savePlugin,
@@ -251,6 +255,99 @@ export async function rotateWebhookToken(
     settings: { ...settings, endpoints },
   });
   return token;
+}
+
+function serviceIdFor(endpoint: string): string {
+  const base =
+    endpoint
+      .replace(/[^A-Za-z0-9._-]/g, "-")
+      .slice(0, 32) || "message";
+  let id = base;
+  let next = 2;
+  while (services.some((service) => service.id === id)) {
+    id = `${base.slice(0, 28)}-${next++}`;
+  }
+  return id;
+}
+
+export interface UserWebhookResult {
+  token: string;
+  changed: boolean;
+  serviceChanged: boolean;
+  note: string;
+}
+
+/**
+ * Generate the per-user `message-<name>` endpoint token if missing and make
+ * sure the matching Caddy webhook route exists. Safe to call repeatedly.
+ */
+export async function ensureUserWebhook(
+  userName: string,
+  namespace: string,
+): Promise<UserWebhookResult> {
+  if (getPlugins().length === 0) await loadPlugins();
+  const view = getPlugins().find((plugin) => plugin.id === "http.in");
+  if (!view) throw new Error("The http.in plugin is not installed.");
+  const settings = view.settings ?? {};
+  const plan = ensureUserWebhookEndpoint(settings.endpoints, {
+    userName,
+    namespace,
+    createToken: randomToken,
+  });
+  if (plan.changed) {
+    await savePlugin({
+      id: "http.in",
+      settings: { ...settings, endpoints: plan.endpoints },
+    });
+  }
+  let note = "";
+  let serviceChanged = false;
+  try {
+    await loadExternalAccess();
+    const endpoint = userWebhookPath(userName);
+    const path = `/${endpoint}`;
+    const existing = services.find(
+      (service) =>
+        service.kind === "webhook" &&
+        (service.endpoint === endpoint ||
+          service.endpoint === path ||
+          service.path === path),
+    );
+    if (!existing) {
+      const httpView = parseHttpInSettings(settings);
+      await addExternalService({
+        id: serviceIdFor(endpoint),
+        kind: "webhook",
+        path,
+        endpoint,
+        upstream: `127.0.0.1:${httpView.defaultPort}`,
+        auth: "token",
+        enabled: true,
+      });
+      serviceChanged = true;
+      try {
+        await reloadExternalCaddy();
+      } catch (error) {
+        note = `Route added, but Caddy reload failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`;
+      }
+    } else if (!existing.enabled) {
+      await updateExternalService({ ...existing, enabled: true });
+      serviceChanged = true;
+      await reloadExternalCaddy();
+    }
+  } catch (error) {
+    note = `Token ready, but the Caddy route could not be set up: ${
+      error instanceof Error ? error.message : String(error)
+    }`;
+  }
+  return {
+    token: plan.token,
+    changed: plan.changed,
+    serviceChanged,
+    note,
+  };
 }
 
 function publicBase(publicUrl: string): string {

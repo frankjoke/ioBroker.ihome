@@ -5,6 +5,8 @@
   import NameModal from "#lib/components/common/NameModal.svelte";
   import PinDefEditor from "#lib/components/config/PinDefEditor.svelte";
   import { appBase } from "#lib/config/app-base.ts";
+  import { parseHttpInSettings } from "#lib/config/http-in-endpoints.ts";
+  import { userWebhookPath } from "#lib/config/user-webhooks.ts";
   import {
     buildUserLinks,
     generateToken,
@@ -15,6 +17,7 @@
     type UserRole,
     USER_LIST_VERSION,
   } from "#lib/config/users.ts";
+  import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
   import {
     commitUsers,
     getUsersLoadKind,
@@ -24,9 +27,13 @@
   } from "#lib/stores/users.svelte.ts";
   import { getPageRegistry } from "#lib/stores/pages.svelte.ts";
   import {
+    ensureUserWebhook,
     getExternalStatus,
     loadExternalAccess,
+    rotateWebhookToken,
+    webhookLink,
   } from "#lib/stores/external-access.svelte.ts";
+  import { getPlugins, loadPlugins } from "#lib/stores/plugins.svelte.ts";
   import { copyText } from "#lib/utils/clipboard.ts";
   import { deleteTitle } from "#lib/utils/delete-title.ts";
   import { onMount } from "svelte";
@@ -49,10 +56,13 @@
   let pendingCreate = $state(false);
   let pendingDelete = $state<IhomeUser | null>(null);
   let busy = $state(false);
+  let webhookBusy = $state(false);
+  let webhookNote = $state("");
 
   onMount(() => {
     void initUsers();
     void loadExternalAccess().catch(() => undefined);
+    void loadPlugins().catch(() => undefined);
   });
 
   $effect(() => {
@@ -103,6 +113,25 @@
         })
       : null,
   );
+  const httpView = $derived(
+    parseHttpInSettings(
+      getPlugins().find((plugin) => plugin.id === "http.in")?.settings,
+    ),
+  );
+  const webhookName = $derived(saved?.name ?? "");
+  const webhookPath = $derived(webhookName ? userWebhookPath(webhookName) : "");
+  const webhookEndpoint = $derived(
+    webhookPath
+      ? httpView.endpoints.find((endpoint) => endpoint.path === `/${webhookPath}`)
+      : undefined,
+  );
+  const webhookToken = $derived(webhookEndpoint?.token ?? "");
+  const webhookUrl = $derived.by(() => {
+    if (!webhookName || !webhookToken) return "";
+    const origin =
+      publicUrl || (typeof location === "undefined" ? "" : location.origin);
+    return webhookLink(origin, `/${webhookPath}`, webhookToken);
+  });
 
   function selectUser(user: IhomeUser): void {
     if (selected === user.name) {
@@ -118,6 +147,41 @@
       draft.uiPin = draft.uiPin ?? { kind: "static", value: "" };
     }
     error = "";
+    webhookNote = "";
+  }
+
+  async function ensureWebhookFor(name: string): Promise<void> {
+    if (!name) return;
+    webhookBusy = true;
+    webhookNote = "";
+    try {
+      const result = await ensureUserWebhook(
+        name,
+        ioBroker.namespace || "ihome.0",
+      );
+      webhookNote = result.note;
+    } catch (failure) {
+      webhookNote = failure instanceof Error ? failure.message : String(failure);
+    } finally {
+      webhookBusy = false;
+    }
+  }
+
+  async function regenerateWebhook(): Promise<void> {
+    if (!webhookName) return;
+    if (!webhookEndpoint) {
+      await ensureWebhookFor(webhookName);
+      return;
+    }
+    webhookBusy = true;
+    webhookNote = "";
+    try {
+      await rotateWebhookToken(webhookPath);
+    } catch (failure) {
+      webhookNote = failure instanceof Error ? failure.message : String(failure);
+    } finally {
+      webhookBusy = false;
+    }
   }
 
   function patch(update: Partial<IhomeUser>): void {
@@ -162,6 +226,7 @@
     selected = name;
     draft = $state.snapshot(next) as IhomeUser;
     error = "";
+    void ensureWebhookFor(name);
   }
 
   async function save(): Promise<void> {
@@ -177,6 +242,7 @@
     selected = draft.name;
     draft = $state.snapshot(draft) as IhomeUser;
     error = "";
+    void ensureWebhookFor(selected);
   }
 
   async function toggleEnabled(user: IhomeUser): Promise<void> {
@@ -415,6 +481,65 @@
                 <button type="button" class="btn btn-sm" onclick={regenerateToken}>
                   Regenerate token
                 </button>
+              </div>
+
+              <div class="link-block">
+                <span class="label-mono">Webhook (POST message)</span>
+                {#if webhookToken && webhookUrl}
+                  <div class="link-row">
+                    <input
+                      type="text"
+                      readonly
+                      value={webhookUrl}
+                      aria-label="Webhook link"
+                    />
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      onclick={() => void copy(webhookUrl, "webhook-link")}
+                    >
+                      {copied === "webhook-link" ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                  <div class="link-row">
+                    <input
+                      type="text"
+                      readonly
+                      value={webhookToken}
+                      aria-label="Webhook token"
+                    />
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      onclick={() => void copy(webhookToken, "webhook-token")}
+                    >
+                      {copied === "webhook-token" ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    disabled={webhookBusy}
+                    onclick={() => void regenerateWebhook()}
+                  >
+                    {webhookBusy ? "Saving…" : "Regenerate webhook token"}
+                  </button>
+                {:else}
+                  <span class="hint text-muted">
+                    No per-user webhook token yet.
+                  </span>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    disabled={webhookBusy || !webhookName}
+                    onclick={() => void ensureWebhookFor(webhookName)}
+                  >
+                    {webhookBusy ? "Generating…" : "Generate webhook token"}
+                  </button>
+                {/if}
+                {#if webhookNote}
+                  <span class="hint text-muted">{webhookNote}</span>
+                {/if}
               </div>
             {/if}
 
