@@ -49,7 +49,9 @@ export interface EnergyViewCell {
   hasState: boolean;
   hasSecondary: boolean;
   value: string;
+  unit: string;
   secondary: string;
+  secondaryUnit: string;
   level: number | null;
   bgColor: string;
   borderColor: string;
@@ -227,22 +229,36 @@ export function energyStyleKey(settings: EnergySettings): string {
   return JSON.stringify(settings);
 }
 
-export function formatEnergyValue(
+function unitSuffix(unit: string): string {
+  return unit ? (unit === "%" ? unit : ` ${unit}`) : "";
+}
+
+function formatEnergyParts(
   raw: unknown,
   decimals: number,
   unit: string,
-): string {
-  if (raw === undefined || raw === null || raw === "") return "—";
+): { text: string; unit: string } {
+  if (raw === undefined || raw === null || raw === "") {
+    return { text: "—", unit: "" };
+  }
   const number =
     typeof raw === "number"
       ? raw
       : typeof raw === "string"
         ? Number(raw.replace(",", "."))
         : NaN;
-  if (!Number.isFinite(number)) return String(raw);
+  if (!Number.isFinite(number)) return { text: String(raw), unit: "" };
   const digits = Math.min(4, Math.max(0, Math.floor(decimals)));
-  const suffix = unit ? (unit === "%" ? unit : ` ${unit}`) : "";
-  return `${number.toFixed(digits)}${suffix}`;
+  return { text: number.toFixed(digits), unit: unitSuffix(unit) };
+}
+
+export function formatEnergyValue(
+  raw: unknown,
+  decimals: number,
+  unit: string,
+): string {
+  const parts = formatEnergyParts(raw, decimals, unit);
+  return `${parts.text}${parts.unit}`;
 }
 
 function numeric(raw: unknown): number | null {
@@ -306,29 +322,35 @@ export function buildEnergyView(
   values: Record<string, unknown>,
 ): EnergyView {
   const config = normalizeEnergySettings(settings);
-  const cells: EnergyViewCell[] = config.cells.map((cell) => ({
-    row: cell.row,
-    col: cell.col,
-    label: cell.label,
-    icon: cell.icon,
-    hasState: !!cell.state,
-    hasSecondary: !!cell.secondary,
-    value: cell.state
-      ? formatEnergyValue(values[cell.state], cell.decimals, cell.unit)
-      : "—",
-    secondary: cell.secondary
-      ? formatEnergyValue(
+  const cells: EnergyViewCell[] = config.cells.map((cell) => {
+    const value = cell.state
+      ? formatEnergyParts(values[cell.state], cell.decimals, cell.unit)
+      : { text: "—", unit: "" };
+    const secondary = cell.secondary
+      ? formatEnergyParts(
           values[cell.secondary],
           cell.secondaryDecimals,
           cell.secondaryUnit,
         )
-      : "",
-    level: levelFraction(cell, values),
-    bgColor: cell.bgColor,
-    borderColor: cell.borderColor,
-    borderWidth: cell.borderWidth,
-    levelColor: cell.levelColor,
-  }));
+      : { text: "", unit: "" };
+    return {
+      row: cell.row,
+      col: cell.col,
+      label: cell.label,
+      icon: cell.icon,
+      hasState: !!cell.state,
+      hasSecondary: !!cell.secondary,
+      value: value.text,
+      unit: value.unit,
+      secondary: secondary.text,
+      secondaryUnit: secondary.unit,
+      level: levelFraction(cell, values),
+      bgColor: cell.bgColor,
+      borderColor: cell.borderColor,
+      borderWidth: cell.borderWidth,
+      levelColor: cell.levelColor,
+    };
+  });
 
   const lines: EnergyViewLine[] = config.lines.map((line) => {
     const raw = line.state ? numeric(values[line.state]) : null;

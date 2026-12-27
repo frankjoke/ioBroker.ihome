@@ -237,8 +237,10 @@ it("builds cells with formatted values and level fractions", () => {
   });
   const solar = view.cells.find((cell) => cell.col === 2)!;
   expect(solar).toMatchObject({
-    value: "1500.0 W",
+    value: "1500.0",
+    unit: " W",
     secondary: "",
+    secondaryUnit: "",
     level: 1, // clamped from solar value 1500 with max 100
   });
   const equalBounds = view.cells.find((cell) => cell.col === 3)!;
@@ -264,8 +266,10 @@ it("builds cells with formatted values and level fractions", () => {
     },
   );
   expect(levelView.cells[0]).toMatchObject({
-    value: "500.0 W",
-    secondary: "50%",
+    value: "500.0",
+    unit: " W",
+    secondary: "50",
+    secondaryUnit: "%",
     level: 0.5,
   });
   const low = buildEnergyView(

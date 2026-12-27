@@ -210,9 +210,10 @@ const ENERGYFLOW_TILE_HTML = `<!doctype html>
   .icon img { width: 22px; height: 22px; object-fit: contain; }
   .icon iframe { width: 22px; height: 22px; border: 0; background: transparent; }
   .icon.material-symbols-outlined { font-family: "Material Symbols Outlined"; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; word-wrap: normal; direction: ltr; font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; -webkit-font-feature-settings: "liga"; font-feature-settings: "liga"; }
-  .label { font-size: 11px; color: var(--text-muted); text-align: center; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .value { font-size: 15px; font-weight: 600; white-space: nowrap; }
-  .secondary { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+  .label { font-size: 15px; font-weight: 600; color: var(--text-color); text-align: center; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .value { font-size: 15px; font-weight: 600; white-space: pre; }
+  .secondary { font-size: 11px; color: var(--text-color); white-space: pre; }
+  .unit { color: var(--text-muted); font-weight: 400; }
   .line-base { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
   .line-flow { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: .5 14.5; animation: flow 1.5s linear infinite; }
   @keyframes flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -30; } }
@@ -378,19 +379,31 @@ const ENERGYFLOW_TILE_HTML = `<!doctype html>
       icon.className = "icon hidden";
       var label = document.createElement("div");
       label.className = "label";
-      var value = document.createElement("div");
-      value.className = "value";
-      var secondary = document.createElement("div");
-      secondary.className = "secondary hidden";
+      var valueBox = document.createElement("div");
+      valueBox.className = "value";
+      var value = document.createElement("span");
+      var valueUnit = document.createElement("span");
+      valueUnit.className = "unit";
+      valueBox.appendChild(value);
+      valueBox.appendChild(valueUnit);
+      var secondaryBox = document.createElement("div");
+      secondaryBox.className = "secondary hidden";
+      var secondary = document.createElement("span");
+      var secondaryUnit = document.createElement("span");
+      secondaryUnit.className = "unit";
+      secondaryBox.appendChild(secondary);
+      secondaryBox.appendChild(secondaryUnit);
       content.appendChild(icon);
       content.appendChild(label);
-      content.appendChild(value);
-      content.appendChild(secondary);
+      content.appendChild(valueBox);
+      content.appendChild(secondaryBox);
       el.appendChild(level);
       el.appendChild(content);
       grid.appendChild(el);
       cellsByKey[cellKey(cell.row, cell.col)] = {
-        el: el, level: level, icon: icon, iconValue: null, label: label, value: value, secondary: secondary
+        el: el, level: level, icon: icon, iconValue: null, label: label,
+        valueBox: valueBox, value: value, valueUnit: valueUnit,
+        secondaryBox: secondaryBox, secondary: secondary, secondaryUnit: secondaryUnit
       };
     }
     var NS = "http://www.w3.org/2000/svg";
@@ -418,9 +431,11 @@ const ENERGYFLOW_TILE_HTML = `<!doctype html>
       rec.label.textContent = cell.label || "";
       rec.label.classList.toggle("hidden", !cell.label);
       rec.value.textContent = cell.value;
-      rec.value.classList.toggle("hidden", !cell.hasState);
+      rec.valueUnit.textContent = cell.unit || "";
+      rec.valueBox.classList.toggle("hidden", !cell.hasState);
       rec.secondary.textContent = cell.secondary;
-      rec.secondary.classList.toggle("hidden", !cell.hasSecondary);
+      rec.secondaryUnit.textContent = cell.secondaryUnit || "";
+      rec.secondaryBox.classList.toggle("hidden", !cell.hasSecondary);
       if (rec.iconValue !== cell.icon) {
         rec.iconValue = cell.icon;
         rec.icon.textContent = "";

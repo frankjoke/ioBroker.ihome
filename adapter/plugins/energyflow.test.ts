@@ -138,6 +138,11 @@ it("ships an HTML tile that polls the plugin every 2 seconds", () => {
   expect(html).toContain("iconHtmlDocument");
   expect(html).not.toContain('value.indexOf("<") !== -1) return null');
   expect(html).toContain("cell.borderWidth");
+  expect(html).toContain("cell.unit");
+  expect(html).toContain("cell.secondaryUnit");
+  expect(html).toContain(".label { font-size: 15px; font-weight: 600; color: var(--text-color)");
+  expect(html).toContain(".secondary { font-size: 11px; color: var(--text-color)");
+  expect(html).toContain(".unit { color: var(--text-muted)");
   const script = html.slice(
     html.indexOf("<script>") + "<script>".length,
     html.indexOf("</script>"),
@@ -187,8 +192,10 @@ it("reads only configured unique states and builds the view", async () => {
     row: 1,
     col: 1,
     label: "Solar",
-    value: "1200.0 W",
-    secondary: "55%",
+    value: "1200.0",
+    unit: " W",
+    secondary: "55",
+    secondaryUnit: "%",
     level: null,
   });
   // -300 with bidirectional flips 1/1 → 3/3 into 3/3 → 1/1.
@@ -236,7 +243,11 @@ it("resolves iHome variable names to their broker states", async () => {
     cells: Array<Record<string, unknown>>;
   };
   expect(reads).toEqual(["ihome.0.Variables.SolarPower"]);
-  expect(view.cells[0]).toMatchObject({ value: "900.0 W", level: 0.9 });
+  expect(view.cells[0]).toMatchObject({
+    value: "900.0",
+    unit: " W",
+    level: 0.9,
+  });
 });
 
 it("syncs the parent palette tokens into the tile iframe", () => {
