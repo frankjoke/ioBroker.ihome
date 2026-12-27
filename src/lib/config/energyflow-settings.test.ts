@@ -91,7 +91,72 @@ it("keeps cell ids stable when a cell moves position", () => {
   ).toMatchObject({ state: "ihome.0.House" });
 });
 
-it("assigns legacy ids and generates unique ids for new cells", () => {
+it("prefers a cell id over another cell's current grid position key", () => {
+  const cells = [
+    { id: "3-2", row: "2", col: "5", label: "Grid", state: "grid" },
+    { id: "2-3", row: "2", col: "3", label: "Haus", state: "haus" },
+    { id: "2-5", row: "3", col: "5", label: "Heizung", state: "heizung" },
+  ];
+  expect(cellLabelByKey(cells, "2-5")).toBe("Heizung");
+  expect(cellStateByKey(cells, "2-5")).toBe("heizung");
+  expect(
+    energyflowLineSummary(
+      { from: "2-3", to: "2-5", state: "heizung" },
+      cells,
+    ),
+  ).toBe("Haus - Heizung (heizung)");
+});
+
+it("migrates positional cell ids and line coordinates to stable cell ids", () => {
+  const settings = {
+    cells: [
+      { id: "1-1", row: "1", col: "2", label: "SolarPool", state: "solar" },
+      { id: "3-2", row: "2", col: "5", label: "Grid", state: "grid" },
+      { id: "2-3", row: "2", col: "3", label: "Haus", state: "haus" },
+      { id: "2-5", row: "3", col: "5", label: "Heizung", state: "heat" },
+    ],
+    lines: [
+      { from: "2-5", state: "heat", to: "2-3", threshold: 0 },
+      { from: "3-2", state: "grid", to: "2-3" },
+      {
+        fromRow: "1",
+        fromCol: "1",
+        toRow: "3",
+        toCol: "1",
+        from: "1-1",
+        to: "2-3",
+        state: "solar",
+      },
+      { fromRow: "2", fromCol: "3", toRow: "1", toCol: "2", state: "legacy" },
+    ],
+  };
+  const migrated = ensureEnergyflowCellIds(settings) as {
+    cells: Array<Record<string, unknown>>;
+    lines: Array<Record<string, unknown>>;
+  };
+  expect(migrated.cells.map((cell) => cell.id)).toEqual([
+    "c1",
+    "c2",
+    "c3",
+    "c4",
+  ]);
+  expect(migrated.lines[0]).toMatchObject({ from: "c4", to: "c3" });
+  expect(migrated.lines[1]).toMatchObject({ from: "c2", to: "c3" });
+  expect(migrated.lines[2]).toMatchObject({ from: "c1", to: "c3" });
+  expect(migrated.lines[3]).toMatchObject({ from: "c3", to: "c1" });
+  for (const line of migrated.lines) {
+    expect(line).not.toHaveProperty("fromRow");
+    expect(line).not.toHaveProperty("fromCol");
+    expect(line).not.toHaveProperty("toRow");
+    expect(line).not.toHaveProperty("toCol");
+  }
+  expect(energyflowLineSummary(migrated.lines[0], migrated.cells)).toBe(
+    "Heizung - Haus (heat)",
+  );
+  expect(ensureEnergyflowCellIds(migrated)).toEqual(migrated);
+});
+
+it("assigns stable ids to legacy cells and keeps line references attached", () => {
   const ensured = ensureEnergyflowCellIds({
     cells: [
       { row: "1", col: "2", label: "A" },
@@ -99,9 +164,9 @@ it("assigns legacy ids and generates unique ids for new cells", () => {
     ],
     lines: [{ from: "1-2", to: "c1" }],
   }) as { cells: Array<Record<string, unknown>>; lines: unknown[] };
-  expect(ensured.cells.map((c) => c.id)).toEqual(["1-2", "c1"]);
-  expect(ensured.lines).toHaveLength(1);
-  expect(nextCellId(ensured.cells)).toBe("c2");
+  expect(ensured.cells.map((c) => c.id)).toEqual(["c2", "c1"]);
+  expect(ensured.lines).toEqual([{ from: "c2", to: "c1" }]);
+  expect(nextCellId(ensured.cells)).toBe("c3");
   expect(nextCellId([{ row: "1", col: "1" }])).toBe("c1");
 });
 

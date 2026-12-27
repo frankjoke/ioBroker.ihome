@@ -32,8 +32,19 @@ export function cellIdOf(cell: Record<string, unknown>): string {
   return id || cellKeyOf(cell.row, cell.col);
 }
 
-function cellMatches(cell: Record<string, unknown>, ref: string): boolean {
-  return cellIdOf(cell) === ref || cellKeyOf(cell.row, cell.col) === ref;
+const POSITIONAL_CELL_ID = /^[1-3]-[1-5]$/;
+
+/** A matching cell id wins over a legacy grid-position key. */
+function findCell(
+  cells: unknown,
+  key: unknown,
+): Record<string, unknown> | undefined {
+  const text = typeof key === "string" ? key.trim() : "";
+  if (!text) return undefined;
+  const entries = cellEntries(cells);
+  const byId = entries.find((cell) => cellIdOf(cell) === text);
+  if (byId) return byId;
+  return entries.find((cell) => cellKeyOf(cell.row, cell.col) === text);
 }
 
 export function nextCellId(cells: unknown): string {
@@ -47,33 +58,95 @@ export function nextCellId(cells: unknown): string {
   return `c${index}`;
 }
 
-export function ensureEnergyflowCellIds(settings: unknown): Record<string, unknown> {
+/** Give cells stable non-positional ids and rewrite line refs to them. */
+export function ensureEnergyflowCellIds(
+  settings: unknown,
+): Record<string, unknown> {
   if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
     return settings as Record<string, unknown>;
   }
   const doc = settings as Record<string, unknown>;
   if (!Array.isArray(doc.cells)) return doc;
-  return {
-    ...doc,
-    cells: doc.cells.map((entry) => {
-      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-        return entry;
-      }
-      const cell = entry as Record<string, unknown>;
-      return { ...cell, id: cellIdOf(cell) };
-    }),
+  const used = new Set<string>();
+  for (const cell of cellEntries(doc.cells)) {
+    const id = typeof cell.id === "string" ? cell.id.trim() : "";
+    if (id && !POSITIONAL_CELL_ID.test(id)) used.add(id);
+  }
+  let nextIndex = 1;
+  const allocate = (): string => {
+    while (used.has(`c${nextIndex}`)) nextIndex += 1;
+    const id = `c${nextIndex}`;
+    nextIndex += 1;
+    used.add(id);
+    return id;
   };
+  const oldToNew = new Map<string, string>();
+  const cells = doc.cells.map((entry) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      return entry;
+    }
+    const cell = entry as Record<string, unknown>;
+    const oldId = typeof cell.id === "string" ? cell.id.trim() : "";
+    const oldKey = cellKeyOf(cell.row, cell.col);
+    const newId =
+      oldId && !POSITIONAL_CELL_ID.test(oldId) ? oldId : allocate();
+    const oldRef = oldId || oldKey;
+    if (oldRef && !oldToNew.has(oldRef)) oldToNew.set(oldRef, newId);
+    return { ...cell, id: newId };
+  });
+  const positionToId = new Map<string, string>();
+  for (const cell of cellEntries(cells)) {
+    const key = cellKeyOf(cell.row, cell.col);
+    const id = cellIdOf(cell);
+    if (key && id && !positionToId.has(key)) positionToId.set(key, id);
+  }
+  const resolveRef = (value: unknown): string => {
+    const ref = typeof value === "string" ? value.trim() : "";
+    if (!ref) return "";
+    return oldToNew.get(ref) ?? positionToId.get(ref) ?? ref;
+  };
+  if (!Array.isArray(doc.lines)) return { ...doc, cells };
+  const lines = doc.lines.map((entry) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      return entry;
+    }
+    const line = entry as Record<string, unknown>;
+    const { fromRow, fromCol, toRow, toCol, ...rest } = line;
+    const hasExplicit =
+      typeof line.from === "string" || typeof line.to === "string";
+    let from: string | undefined;
+    let to: string | undefined;
+    if (hasExplicit) {
+      if (typeof line.from === "string") from = resolveRef(line.from);
+      if (typeof line.to === "string") to = resolveRef(line.to);
+    } else if (
+      fromRow !== undefined ||
+      fromCol !== undefined ||
+      toRow !== undefined ||
+      toCol !== undefined
+    ) {
+      const fromKey = cellKeyOf(fromRow, fromCol);
+      const toKey = cellKeyOf(toRow, toCol);
+      from = fromKey
+        ? (positionToId.get(fromKey) ?? oldToNew.get(fromKey) ?? fromKey)
+        : "";
+      to = toKey
+        ? (positionToId.get(toKey) ?? oldToNew.get(toKey) ?? toKey)
+        : "";
+    } else {
+      return line;
+    }
+    const next: Record<string, unknown> = { ...rest };
+    if (from !== undefined) next.from = from;
+    if (to !== undefined) next.to = to;
+    return next;
+  });
+  return { ...doc, cells, lines };
 }
 
 export function cellStateByKey(cells: unknown, key: unknown): string {
-  const text = typeof key === "string" ? key.trim() : "";
-  if (!text) return "";
-  for (const cell of cellEntries(cells)) {
-    if (cellMatches(cell, text)) {
-      return typeof cell.state === "string" ? cell.state : "";
-    }
-  }
-  return "";
+  const cell = findCell(cells, key);
+  return cell && typeof cell.state === "string" ? cell.state : "";
 }
 
 export function cellStateAt(
@@ -87,12 +160,10 @@ export function cellStateAt(
 export function cellLabelByKey(cells: unknown, key: unknown): string {
   const text = typeof key === "string" ? key.trim() : "";
   if (!text) return "—";
-  for (const cell of cellEntries(cells)) {
-    if (!cellMatches(cell, text)) continue;
-    const label = typeof cell.label === "string" ? cell.label.trim() : "";
-    return label || `${cell.row} · ${cell.col}`;
-  }
-  return text;
+  const cell = findCell(cells, text);
+  if (!cell) return text;
+  const label = typeof cell.label === "string" ? cell.label.trim() : "";
+  return label || `${cell.row} · ${cell.col}`;
 }
 
 export function energyflowLineSummary(
