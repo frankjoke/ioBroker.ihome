@@ -108,8 +108,12 @@ it("offers the eye-view tile actions in order", () => {
     "add-tile",
     "move",
     "delete",
+    "theme",
+    "phone",
   ]);
   expect(items.find((item) => item.id === "delete")?.danger).toBe(true);
+  expect(items.find((item) => item.id === "theme")?.disabled).not.toBe(true);
+  expect(items.find((item) => item.id === "phone")?.disabled).not.toBe(true);
 });
 
 it("keeps edit available but locks layout writes in the eye-view menu", () => {
@@ -146,6 +150,8 @@ it("offers add, move and delete on a section", () => {
     "add-tile",
     "move-section",
     "delete",
+    "theme",
+    "phone",
   ]);
   expect(items.find((item) => item.id === "delete")?.danger).toBe(true);
   expect(items.every((item) => !item.disabled)).toBe(true);
@@ -153,15 +159,24 @@ it("offers add, move and delete on a section", () => {
 
 it("offers add section on free page space", () => {
   const items = displayMenuItems("empty", liveMenu);
-  expect(items.map((item) => item.id)).toEqual(["add-section"]);
+  expect(items.map((item) => item.id)).toEqual([
+    "add-section",
+    "theme",
+    "phone",
+  ]);
   expect(items[0].disabled).not.toBe(true);
 });
 
 it("locks the section and empty-space writes when the layout is read-only", () => {
   const readOnly = { writable: false, templatesWritable: false };
   for (const kind of ["section", "empty"] as const) {
-    expect(
-      displayMenuItems(kind, readOnly).every((item) => item.disabled),
-    ).toBe(true);
+    const items = displayMenuItems(kind, readOnly);
+    for (const item of items) {
+      if (item.id === "theme" || item.id === "phone") {
+        expect(item.disabled).not.toBe(true);
+      } else {
+        expect(item.disabled).toBe(true);
+      }
+    }
   }
 });

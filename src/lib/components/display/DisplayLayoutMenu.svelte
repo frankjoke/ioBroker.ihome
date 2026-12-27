@@ -5,6 +5,13 @@
   import SaveTemplateModal from "#lib/components/templates/SaveTemplateModal.svelte";
   import MoveTileModal from "#lib/components/layout/MoveTileModal.svelte";
   import MoveSectionModal from "#lib/components/layout/MoveSectionModal.svelte";
+  import PhoneModal from "#lib/components/config/PhoneModal.svelte";
+  import { setTheme, themeStorage } from "#lib/theme.svelte.js";
+  import {
+    nextThemeMode,
+    themeCycleLabel,
+    themeModeInfo,
+  } from "#lib/config/theme-mode.ts";
   import {
     displayMenuItems,
     layoutMenuTargetKind,
@@ -71,6 +78,7 @@
   let moveTileOpen = $state(false);
   let moveSectionOpen = $state(false);
   let addSectionOpen = $state(false);
+  let phoneOpen = $state(false);
 
   const registry = $derived(getPageRegistry());
   const kind = $derived(layoutMenuTargetKind(selection));
@@ -129,12 +137,26 @@
   );
   const items = $derived(
     displayMenuItems(kind, { writable, templatesWritable }).map((entry) => ({
-      ...entry,
+      ...(entry.id === "theme"
+        ? {
+            ...entry,
+            label: themeCycleLabel(themeStorage.theme),
+            icon: themeModeInfo(themeStorage.theme).icon,
+          }
+        : entry),
       run: () => run(entry.id),
     })),
   );
 
   function run(id: LayoutMenuId): void {
+    if (id === "theme") {
+      setTheme(nextThemeMode(themeStorage.theme));
+      return;
+    }
+    if (id === "phone") {
+      phoneOpen = true;
+      return;
+    }
     if (id === "edit") {
       editTile();
       return;
@@ -174,6 +196,12 @@
     moveTileOpen = false;
     moveSectionOpen = false;
     addSectionOpen = false;
+    phoneOpen = false;
+    onclose();
+  }
+
+  function closePhone(): void {
+    phoneOpen = false;
     onclose();
   }
 
@@ -185,7 +213,8 @@
       saveOpen ||
       moveTileOpen ||
       moveSectionOpen ||
-      addSectionOpen
+      addSectionOpen ||
+      phoneOpen
     )
       return;
     onclose();
@@ -329,7 +358,7 @@
   }
 </script>
 
-{#if !confirmOpen && !saveOpen && !moveTileOpen && !moveSectionOpen && !addSectionOpen}
+{#if !confirmOpen && !saveOpen && !moveTileOpen && !moveSectionOpen && !addSectionOpen && !phoneOpen}
   <ContextMenu
     {x}
     {y}
@@ -400,4 +429,8 @@
     onSubmit={createSection}
     onCancel={closeAll}
   />
+{/if}
+
+{#if phoneOpen}
+  <PhoneModal onClose={closePhone} />
 {/if}

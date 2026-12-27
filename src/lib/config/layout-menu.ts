@@ -11,7 +11,9 @@ export type LayoutMenuId =
   | "add-tile"
   | "add-section"
   | "add-page"
-  | "delete-page";
+  | "delete-page"
+  | "theme"
+  | "phone";
 
 export interface LayoutMenuEntry {
   id: LayoutMenuId;
@@ -43,6 +45,10 @@ export function displayMenuItems(
   context: DisplayMenuContext,
 ): LayoutMenuEntry[] {
   const locked = !context.writable;
+  const pageItems: LayoutMenuEntry[] = [
+    { id: "theme", label: "Theme", icon: "contrast" },
+    { id: "phone", label: "This phone…", icon: "smartphone" },
+  ];
   if (kind === "tile") {
     return [
       { id: "edit", label: "Edit tile", icon: "edit" },
@@ -77,6 +83,7 @@ export function displayMenuItems(
         danger: true,
         disabled: locked,
       },
+      ...pageItems,
     ];
   }
   if (kind === "section") {
@@ -100,6 +107,7 @@ export function displayMenuItems(
         danger: true,
         disabled: locked,
       },
+      ...pageItems,
     ];
   }
   return [
@@ -109,6 +117,7 @@ export function displayMenuItems(
       icon: "playlist_add",
       disabled: locked,
     },
+    ...pageItems,
   ];
 }
 
