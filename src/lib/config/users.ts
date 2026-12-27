@@ -335,50 +335,72 @@ export function resolveIdentity(args: {
   storedLocalUser?: string;
   local: boolean;
 }): IdentityResult {
+  const denied: IdentityResult = {
+    user: null,
+    denied: true,
+    reason: "denied",
+  };
+  const byToken = (token: string) =>
+    String(token ?? "").trim()
+      ? args.users.find((u) => u.token === String(token).trim())
+      : undefined;
+  const byName = (name: string) => {
+    const wanted = String(name ?? "").trim().toLowerCase();
+    return wanted
+      ? args.users.find((u) => u.name.toLowerCase() === wanted)
+      : undefined;
+  };
   const params = new URLSearchParams(String(args.search ?? ""));
   const tokenParam = (params.get("token") ?? "").trim();
   if (tokenParam) {
-    const user = userByToken(args.users, tokenParam);
-    if (user)
+    const user = byToken(tokenParam);
+    if (user?.enabled)
       return {
         user,
         denied: false,
         tokenToStore: tokenParam,
         reason: "token",
       };
-    if (!args.local) return { user: null, denied: true, reason: "denied" };
+    // A disabled user's token is a deliberate deny, not an unknown token that
+    // may fall back to the local default admin.
+    if (user || !args.local) return denied;
   }
   if (args.local) {
     const nameParam = (params.get("user") ?? "").trim();
     if (nameParam) {
-      const named = userByName(args.users, nameParam);
-      if (named)
+      const named = byName(nameParam);
+      if (named?.enabled)
         return {
           user: named,
           denied: false,
           localUserToStore: named.name,
           reason: "local-user",
         };
+      if (named) return denied;
     }
     if (args.storedLocalUser) {
-      const remembered = userByName(args.users, args.storedLocalUser);
-      if (remembered)
+      const remembered = byName(args.storedLocalUser);
+      if (remembered?.enabled)
         return {
           user: remembered,
           denied: false,
           reason: "stored-local-user",
         };
+      if (remembered) return denied;
     }
+    const stored = byToken(args.storedToken);
+    if (stored && !stored.enabled) return denied;
     const fallback = defaultLocalUser(args.users);
     return fallback
       ? { user: fallback, denied: false, reason: "local-default" }
-      : { user: null, denied: true, reason: "denied" };
+      : denied;
   }
   if (args.storedToken) {
-    const stored = userByToken(args.users, args.storedToken);
-    if (stored) return { user: stored, denied: false, reason: "stored-token" };
+    const stored = byToken(args.storedToken);
+    if (stored?.enabled)
+      return { user: stored, denied: false, reason: "stored-token" };
   }
-  return { user: null, denied: true, reason: "denied" };
+  return denied;
 }
 
 function normalizeBase(path: string): string {

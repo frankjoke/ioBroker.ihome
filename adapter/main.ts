@@ -527,7 +527,8 @@ class IHome extends utils.Adapter {
         common: { name: user.name },
         native: {},
       });
-      await this.setObjectNotExistsAsync(`${base}.message`, {
+      const messageId = `${base}.message`;
+      await this.setObjectNotExistsAsync(messageId, {
         type: "state",
         common: {
           name: `${user.name} message`,
@@ -538,6 +539,12 @@ class IHome extends utils.Adapter {
         },
         native: {},
       });
+      // Give a brand-new message state a value so logic inputs can warm and
+      // subscribe to it without a "state does not exist" warning.
+      const message = await this.getStateAsync(messageId);
+      if (message?.val === undefined || message?.val === null) {
+        await this.setStateAsync(messageId, { val: "", ack: true });
+      }
       for (const [field, value, label] of [
         ["phone", user.phone, "Phone state base"],
         ["network", user.network, "Network state base"],

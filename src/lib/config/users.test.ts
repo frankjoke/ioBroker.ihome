@@ -280,6 +280,50 @@ it("resolves external and local identities", () => {
   ).toEqual({ user: users[0], denied: false, reason: "local-default" });
 });
 
+it("denies a disabled user's token or name instead of falling back locally", () => {
+  const users = [
+    admin("admin"),
+    admin("lost", { enabled: false }),
+  ];
+  const denied = { user: null, denied: true, reason: "denied" };
+  expect(
+    resolveIdentity({ users, search: "?token=tok-lost", storedToken: "", local: true }),
+  ).toEqual(denied);
+  expect(
+    resolveIdentity({ users, search: "?token=tok-lost", storedToken: "", local: false }),
+  ).toEqual(denied);
+  expect(
+    resolveIdentity({ users, search: "?user=lost", storedToken: "", local: true }),
+  ).toEqual(denied);
+  expect(
+    resolveIdentity({
+      users,
+      search: "",
+      storedToken: "",
+      storedLocalUser: "lost",
+      local: true,
+    }),
+  ).toEqual(denied);
+  expect(
+    resolveIdentity({
+      users,
+      search: "",
+      storedToken: "tok-lost",
+      local: true,
+    }),
+  ).toEqual(denied);
+  // Still works normally when the disabled user was deleted, not disabled.
+  expect(
+    resolveIdentity({
+      users: [users[0]],
+      search: "",
+      storedToken: "",
+      storedLocalUser: "lost",
+      local: true,
+    }),
+  ).toEqual({ user: users[0], denied: false, reason: "local-default" });
+});
+
 it("builds external and local links and state from", () => {
   const links = buildUserLinks({
     origin: "http://192.168.1.5:8082",

@@ -74,6 +74,11 @@
     if (!draft || !selected) return users;
     return users.map((u) => (u.name === selected ? draft : u));
   });
+  const enabledAdmins = $derived(
+    users.filter((u) => u.enabled && u.role === "admin").length,
+  );
+  const lastEnabledAdmin = (user: IhomeUser): boolean =>
+    user.enabled && user.role === "admin" && enabledAdmins <= 1;
   const candidateDoc = $derived({
     version: USER_LIST_VERSION as 1,
     updatedAt: Date.now(),
@@ -171,6 +176,23 @@
     }
     selected = draft.name;
     draft = $state.snapshot(draft) as IhomeUser;
+    error = "";
+  }
+
+  async function toggleEnabled(user: IhomeUser): Promise<void> {
+    if (busy || lastEnabledAdmin(user)) return;
+    const enabled = !user.enabled;
+    const next = users.map((u) =>
+      u.name === user.name ? { ...u, enabled } : u,
+    );
+    busy = true;
+    const ok = await commitUsers(next);
+    busy = false;
+    if (!ok) {
+      error = "Not saved — check the fields or connection.";
+      return;
+    }
+    if (draft?.name === user.name) draft = { ...draft, enabled };
     error = "";
   }
 
@@ -275,6 +297,18 @@
                 onclick={() => void save()}>Save</button
               >
             {/if}
+            <IconButton
+              icon={user.enabled ? "person_off" : "person"}
+              label={
+                lastEnabledAdmin(user)
+                  ? `Cannot disable the last enabled administrator`
+                  : user.enabled
+                    ? `Disable ${user.name}`
+                    : `Enable ${user.name}`
+              }
+              disabled={busy || lastEnabledAdmin(user)}
+              onclick={() => void toggleEnabled(user)}
+            />
             <IconButton
               icon="delete"
               danger
