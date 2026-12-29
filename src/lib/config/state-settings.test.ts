@@ -8,6 +8,7 @@ import {
   historyKeys,
   historyCandidates,
   historyRows,
+  historyStorageTypeForStateType,
   instanceOf,
   isHistoryAdapter,
   isHistoryCustom,
@@ -20,6 +21,7 @@ import {
   restoreSelection,
   stateEntries,
   stateMatches,
+  withHistoryStorageType,
 } from "./state-settings";
 import type { StateEntry } from "./state-settings";
 import type { SourceOverride } from "#lib/types/overrides.ts";
@@ -192,6 +194,34 @@ describe("instances and restore", () => {
     };
     expect(isHistoryCustom(custom["iqontrol.0"])).toBe(false);
     expect(historyKeys(custom)).toEqual(["history.0", "influxdb.0"]);
+  });
+
+  it("maps a state type to the matching influxdb storage type", () => {
+    expect(historyStorageTypeForStateType("number")).toBe("Number");
+    expect(historyStorageTypeForStateType("boolean")).toBe("Boolean");
+    expect(historyStorageTypeForStateType("string")).toBe("String");
+    expect(historyStorageTypeForStateType("mixed")).toBe("");
+    expect(historyStorageTypeForStateType(undefined)).toBe("");
+  });
+
+  it("fixes a copied influxdb template for the target state type", () => {
+    const numeric = {
+      enabled: true,
+      storageType: "Number",
+      changesOnly: false,
+    };
+    expect(withHistoryStorageType(numeric, "influxdb.0", "string")).toEqual({
+      enabled: true,
+      storageType: "String",
+      changesOnly: false,
+    });
+    expect(
+      withHistoryStorageType({ enabled: true }, "influxdb.0", "boolean"),
+    ).toEqual({ enabled: true, storageType: "Boolean" });
+    const historyOnly = { enabled: true, debounceTime: 0 };
+    expect(withHistoryStorageType(historyOnly, "history.0", "string")).toBe(
+      historyOnly,
+    );
   });
 
   it("reads the default history adapter from system.config", () => {

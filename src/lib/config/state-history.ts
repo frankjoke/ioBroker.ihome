@@ -4,6 +4,7 @@ import {
   historyCandidates,
   historyKeys,
   isHistoryCustom,
+  withHistoryStorageType,
 } from "./state-settings.ts";
 import { writeStateCustom } from "./state-write.ts";
 
@@ -40,7 +41,7 @@ export async function addStateHistory(
       break;
     }
   }
-  const config = template
+  const base = template
     ? { ...template, enabled: true, aliasId: "" }
     : {
         enabled: true,
@@ -49,6 +50,11 @@ export async function addStateHistory(
         changesOnly: false,
         aliasId: "",
       };
+  const config = withHistoryStorageType(
+    base,
+    key,
+    object?.common?.type,
+  );
   try {
     await writeStateCustom(id, {
       ...(object?.common?.custom ?? {}),

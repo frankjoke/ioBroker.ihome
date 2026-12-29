@@ -9,6 +9,7 @@
     historyRows,
     isHistoryCustom,
     newestHistoryTs,
+    withHistoryStorageType,
   } from "#lib/config/state-settings.ts";
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import OptionTabs from "#lib/components/common/OptionTabs.svelte";
@@ -345,11 +346,15 @@
     saving = true;
     error = "";
     message = "";
-    const next: Record<string, unknown> = {
-      ...value,
-      enabled: mode === "raw",
-      aliasId: alias,
-    };
+    const next: Record<string, unknown> = withHistoryStorageType(
+      {
+        ...value,
+        enabled: mode === "raw",
+        aliasId: alias,
+      },
+      key,
+      object?.common?.type,
+    );
     const retention = draftRetention ?? retentionPresetOf(key);
     if (retention === "") {
       delete next.retention;

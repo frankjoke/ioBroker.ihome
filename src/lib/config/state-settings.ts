@@ -89,6 +89,29 @@ export function isHistoryCustom(value: unknown): boolean {
   );
 }
 
+/** InfluxDB's `storageType` matching an ioBroker state type; "" = Automatic. */
+export function historyStorageTypeForStateType(stateType: unknown): string {
+  const type = String(stateType ?? "").trim().toLowerCase();
+  if (type === "number") return "Number";
+  if (type === "boolean") return "Boolean";
+  if (type === "string") return "String";
+  return "";
+}
+
+/** Keep the copied history template's storage type in sync with the state. */
+export function withHistoryStorageType(
+  config: Record<string, unknown>,
+  adapterKey: string,
+  stateType: unknown,
+): Record<string, unknown> {
+  const adapter = String(adapterKey ?? "").split(".")[0].toLowerCase();
+  if (!("storageType" in config) && adapter !== "influxdb") return config;
+  return {
+    ...config,
+    storageType: historyStorageTypeForStateType(stateType),
+  };
+}
+
 /** The adapter keys of a state's real history configurations. */
 export function historyKeys(custom: unknown): string[] {
   if (!record(custom)) return [];
