@@ -129,6 +129,8 @@ it("ships an HTML tile that polls the plugin every 2 seconds", () => {
   expect(html).toContain("1fr .45fr 1fr .45fr 1fr");
   expect(html).toContain("parent.getComputedStyle");
   expect(html).toContain("Energy flow plugin not answering");
+  expect(html).toContain("MAX_FAILURES = 3");
+  expect(html).toContain("failures >= MAX_FAILURES");
   expect(html).not.toContain("prefers-reduced-motion");
   expect(html).toContain("line.dotColor");
   expect(html).toContain('line.dotColor || "var(--primary-color)"');

@@ -259,6 +259,8 @@ const ENERGYFLOW_TILE_HTML = `<!doctype html>
   var lastKey = "";
   var tickTimer = null;
   var busy = false;
+  var failures = 0;
+  var MAX_FAILURES = 3;
 
   function show(el, text) {
     if (!el) return;
@@ -485,12 +487,16 @@ const ENERGYFLOW_TILE_HTML = `<!doctype html>
       .then(function () { return ihome.call("energyflow", { action: "view" }); })
       .then(function (view) {
         if (view && typeof view === "object") {
+          failures = 0;
           applyView(view);
           hide(errorEl);
         }
       })
       .catch(function (err) {
-        show(errorEl, "Energy flow plugin not answering" + (err && err.message ? ": " + err.message : ""));
+        failures += 1;
+        if (failures >= MAX_FAILURES) {
+          show(errorEl, "Energy flow plugin not answering" + (err && err.message ? ": " + err.message : ""));
+        }
       })
       .then(function () {
         busy = false;
