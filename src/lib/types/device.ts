@@ -87,6 +87,7 @@ export interface FunctionLibrary {
 }
 
 export type HistoryDurationUnit = "hours" | "days";
+export type HistoryChartKind = "line" | "bars";
 export type HistoryAggregate =
   "average" | "min" | "max" | "total" | "count" | "none" | "onchange";
 
@@ -99,6 +100,8 @@ export interface HistorySpec {
   step?: number;
   stepUnit?: "seconds" | "minutes" | "hours";
   aggregate?: HistoryAggregate;
+  /** Default drawing style for this state's sparkline; absent = line. */
+  chart?: HistoryChartKind;
 }
 
 /** What a control's state really is, after the control's correction beats the

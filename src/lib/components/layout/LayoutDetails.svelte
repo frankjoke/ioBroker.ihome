@@ -2539,7 +2539,7 @@
                     </label>
                     {#if slot.spark}
                       <div class="small">
-                        <span class="label-mono">chart</span>
+                        <span class="label-mono">color</span>
                         <ColorSelect
                           label="Chart colour"
                           defaultLabel="auto"
@@ -2547,6 +2547,29 @@
                           onChange={(v) => setSpark(i, { color: v })}
                         />
                       </div>
+                      <label
+                        class="small"
+                        title="Inherit the state sparkline's chart style or override it here"
+                      >
+                        <span class="label-mono">chart</span>
+                        <select
+                          aria-label="Sparkline chart style"
+                          value={slot.spark.chart ?? "state"}
+                          onchange={(e) => {
+                            const value = e.currentTarget.value;
+                            setSpark(i, {
+                              chart:
+                                value === "line" || value === "bars"
+                                  ? (value as "line" | "bars")
+                                  : undefined,
+                            });
+                          }}
+                        >
+                          <option value="state">state default</option>
+                          <option value="line">line</option>
+                          <option value="bars">bars</option>
+                        </select>
+                      </label>
                       <button
                         type="button"
                         class="icon-btn"

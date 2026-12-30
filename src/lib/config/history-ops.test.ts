@@ -12,6 +12,8 @@ import {
   sampleHistoryPoints,
   sparklinePoints,
   seriesPoints,
+  seriesBars,
+  sparkChart,
   durationLabel,
   granularityLabel,
 } from "#lib/config/history-ops.ts";
@@ -393,6 +395,74 @@ describe("seriesPoints (A61)", () => {
         { ...opts, from: 5, to: 5 },
       ),
     ).toBe("0,20 100,0");
+  });
+});
+
+describe("sparkChart", () => {
+  it("defaults to line, allows a state default and a tile override", () => {
+    expect(sparkChart()).toBe("line");
+    expect(sparkChart({ chart: "bars" })).toBe("bars");
+    expect(sparkChart({ chart: "bars" }, "line")).toBe("line");
+    expect(sparkChart({}, "bars")).toBe("bars");
+  });
+});
+
+describe("seriesBars", () => {
+  const opts = { from: 0, to: 1000, width: 100, height: 40, pad: 0 };
+  it("is empty for no points", () => {
+    expect(seriesBars([], opts)).toEqual([]);
+  });
+  it("draws positive values from a zero baseline", () => {
+    const bars = seriesBars(
+      [
+        { ts: 0, val: 10 },
+        { ts: 1000, val: 30 },
+      ],
+      opts,
+    );
+    expect(bars).toHaveLength(2);
+    expect(bars[0].height).toBeCloseTo(40 / 3);
+    expect(bars[1].height).toBeCloseTo(40);
+    expect(bars[1].y).toBeCloseTo(0);
+    expect(bars[0].y + bars[0].height).toBeCloseTo(40);
+    expect(bars[1].y + bars[1].height).toBeCloseTo(40);
+    expect(bars[0].x).toBeGreaterThanOrEqual(0);
+    expect(bars[1].x + bars[1].width).toBeLessThanOrEqual(100);
+  });
+  it("draws negative and positive values around zero", () => {
+    const bars = seriesBars(
+      [
+        { ts: 0, val: -1 },
+        { ts: 1000, val: 1 },
+      ],
+      opts,
+    );
+    expect(bars[0].y).toBeCloseTo(20);
+    expect(bars[0].height).toBeCloseTo(20);
+    expect(bars[1].y).toBeCloseTo(0);
+    expect(bars[1].height).toBeCloseTo(20);
+  });
+  it("keeps zero-valued bars flat on the baseline", () => {
+    const [bar] = seriesBars([{ ts: 0, val: 0 }], opts);
+    expect(bar.height).toBe(0);
+    expect(bar.y).toBeCloseTo(40);
+  });
+  it("leaves a gap between daily bars", () => {
+    const day = 86_400_000;
+    const series = Array.from({ length: 31 }, (_, i) => ({
+      ts: i * day,
+      val: i + 1,
+    }));
+    const bars = seriesBars(series, {
+      from: 0,
+      to: 30 * day,
+      width: 120,
+      height: 28,
+      pad: 2,
+    });
+    expect(bars).toHaveLength(31);
+    expect(bars.every((b) => b.width > 2 && b.width < 4)).toBe(true);
+    expect(bars[1].x - (bars[0].x + bars[0].width)).toBeGreaterThan(0);
   });
 });
 

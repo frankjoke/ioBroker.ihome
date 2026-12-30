@@ -1,6 +1,11 @@
 <script lang="ts">
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
-  import { durationMs, seriesPoints } from "#lib/config/history-ops.ts";
+  import {
+    durationMs,
+    seriesBars,
+    seriesPoints,
+    sparkChart,
+  } from "#lib/config/history-ops.ts";
   import {
     ensureHistory,
     noteLive,
@@ -26,6 +31,7 @@
 
   const historyId = $derived(spec.source || stateId);
   const entry = $derived(readHistory(historyId, spec));
+  const kind = $derived(sparkChart(spec));
   /** Time on x, exactly like the tile chart, so both look the same. */
   const points = $derived.by(() => {
     const series = entry?.series ?? [];
@@ -33,6 +39,13 @@
     const to = series[series.length - 1].ts;
     const from = to - durationMs(spec);
     return seriesPoints(series, { from, to, width, height, pad: 3 });
+  });
+  const bars = $derived.by(() => {
+    const series = entry?.series ?? [];
+    if (!series.length || kind !== "bars") return [];
+    const to = series[series.length - 1].ts;
+    const from = to - durationMs(spec);
+    return seriesBars(series, { from, to, width, height, pad: 3 });
   });
   /** Area between the line and zero: positive fills up, negative down. */
   const area = $derived.by(() => {
@@ -81,8 +94,16 @@
   role="img"
   aria-label="History preview"
 >
-  <path class="area" d={area} />
-  <polyline {points} />
+  {#if kind === "bars"}
+    <g class="bars">
+      {#each bars as bar, i (i)}
+        <rect x={bar.x} y={bar.y} width={bar.width} height={bar.height} />
+      {/each}
+    </g>
+  {:else}
+    <path class="area" d={area} />
+    <polyline {points} />
+  {/if}
 </svg>
 
 <style>
@@ -106,5 +127,9 @@
     fill: none;
     stroke: var(--primary-color);
     stroke-width: 1.4;
+  }
+
+  .spark .bars rect {
+    fill: var(--primary-color);
   }
 </style>

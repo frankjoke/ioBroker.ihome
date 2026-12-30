@@ -1,4 +1,4 @@
-import type { DeviceType } from "#lib/types/device.ts";
+import type { DeviceType, HistoryChartKind } from "#lib/types/device.ts";
 import type { FeatureDef } from "#lib/config/features.ts";
 import type { SourceOverride } from "#lib/types/overrides.ts";
 
@@ -278,6 +278,8 @@ export interface SlotSpark {
   where?: "tile" | "both" | "modal";
   /** One raw colour; the palette at the slot's index when absent. */
   color?: string;
+  /** Override the state sparkline's chart style; absent = inherit it. */
+  chart?: HistoryChartKind;
 }
 
 /** What a slot reads (v2): a device control, a raw state, or a device (badges).

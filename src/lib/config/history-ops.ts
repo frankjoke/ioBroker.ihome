@@ -1,4 +1,4 @@
-import type { HistorySpec } from "#lib/types/device.ts";
+import type { HistoryChartKind, HistorySpec } from "#lib/types/device.ts";
 
 /** A single reduced history sample — timestamp + value only. */
 export interface HistoryPoint {
@@ -219,6 +219,83 @@ export function seriesPoints(
       return `${x},${y}`;
     })
     .join(" ");
+}
+
+/** A tile slot's chart style, defaulting to the state's sparkline setting. */
+export function sparkChart(
+  spec?: Pick<HistorySpec, "chart">,
+  override?: HistoryChartKind,
+): HistoryChartKind {
+  return override ?? spec?.chart ?? "line";
+}
+
+export interface HistoryBar {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * SVG bar rectangles for a series on a shared time window, with zero as the
+ * baseline when values are positive or negative. Bars are centred on their
+ * timestamp and sized from the closest neighbour so daily points stay apart.
+ */
+export function seriesBars(
+  series: HistoryPoint[],
+  opts: {
+    from: number;
+    to: number;
+    width: number;
+    height: number;
+    pad?: number;
+  },
+): HistoryBar[] {
+  if (!series.length) return [];
+  const { width, height, pad = 0 } = opts;
+  const plotW = width - 2 * pad;
+  const plotH = height - 2 * pad;
+  let minVal = 0;
+  let maxVal = 0;
+  for (const point of series) {
+    if (!Number.isFinite(point.val)) continue;
+    if (point.val < minVal) minVal = point.val;
+    if (point.val > maxVal) maxVal = point.val;
+  }
+  const span = maxVal - minVal;
+  const baseline =
+    span > 0 ? height - pad - ((0 - minVal) / span) * plotH : height - pad;
+  const time = opts.to > opts.from;
+  const n = series.length;
+  const positions = series.map((point, i) => {
+    if (time) {
+      return Math.min(
+        1,
+        Math.max(0, (point.ts - opts.from) / (opts.to - opts.from)),
+      );
+    }
+    return n > 1 ? i / (n - 1) : 0.5;
+  });
+  let gap = plotW;
+  for (let i = 1; i < positions.length; i++) {
+    const delta = (positions[i] - positions[i - 1]) * plotW;
+    if (delta > 0) gap = Math.min(gap, delta);
+  }
+  const barW = Math.max(0.5, Math.min(12, plotW * 0.6, gap * 0.7));
+  return series.map((point, i) => {
+    const val = Number.isFinite(point.val) ? point.val : 0;
+    const yVal =
+      span > 0
+        ? height - pad - ((val - minVal) / span) * plotH
+        : baseline;
+    const center = pad + barW / 2 + positions[i] * (plotW - barW);
+    return {
+      x: center - barW / 2,
+      y: Math.min(yVal, baseline),
+      width: barW,
+      height: Math.abs(baseline - yVal),
+    };
+  });
 }
 
 /** "last 24h" / "last 7d". */

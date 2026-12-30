@@ -1,5 +1,10 @@
 <script lang="ts">
-  import { durationMs, seriesPoints } from "#lib/config/history-ops.ts";
+  import {
+    durationMs,
+    seriesBars,
+    seriesPoints,
+    sparkChart,
+  } from "#lib/config/history-ops.ts";
   import { splitReading } from "#lib/config/format.ts";
   import type { ChartSeries } from "#lib/config/tile-parts.ts";
   import {
@@ -70,6 +75,7 @@
       return {
         color: s.color,
         spec,
+        chart: sparkChart(s.control.history, s.slot.spark?.chart),
         points: entry?.series ?? [],
         unit: s.control.meta?.unit ?? s.control.unit,
         decimals:
@@ -94,23 +100,20 @@
             (value): value is number =>
               typeof value === "number" && Number.isFinite(value),
           );
+        const geometry = { from, to: end, width: 120, height: 28, pad: 2 };
         return {
           color: l.color,
-          points: seriesPoints(l.points, {
-            from,
-            to: end,
-            width: 120,
-            height: 28,
-            // Keep the 1.5px stroke inside the viewBox at the min/max.
-            pad: 2,
-          }),
+          kind: l.chart,
+          points:
+            l.chart === "line" ? seriesPoints(l.points, geometry) : "",
+          bars: l.chart === "bars" ? seriesBars(l.points, geometry) : [],
           min: values.length ? Math.min(...values) : undefined,
           max: values.length ? Math.max(...values) : undefined,
           unit: l.unit,
           decimals: l.decimals,
         };
       })
-      .filter((l) => l.points);
+      .filter((l) => (l.kind === "bars" ? l.bars.length > 0 : l.points));
   });
 
   /** The first line is the tile's main series; label that one only, because
@@ -179,14 +182,28 @@
       <!-- Reversed: the first series is the tile's main line, so it paints last
          and stays visible on top of the others. -->
       {#each [...drawn].reverse() as l, i (i)}
-        {#if area}
-          <path
-            class="area"
-            d={areaPath(l.points, l.min, l.max)}
-            fill={`url(#${colorId(l.color)})`}
-          />
+        {#if l.kind === "bars"}
+          <g class="bars">
+            {#each l.bars as bar, j (j)}
+              <rect
+                x={bar.x}
+                y={bar.y}
+                width={bar.width}
+                height={bar.height}
+                style:fill={l.color}
+              />
+            {/each}
+          </g>
+        {:else}
+          {#if area}
+            <path
+              class="area"
+              d={areaPath(l.points, l.min, l.max)}
+              fill={`url(#${colorId(l.color)})`}
+            />
+          {/if}
+          <polyline points={l.points} style:stroke={l.color} />
         {/if}
-        <polyline points={l.points} style:stroke={l.color} />
       {/each}
     </svg>
     {#if (wide || showRange) && range}
@@ -242,6 +259,10 @@
 
   .chart .area {
     stroke: none;
+  }
+
+  .chart .bars rect {
+    shape-rendering: crispEdges;
   }
 
   .chart polyline {

@@ -2,6 +2,7 @@
   import type {
     Control,
     HistoryAggregate,
+    HistoryChartKind,
     HistoryDurationUnit,
     HistorySpec,
   } from "#lib/types/device.ts";
@@ -10,6 +11,7 @@
     durationLabel,
     durationMs,
     granularityLabel,
+    seriesBars,
     seriesPoints,
     summarize,
   } from "#lib/config/history-ops.ts";
@@ -90,6 +92,7 @@
     step: draft.step,
     stepUnit: draft.stepUnit,
     aggregate: draft.aggregate,
+    chart: draft.chart,
   });
 
   // Debounce the preview fetch so typing a duration doesn't fire one
@@ -126,6 +129,13 @@
     const to = series[series.length - 1].ts;
     const from = to - durationMs(draftSpec);
     return seriesPoints(series, { from, to, width: 240, height: 48, pad: 4 });
+  });
+  const bars = $derived.by(() => {
+    const series = entry?.series ?? [];
+    if (!series.length || (draft.chart ?? "line") !== "bars") return [];
+    const to = series[series.length - 1].ts;
+    const from = to - durationMs(draftSpec);
+    return seriesBars(series, { from, to, width: 240, height: 48, pad: 4 });
   });
 
   // Inline mode is part of the caller's form: publish each change live and
@@ -169,7 +179,7 @@
     >
     <span class="hint text-muted">chart from another state</span>
   </div>
-  <div class="grid">
+  <div class="grid three">
     <label class="field"
       ><span class="label-mono">Duration</span>
       <input
@@ -188,6 +198,19 @@
       >
         <option value="hours">hours</option>
         <option value="days">days</option>
+      </select></label
+    >
+    <label class="field"
+      ><span class="label-mono">Chart</span>
+      <select
+        value={draft.chart ?? "line"}
+        onchange={(e) => {
+          const value = e.currentTarget.value as HistoryChartKind;
+          draft.chart = value === "line" ? undefined : value;
+        }}
+      >
+        <option value="line">line</option>
+        <option value="bars">bars</option>
       </select></label
     >
   </div>
@@ -252,7 +275,20 @@
         preserveAspectRatio="none"
         aria-hidden="true"
       >
-        <polyline {points} fill="none" />
+        {#if (draft.chart ?? "line") === "bars"}
+          <g class="bars">
+            {#each bars as bar, i (i)}
+              <rect
+                x={bar.x}
+                y={bar.y}
+                width={bar.width}
+                height={bar.height}
+              />
+            {/each}
+          </g>
+        {:else}
+          <polyline {points} fill="none" />
+        {/if}
       </svg>
     </div>
     <div class="status text-muted">
@@ -433,6 +469,10 @@
     stroke: currentColor;
     stroke-width: 2;
     vector-effect: non-scaling-stroke;
+  }
+
+  .spark .bars rect {
+    fill: currentColor;
   }
 
   .status {
