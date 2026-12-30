@@ -179,7 +179,7 @@
     >
     <span class="hint text-muted">chart from another state</span>
   </div>
-  <div class="grid three">
+  <div class="grid">
     <label class="field"
       ><span class="label-mono">Duration</span>
       <input
@@ -200,19 +200,6 @@
         <option value="days">days</option>
       </select></label
     >
-    <label class="field"
-      ><span class="label-mono">Chart</span>
-      <select
-        value={draft.chart ?? "line"}
-        onchange={(e) => {
-          const value = e.currentTarget.value as HistoryChartKind;
-          draft.chart = value === "line" ? undefined : value;
-        }}
-      >
-        <option value="line">line</option>
-        <option value="bars">bars</option>
-      </select></label
-    >
   </div>
 
   <div class="grid">
@@ -225,7 +212,20 @@
         oninput={(e) => (draft.count = num(e.currentTarget.value))}
       /></label
     >
-    <span class="hint text-muted">count wins when set</span>
+    <label
+      class="check"
+      title="Draw this state's sparkline as bars by default"
+    >
+      <input
+        type="checkbox"
+        checked={draft.chart === "bars"}
+        onchange={(e) =>
+          (draft.chart = e.currentTarget.checked
+            ? ("bars" as HistoryChartKind)
+            : undefined)}
+      />
+      <span>bars</span>
+    </label>
   </div>
 
   <div class="grid three">
