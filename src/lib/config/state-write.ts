@@ -25,6 +25,19 @@ async function writeObject(
   ioBroker.objects?.update(id, object);
 }
 
+/** Remove a state object and its value through the adapter command: the web
+ *  adapter's socket refuses delObject outside flot/fullcalendar. */
+export async function deleteStateObject(id: string): Promise<void> {
+  if (!ioBroker.connected) throw new Error("Not connected to ioBroker");
+  const reply = (await ioBroker.sendTo(ioBroker.namespace, "states", {
+    action: "delete",
+    id,
+  })) as { ok?: boolean; error?: string } | undefined;
+  if (!reply?.ok) throw new Error(reply?.error ?? `Delete failed: ${id}`);
+  (ioBroker.objects as any)?.delete?.(id);
+  (ioBroker.states as any)?.delete?.(id);
+}
+
 /** Write the editable common fields as the logged-in admin. This is the same
  *  path Admin uses for a foreign adapter's state objects. */
 export async function writeStateCommon(

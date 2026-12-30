@@ -1715,11 +1715,7 @@ class IHome extends utils.Adapter {
         return;
       }
       if (action === "delete") {
-        const problem =
-          stateIdProblem(id) ??
-          (id.startsWith(`${this.namespace}.`)
-            ? null
-            : "Only this instance's states can be deleted here.");
+        const problem = stateIdProblem(id);
         if (problem) {
           reply({ ok: false, error: problem });
           return;
@@ -1730,6 +1726,11 @@ class IHome extends utils.Adapter {
           return;
         }
         if (existing) await this.delForeignObjectAsync(id);
+        try {
+          await this.delForeignStateAsync(id);
+        } catch {
+          // already gone
+        }
         reply({ ok: true, id });
         return;
       }

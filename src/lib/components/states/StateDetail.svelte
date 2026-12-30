@@ -56,7 +56,10 @@
     getHistoryDerived,
     saveHistoryDerived,
   } from "#lib/stores/history-derived.svelte.ts";
-  import { writeStateCustom } from "#lib/config/state-write.ts";
+  import {
+    deleteStateObject,
+    writeStateCustom,
+  } from "#lib/config/state-write.ts";
   import { toast } from "#lib/stores/toasts.svelte.ts";
   import type { HistorySpec } from "#lib/types/device.ts";
   import type { SourceOverride } from "#lib/types/overrides.ts";
@@ -445,10 +448,7 @@
     if (deleteBusy) return;
     deleteBusy = true;
     try {
-      await ioBroker.emitAsync("delObject", id);
-      await ioBroker.emitAsync("delState", id).catch(() => undefined);
-      ioBroker.objects.delete(id);
-      ioBroker.states.delete(id);
+      await deleteStateObject(id);
       deleting = false;
       ondelete?.(id);
     } catch (error) {
