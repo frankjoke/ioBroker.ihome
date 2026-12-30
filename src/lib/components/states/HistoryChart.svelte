@@ -1,12 +1,18 @@
 <script lang="ts">
-  import { sampleHistoryPoints } from "#lib/config/history-ops.ts";
+  import {
+    sampleHistoryPoints,
+    seriesBars,
+  } from "#lib/config/history-ops.ts";
+  import type { HistoryChartKind } from "#lib/types/device.ts";
 
   let {
     points,
     height = 160,
+    chart: kind = "line",
   }: {
     points: Array<{ ts: number; val: number }>;
     height?: number;
+    chart?: HistoryChartKind;
   } = $props();
 
   const width = 600;
@@ -38,6 +44,10 @@
       polyline: plotted
         .map((point) => `${x(point.ts)},${y(point.val)}`)
         .join(" "),
+      bars:
+        kind === "bars"
+          ? seriesBars(plotted, { from, to, width, height, pad })
+          : [],
       min,
       max,
       from,
@@ -54,12 +64,25 @@
       aria-label="Stored history"
       preserveAspectRatio="none"
     >
-      <polyline
-        fill="none"
-        stroke="var(--primary-color)"
-        stroke-width="1.5"
-        points={chart.polyline}
-      />
+      {#if chart.bars.length}
+        <g class="bars">
+          {#each chart.bars as bar, i (i)}
+            <rect
+              x={bar.x}
+              y={bar.y}
+              width={bar.width}
+              height={bar.height}
+            />
+          {/each}
+        </g>
+      {:else}
+        <polyline
+          fill="none"
+          stroke="var(--primary-color)"
+          stroke-width="1.5"
+          points={chart.polyline}
+        />
+      {/if}
     </svg>
     <div class="range text-muted">
       <span>{new Date(chart.from).toLocaleString()}</span>
@@ -85,6 +108,10 @@
     height: 160px;
     background: var(--surface-container-low);
     border-radius: var(--border-radius);
+  }
+
+  .bars rect {
+    fill: var(--primary-color);
   }
 
   .range {

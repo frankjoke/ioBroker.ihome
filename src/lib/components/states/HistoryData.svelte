@@ -14,6 +14,7 @@
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import OptionTabs from "#lib/components/common/OptionTabs.svelte";
   import HistoryChart from "./HistoryChart.svelte";
+  import { sparklineFor } from "#lib/stores/sparklines.svelte.ts";
   import HistoryResample from "./HistoryResample.svelte";
   import HistoryTransfer from "./HistoryTransfer.svelte";
   import CodeField from "#lib/components/logic/CodeField.svelte";
@@ -1164,7 +1165,10 @@
                     {#if loading}
                       <p class="hint text-muted">Loading…</p>
                     {:else if active === "graphic"}
-                      <HistoryChart {points} />
+                      <HistoryChart
+                        {points}
+                        chart={sparklineFor(stateId)?.chart}
+                      />
                     {:else if rows.length === 0}
                       <p class="hint text-muted">No data in this range.</p>
                     {:else}
