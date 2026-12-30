@@ -13,6 +13,8 @@ export interface StateEntry {
   instance: string;
   /** Real history adapter configs (`history.0`, `influxdb.0`, …). */
   historyKeys: string[];
+  /** At least one real history adapter is enabled for the state. */
+  historyEnabled: boolean;
   overrideCount: number;
   /** Room/function enum ids, including parent-channel memberships. */
   rooms: string[];
@@ -205,13 +207,18 @@ export function stateEntries(
     const common = record(object.common) ? object.common : {};
     const custom = record(common.custom) ? common.custom : {};
     const wanted = stateIdFor(id, variables);
+    const keys = historyKeys(custom);
     rows.push({
       id,
       name: localizeName(common.name) || id,
       type: String(common.type ?? ""),
       role: String(common.role ?? ""),
       instance: instanceOf(id),
-      historyKeys: historyKeys(custom),
+      historyKeys: keys,
+      historyEnabled: keys.some((key) => {
+        const value = custom[key];
+        return record(value) && value.enabled !== false;
+      }),
       overrideCount: overrides.filter(
         (override) => stateIdFor(override.stateId, variables) === wanted,
       ).length,

@@ -9,6 +9,7 @@
     type StateEntry,
     type StateFilters,
   } from "#lib/config/state-settings.ts";
+  import { getSparklines } from "#lib/stores/sparklines.svelte.ts";
 
   let {
     entries,
@@ -45,6 +46,15 @@
   } = $props();
 
   const count = $derived(entries.length);
+  /** Defined sparklines by state id: true = bars, false = line. */
+  const sparkCharts = $derived(
+    new Map(
+      (getSparklines().entries ?? []).map((entry) => [
+        entry.stateId,
+        entry.history?.chart === "bars",
+      ]),
+    ),
+  );
   const instanceOptions = $derived([
     { value: "", label: "--all--" },
     ...instances.map((name) => ({ value: name, label: name })),
@@ -180,7 +190,7 @@
               </span>
             {/if}
             <span class="name">{entry.name}</span>
-            {#if entry.type || entry.role || entry.overrideCount}
+            {#if entry.type || entry.role || entry.overrideCount || entry.historyEnabled || sparkCharts.has(entry.id)}
               <span class="row-meta">
                 {#if entry.type}<span class="badge badge-secondary"
                     >{entry.type}</span
@@ -192,6 +202,35 @@
                       size={13}
                     />
                     {entry.role}
+                  </span>
+                {/if}
+                {#if entry.historyEnabled}
+                  <span
+                    class="meta-icon"
+                    role="img"
+                    title="History enabled"
+                    aria-label="History enabled"
+                  >
+                    <Icon value="history" size={13} />
+                  </span>
+                {/if}
+                {#if sparkCharts.has(entry.id)}
+                  <span
+                    class="meta-icon"
+                    role="img"
+                    title={sparkCharts.get(entry.id)
+                      ? "Bar sparkline defined"
+                      : "Line sparkline defined"}
+                    aria-label={sparkCharts.get(entry.id)
+                      ? "Bar sparkline defined"
+                      : "Line sparkline defined"}
+                  >
+                    <Icon
+                      value={sparkCharts.get(entry.id)
+                        ? "bar_chart"
+                        : "show_chart"}
+                      size={13}
+                    />
                   </span>
                 {/if}
                 {#if entry.overrideCount}
@@ -341,6 +380,13 @@
     display: inline-flex;
     align-items: center;
     gap: 0.2rem;
+  }
+
+  .meta-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
   }
 
   .state-icon {

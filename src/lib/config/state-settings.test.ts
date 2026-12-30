@@ -61,6 +61,47 @@ describe("stateEntries", () => {
     });
   });
 
+  it("marks history enabled only when a real history adapter is on", () => {
+    const objects = new Map<string, any>([
+      [
+        "on",
+        {
+          type: "state",
+          common: {
+            custom: {
+              "history.0": { enabled: true, debounceTime: 0 },
+              "influxdb.0": { enabled: false, changesOnly: true },
+            },
+          },
+        },
+      ],
+      [
+        "off",
+        {
+          type: "state",
+          common: { custom: { "history.0": { enabled: false, debounceTime: 0 } } },
+        },
+      ],
+      [
+        "other",
+        {
+          type: "state",
+          common: { custom: { "iqontrol.0": { enabled: true } } },
+        },
+      ],
+    ]);
+    const entries = stateEntries(objects, [], []);
+    expect(entries.find((entry) => entry.id === "on")?.historyEnabled).toBe(
+      true,
+    );
+    expect(entries.find((entry) => entry.id === "off")?.historyEnabled).toBe(
+      false,
+    );
+    expect(entries.find((entry) => entry.id === "other")?.historyEnabled).toBe(
+      false,
+    );
+  });
+
   it("sorts rows by id, not by the repeated display name", () => {
     const objects = new Map<string, any>([
       [
@@ -101,6 +142,7 @@ describe("stateEntries", () => {
       role: "level",
       instance: "0_userdata.0",
       historyKeys: ["history.0"],
+      historyEnabled: true,
       overrideCount: 1,
       rooms: ["enum.rooms.Kitchen"],
       functions: ["enum.functions.Light"],
@@ -263,6 +305,7 @@ describe("instances and restore", () => {
       role: "value",
       instance: instanceOf(id),
       historyKeys: [],
+      historyEnabled: false,
       overrideCount: 0,
       rooms: [],
       functions: [],
