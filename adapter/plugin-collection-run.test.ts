@@ -502,6 +502,32 @@ it("captures live items, strips lifecycle fields and builds uses", async () => {
   });
 });
 
+it("rewrites variable refs to state ids in captured logics", async () => {
+  const host = captureHost([
+    {
+      id: "varuse",
+      name: "Var",
+      kind: "function",
+      inputs: {
+        mode: { from: { type: "state", ref: "Mode" }, kind: "event" },
+      },
+      output: { scope: "state", ref: "Mode", type: "number" },
+      expr: { code: 'get("Mode")' },
+    },
+  ]);
+  host.resolveVariable = (name) =>
+    name === "Mode" ? "ihome.0.Variables.Mode" : undefined;
+  const result = await captureCollection(
+    host,
+    request({ logicIds: ["varuse"], stateIds: [] }),
+  );
+  const captured = result.collection.logics[0] as any;
+  expect(captured.inputs.mode.from.ref).toBe("ihome.0.Variables.Mode");
+  expect(captured.output.ref).toBe("ihome.0.Variables.Mode");
+  expect(captured.expr.code).toContain('get("ihome.0.Variables.Mode")');
+  expect(result.uses).toContain("ihome.0.Variables.Mode");
+});
+
 it("resolves a variable ref into uses", async () => {
   const host = captureHost([
     {

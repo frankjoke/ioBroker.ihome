@@ -190,7 +190,12 @@ function addSetup(host: FakeHost): void {
   setObject(host, `${ns}.Logic.L1`, "state", {});
   setState(host, `${ns}.Logic.L1`, "0");
   setObject(host, `${ns}.Devices.A`, "channel", {});
-  setObject(host, `${ns}.Devices.A.temp`, "state", {});
+  setObject(host, `${ns}.Devices.A.temp`, "state", {
+    custom: {
+      ihome: { version: 1, variableName: "Temp", overrides: [{ id: "o" }] },
+      "iot.0": { smartName: { de: "Temperatur", smartType: "LIGHT" }, keep: 1 },
+    },
+  });
   setState(host, `${ns}.Devices.A.temp`, 3.5);
   setObject(host, "system.adapter.alias.0", "instance", {});
 
@@ -312,6 +317,11 @@ describe("backup export", () => {
     expect(bundle.parts.options.objects.map((o) => o.id)).toContain(
       "ihome.meta.Options.G.Soll",
     );
+    expect(bundle.parts.variables.names).toContainEqual({
+      stateId: "ihome.0.Devices.A.temp",
+      variableName: "Temp",
+      smartName: { de: "Temperatur", smartType: "LIGHT" },
+    });
     expect(JSON.stringify(bundle)).not.toContain("password");
     expect(bundle.parts.plugins.files.find((f) => f.path === "external-access/users.json")?.encoding).toBe("utf8");
   });
@@ -338,6 +348,71 @@ describe("backup apply", () => {
     const pageList = JSON.parse(String(host.states.get("ihome.0.config.pageList")?.val));
     expect(pageList.updatedAt).toBeGreaterThan(1);
     expect(pageList.pages[0].tiles[0].rule).toContain("ihome.0.Devices.A");
+  });
+
+  it("restores variable/smartName metadata by merging only custom keys", async () => {
+    const host = fakeWithSetup();
+    const bundle = await exportBackup(host);
+    const target = fakeEmpty("ihome.0");
+    setObject(
+      target,
+      "ihome.0.Devices.A.temp",
+      "state",
+      {
+        name: "Existing",
+        custom: {
+          "influxdb.0": { enabled: true },
+          ihome: { version: 1, updatedAt: 1, overrides: [{ id: "o" }] },
+          "iot.0": { keep: 1 },
+        },
+      },
+      { keep: true },
+    );
+    const result = await applyBackup(target, bundle, ["variables"]);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const object = target.objects.get("ihome.0.Devices.A.temp")!;
+    expect(object.common.name).toBe("Existing");
+    expect(object.common.custom["influxdb.0"]).toEqual({ enabled: true });
+    expect(object.common.custom.ihome).toMatchObject({
+      variableName: "Temp",
+      overrides: [{ id: "o" }],
+    });
+    expect(object.common.custom["iot.0"]).toMatchObject({
+      keep: 1,
+      smartName: { de: "Temperatur", smartType: "LIGHT" },
+    });
+    expect(object.native).toEqual({ keep: true });
+  });
+
+  it("warns and skips missing name targets and converts legacy variableList backups", async () => {
+    const host = fakeWithSetup();
+    const bundle = await exportBackup(host);
+    (bundle.parts as any).variables = {
+      documents: {
+        variableList: {
+          version: 1,
+          variables: [
+            { id: "v", name: "Legacy", stateId: "ihome.0.Devices.A.temp" },
+            { id: "m", name: "Gone", stateId: "missing.0.state" },
+          ],
+        },
+      },
+    };
+    const beforeVariableList = JSON.stringify(
+      host.states.get("ihome.0.config.variableList"),
+    );
+    const result = await applyBackup(host, bundle, ["variables"]);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.warnings.join("\n")).toMatch(/missing\.0\.state/);
+    expect(
+      host.objects.get("ihome.0.Devices.A.temp")!.common.custom.ihome
+        .variableName,
+    ).toBe("Legacy");
+    expect(JSON.stringify(host.states.get("ihome.0.config.variableList"))).toBe(
+      beforeVariableList,
+    );
   });
 
   it("replaces options and state scopes only and deletes stale items in scope", async () => {

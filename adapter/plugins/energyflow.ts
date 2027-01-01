@@ -4,6 +4,7 @@
 
 import type { PluginApi } from "../plugin-api";
 import type { PluginFactory } from "../plugin-host";
+import { variableNameOf } from "../state-names";
 import type { PluginContributions } from "../plugin-contributions";
 import type { PluginSettingDef } from "../settings-schema";
 import {
@@ -540,34 +541,19 @@ The HTML slot polls the \`energyflow\` plugin every 2 seconds and draws the cell
   ],
 };
 
-/** iHome state variables (name → broker state id) from the config document. */
+/** iHome state names (name → broker state id) from object custom metadata. */
 async function variableMap(api: PluginApi): Promise<Record<string, string>> {
-  const raw = await api.state
-    .get(`${api.namespace}.config.variableList`)
-    .catch(() => null);
-  let doc: unknown = raw;
-  if (typeof doc === "string") {
-    try {
-      doc = JSON.parse(doc);
-    } catch {
-      return {};
-    }
-  }
-  const list =
-    doc && typeof doc === "object" && Array.isArray((doc as { variables?: unknown }).variables)
-      ? ((doc as { variables: unknown[] }).variables as Array<Record<string, unknown>>)
-      : [];
   const map: Record<string, string> = {};
-  for (const entry of list) {
-    if (
-      !entry ||
-      typeof entry.name !== "string" ||
-      typeof entry.stateId !== "string" ||
-      entry.kind === "constant"
-    ) {
-      continue;
+  if (typeof api.objects.list !== "function") return map;
+  try {
+    const objects = await api.objects.list("*");
+    for (const [id, object] of Object.entries(objects ?? {})) {
+      if (!object || object.type !== "state") continue;
+      const name = variableNameOf(object);
+      if (name) map[name] = id;
     }
-    map[entry.name] = entry.stateId;
+  } catch {
+    // object listing unavailable: leave refs as written
   }
   return map;
 }

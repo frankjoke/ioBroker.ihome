@@ -56,6 +56,18 @@ export interface BackupObjectEntry {
   state?: { val: unknown; ack: boolean };
 }
 
+export interface BackupNameEntry {
+  stateId: string;
+  variableName?: string;
+  smartName?: unknown;
+}
+
+export interface BackupVariablesPart {
+  names?: BackupNameEntry[];
+  /** Legacy format: the old variableList document. Converted on restore. */
+  documents?: Record<string, unknown>;
+}
+
 export interface BackupFile {
   path: string;
   encoding: "utf8" | "base64";
@@ -73,7 +85,7 @@ export interface BackupBundle {
     ui: { documents: Record<string, unknown>; files: BackupFile[] };
     logic: { documents: Record<string, unknown> };
     functions: { documents: Record<string, unknown> };
-    variables: { documents: Record<string, unknown> };
+    variables: BackupVariablesPart;
     options: { objects: BackupObjectEntry[] };
     states: { documents: Record<string, unknown>; objects: BackupObjectEntry[] };
     templates: { files: BackupFile[] };
@@ -160,11 +172,15 @@ function validContainerShape(part: BackupPart, value: unknown): string | null {
       return null;
     }
     case "logic":
-    case "functions":
-    case "variables": {
+    case "functions": {
       const docs = needDocs();
       if (docs !== true) return `part "${part}": ${docs}`;
       return null;
+    }
+    case "variables": {
+      if (Array.isArray(value.names)) return null;
+      if (isRecord(value.documents)) return null;
+      return 'part "variables": needs a names array or legacy documents object.';
     }
     case "options": {
       const objects = needObjects();
@@ -382,17 +398,40 @@ export function validateBackupPart(
       return null;
     }
     case "logic":
-    case "functions":
-    case "variables": {
+    case "functions": {
       const keys: Record<typeof part, readonly string[]> = {
         logic: ["logicList"],
         functions: ["functionList"],
-        variables: ["variableList"],
       };
       return validateDocuments(
         (value as { documents: Record<string, unknown> }).documents,
         keys[part],
         part,
+      );
+    }
+    case "variables": {
+      const variables = value as BackupVariablesPart;
+      if (Array.isArray(variables.names)) {
+        for (const [index, entry] of variables.names.entries()) {
+          if (!isRecord(entry)) {
+            return `variables name ${index + 1}: entry must be an object.`;
+          }
+          if (typeof entry.stateId !== "string" || !entry.stateId.trim()) {
+            return `variables name ${index + 1}: stateId is required.`;
+          }
+          if (
+            entry.variableName !== undefined &&
+            typeof entry.variableName !== "string"
+          ) {
+            return `variables name ${index + 1}: variableName must be a string.`;
+          }
+        }
+        return null;
+      }
+      return validateDocuments(
+        variables.documents ?? {},
+        ["variableList"],
+        "variables",
       );
     }
     case "options": {
@@ -656,6 +695,22 @@ export function remapBackupPart(
 
   if (isRecord(out.documents)) {
     out.documents = remapStrings(out.documents, source, target, remap);
+  }
+
+  if (Array.isArray(out.names)) {
+    out.names = out.names.map((entry) => {
+      if (!isRecord(entry) || typeof entry.stateId !== "string") return entry;
+      const replaced = replaceNamespace(entry.stateId, source, target);
+      if (replaced.count === 0) return entry;
+      remap.references += replaced.count;
+      addExample(
+        remap,
+        "reference",
+        textSnippet(entry.stateId, `${source}.`),
+        textSnippet(replaced.text, `${source}.`),
+      );
+      return { ...entry, stateId: replaced.text };
+    });
   }
 
   if (Array.isArray(out.objects)) {

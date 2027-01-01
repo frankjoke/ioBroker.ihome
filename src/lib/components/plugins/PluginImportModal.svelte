@@ -11,7 +11,6 @@
   import CollectionConflicts from "./CollectionConflicts.svelte";
   import type { CollectionConflict } from "#adapter/plugin-collection-types.ts";
   import { writePluginFiles } from "#lib/config/plugin-storage.ts";
-  import { importCollectionVariables } from "#lib/config/collection-variables.ts";
   import { reloadLogics } from "#lib/stores/logics.svelte.ts";
   import {
     parsePluginFile,
@@ -94,7 +93,6 @@
           conflicts = { id: value.id, list: installedConflicts };
           return;
         }
-        importCollectionVariables(value.collection);
         await reloadLogics();
         if (value.settings || value.timeoutMs !== undefined) {
           await savePlugin({
@@ -243,10 +241,7 @@
       conflicts = null;
       if (!id) return;
       void applyCollection(id, true)
-        .then(() => {
-          importCollectionVariables(plugin?.collection);
-          return reloadLogics();
-        })
+        .then(() => reloadLogics())
         .then(() => loadPlugins())
         .then(() => onImported())
         .catch((failure) => {

@@ -21,6 +21,7 @@ import {
   validateBackupPart,
   type BackupBundle,
   type BackupFile,
+  type BackupNameEntry,
   type BackupObjectEntry,
   type BackupPart,
   type BackupPartPreview,
@@ -28,6 +29,12 @@ import {
   type PortableObject,
   type RemapSummary,
 } from "./backup-model";
+import {
+  IOT_CUSTOM_KEY,
+  smartNameOf,
+  variableNameOf,
+  withVariableName,
+} from "./state-names";
 
 export interface BackupHost {
   readonly namespace: string;
@@ -62,7 +69,6 @@ const PART_DOCUMENTS: Partial<Record<BackupPart, readonly string[]>> = {
   ui: UI_DOCUMENTS,
   logic: ["logicList"],
   functions: ["functionList"],
-  variables: ["variableList"],
   states: ["historyList"],
   plugins: ["pluginSettings"],
 };
@@ -97,6 +103,25 @@ function captureState(
 ): { val: unknown; ack: boolean } | undefined {
   if (!state || !("val" in state)) return undefined;
   return { val: state.val, ack: state.ack === true };
+}
+
+async function captureNameEntries(host: BackupHost): Promise<BackupNameEntry[]> {
+  const objects = await host.listObjects("*");
+  const out: BackupNameEntry[] = [];
+  for (const [stateId, object] of Object.entries(objects ?? {})) {
+    if (!isRecord(object) || object.type !== "state") continue;
+    const variableName = variableNameOf(object);
+    const smartName = smartNameOf(object);
+    if (!variableName && smartName === undefined) continue;
+    out.push({
+      stateId,
+      ...(variableName ? { variableName } : {}),
+      ...(smartName !== undefined
+        ? { smartName: structuredClone(smartName) }
+        : {}),
+    });
+  }
+  return out.sort((left, right) => left.stateId.localeCompare(right.stateId));
 }
 
 async function captureEntries(
@@ -260,7 +285,6 @@ export async function exportBackup(host: BackupHost): Promise<BackupBundle> {
   const uiDocs = await readDocuments(host, namespace, UI_DOCUMENTS);
   const logicDocs = await readDocuments(host, namespace, ["logicList"]);
   const functionDocs = await readDocuments(host, namespace, ["functionList"]);
-  const variableDocs = await readDocuments(host, namespace, ["variableList"]);
   const stateDocs = await readDocuments(host, namespace, ["historyList"]);
   const pluginDocs = await readDocuments(host, namespace, ["pluginSettings"]);
 
@@ -282,7 +306,7 @@ export async function exportBackup(host: BackupHost): Promise<BackupBundle> {
       },
       logic: { documents: logicDocs },
       functions: { documents: functionDocs },
-      variables: { documents: variableDocs },
+      variables: { names: await captureNameEntries(host) },
       options: { objects: await captureEntries(host, optionsObjects) },
       states: {
         documents: stateDocs,
@@ -510,6 +534,25 @@ async function collectWarnings(
   const missingStates: string[] = [];
   const missingPart: string[] = [];
 
+  for (const part of selected) {
+    if (part !== "variables") continue;
+    const value = remapped.get(part);
+    if (!isRecord(value)) continue;
+    for (const entry of backupNameEntries(value)) {
+      if (await host.objectExists(entry.stateId)) continue;
+      const owner = owningPartOf(entry.stateId, target);
+      if (owner && !selectedSet.has(owner)) {
+        missingPart.push(
+          `Missing state: ${entry.stateId} (part "${owner}" is not selected)`,
+        );
+      } else {
+        missingStates.push(
+          `Missing state for iHome name: ${entry.stateId}`,
+        );
+      }
+    }
+  }
+
   for (const ref of [...refs].sort()) {
     if (ref.startsWith("ihome.meta.") && !isOptionsScopeId(ref)) continue;
     if (available.has(ref)) continue;
@@ -570,7 +613,80 @@ function countStates(entries: unknown): number {
 function countObjects(value: Record<string, unknown>): number {
   let count = Array.isArray(value.objects) ? value.objects.length : 0;
   if (Array.isArray(value.nativePlugins)) count += value.nativePlugins.length;
+  if (Array.isArray(value.names)) count += value.names.length;
   return count;
+}
+
+function backupNameEntries(value: Record<string, unknown>): BackupNameEntry[] {
+  if (Array.isArray(value.names)) {
+    return (value.names as unknown[])
+      .filter(
+        (entry): entry is BackupNameEntry =>
+          isRecord(entry) &&
+          typeof entry.stateId === "string" &&
+          !!entry.stateId.trim(),
+      )
+      .map((entry) => structuredClone(entry));
+  }
+  if (isRecord(value.documents) && isRecord(value.documents.variableList)) {
+    const doc = value.documents.variableList;
+    const list = Array.isArray(doc.variables) ? doc.variables : [];
+    const out: BackupNameEntry[] = [];
+    for (const entry of list) {
+      if (
+        isRecord(entry) &&
+        typeof entry.stateId === "string" &&
+        entry.stateId.trim() &&
+        typeof entry.name === "string" &&
+        entry.name.trim()
+      ) {
+        out.push({
+          stateId: entry.stateId,
+          variableName: entry.name,
+        });
+      }
+    }
+    return out;
+  }
+  return [];
+}
+
+async function applyVariablesPart(
+  host: BackupHost,
+  value: Record<string, unknown>,
+): Promise<void> {
+  for (const entry of backupNameEntries(value)) {
+    const object = await host.getObject(entry.stateId);
+    if (
+      !isRecord(object) ||
+      (object.type !== undefined && object.type !== "state")
+    ) {
+      continue;
+    }
+    const common = isRecord(object.common) ? { ...object.common } : {};
+    let custom: Record<string, unknown> = isRecord(common.custom)
+      ? { ...common.custom }
+      : {};
+    if (
+      typeof entry.variableName === "string" &&
+      entry.variableName.trim()
+    ) {
+      custom = withVariableName(custom, entry.variableName);
+    }
+    if ("smartName" in entry) {
+      const iot = isRecord(custom[IOT_CUSTOM_KEY])
+        ? { ...(custom[IOT_CUSTOM_KEY] as Record<string, unknown>) }
+        : {};
+      if (entry.smartName === undefined) delete iot.smartName;
+      else iot.smartName = structuredClone(entry.smartName);
+      custom[IOT_CUSTOM_KEY] = iot;
+    }
+    await host.setObject(entry.stateId, {
+      type: typeof object.type === "string" ? object.type : "state",
+      native: isRecord(object.native) ? object.native : {},
+      common: { ...common, custom },
+    });
+  }
 }
 
 async function diffFiles(
@@ -888,12 +1004,14 @@ export async function applyBackup(
           break;
         case "logic":
         case "functions":
-        case "variables":
         case "states":
           await writeDocuments(host, part, value, target);
           if (part === "states") {
             await replaceObjectScope(host, "states", value, target);
           }
+          break;
+        case "variables":
+          await applyVariablesPart(host, value);
           break;
         case "options":
           await replaceObjectScope(host, "options", value, target);

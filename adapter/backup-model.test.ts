@@ -39,7 +39,15 @@ function validBundle(): BackupBundle {
       },
       logic: { documents: { logicList: { version: 1, logics: [] } } },
       functions: { documents: { functionList: { version: 1, functions: [] } } },
-      variables: { documents: { variableList: { version: 1, variables: [] } } },
+      variables: {
+        names: [
+          {
+            stateId: "ihome.0.Devices.A.temp",
+            variableName: "Temp",
+            smartName: { de: "Temperatur", smartType: "LIGHT" },
+          },
+        ],
+      },
       options: {
         objects: [
           {
@@ -130,6 +138,17 @@ describe("backup envelope and part validation", () => {
     if ("bundle" in parsed) {
       expect(Object.keys(parsed.bundle.parts)).toEqual([...BACKUP_PARTS]);
     }
+  });
+
+  it("accepts legacy variableList documents and new name entries", () => {
+    const legacy = validBundle();
+    (legacy.parts as any).variables = {
+      documents: { variableList: { version: 1, variables: [] } },
+    };
+    expect(validateBackupPart(legacy, "variables")).toBeNull();
+    const invalid = validBundle();
+    (invalid.parts as any).variables = { names: [{ stateId: "" }] };
+    expect(validateBackupPart(invalid, "variables")).toMatch(/stateId/);
   });
 
   it("validates selected parts and rejects unsafe paths", () => {

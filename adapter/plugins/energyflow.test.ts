@@ -29,10 +29,7 @@ function fakeApi(
     settings,
     log: { debug: () => {}, info: () => {}, warn: () => {}, error: () => {} },
     state: {
-      get: async (id: string) =>
-        id === "ihome.0.config.variableList"
-          ? JSON.stringify({ version: 1, variables: options.variables ?? [] })
-          : undefined,
+      get: async () => undefined,
       set: async () => {},
       getForeign: async (id: string) => {
         reads.push(id);
@@ -43,6 +40,23 @@ function fakeApi(
     objects: {
       get: async () => undefined,
       getForeign: async () => undefined,
+      list: async () =>
+        Object.fromEntries(
+          (options.variables ?? []).map((entry: any) => [
+            String(entry.stateId),
+            {
+              type: "state",
+              common: {
+                name: entry.name,
+                type: entry.type ?? "number",
+                custom: {
+                  ihome: { version: 1, variableName: entry.name },
+                },
+              },
+              native: {},
+            },
+          ]),
+        ),
       set: async () => {},
       setForeign: async () => {},
     },

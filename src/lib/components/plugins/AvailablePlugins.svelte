@@ -9,7 +9,6 @@
   } from "#adapter/plugin-file.ts";
   import { BUILTIN_PLUGINS } from "#adapter/plugin-ops.ts";
   import { writePluginFiles } from "#lib/config/plugin-storage.ts";
-  import { importCollectionVariables } from "#lib/config/collection-variables.ts";
   import { reloadLogics } from "#lib/stores/logics.svelte.ts";
   import type { PluginCollection } from "#adapter/plugin-collection-types.ts";
   import {
@@ -125,7 +124,6 @@
         conflicts = { id: plugin.id, list: installedConflicts };
         return;
       }
-      importCollectionVariables(plugin.collection);
       await reloadLogics();
       if (plugin.settings || plugin.timeoutMs !== undefined) {
         await savePlugin({
@@ -225,10 +223,7 @@
       conflicts = null;
       if (!id) return;
       void applyCollection(id, true)
-        .then(() => {
-          importCollectionVariables(conflictCollection);
-          return reloadLogics();
-        })
+        .then(() => reloadLogics())
         .then(() => loadPlugins())
         .catch((failure) => {
           error = failure instanceof Error ? failure.message : String(failure);

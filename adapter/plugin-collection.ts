@@ -19,6 +19,7 @@ import {
   collectionOf,
   plainObject,
 } from "./plugin-collection-contract";
+import { rewriteLogicRefs } from "./variable-migration";
 
 export type {
   CaptureRequest,
@@ -224,11 +225,67 @@ async function inspect(
 }
 
 /** Report missing, conflicting, foreign and dropped items without writing. */
+function collectBareNames(value: unknown, out: Set<string>): void {
+  if (Array.isArray(value)) {
+    for (const item of value) collectBareNames(item, out);
+    return;
+  }
+  if (!plainObject(value)) return;
+  const add = (ref: unknown): void => {
+    if (typeof ref !== "string" || !ref || ref.includes(".") || ref.startsWith("$")) {
+      return;
+    }
+    out.add(ref);
+  };
+  for (const [key, item] of Object.entries(value)) {
+    if (key === "ref") add(item);
+    else if (key === "refs" && Array.isArray(item)) {
+      for (const ref of item) add(ref);
+    } else if (key === "on" && typeof item === "string" && item.startsWith("$var.")) {
+      add(item.slice("$var.".length));
+    } else if (key === "code" && typeof item === "string") {
+      for (const call of extractRefCalls(item)) add(call.name);
+    } else if (key !== "managed" && key !== "enabled") {
+      collectBareNames(item, out);
+    }
+  }
+}
+
+async function rewriteCollectionLogics(
+  host: CollectionHost,
+  logics: LogicDef[],
+): Promise<LogicDef[]> {
+  const names = new Set<string>();
+  collectBareNames(logics, names);
+  const nameToId = new Map<string, string>();
+  for (const name of names) {
+    const id = host.resolveVariable(name);
+    if (id && id.includes(".")) nameToId.set(name, id);
+  }
+  if (nameToId.size === 0) return logics;
+  return (
+    rewriteLogicRefs({ version: 3, logics }, nameToId).doc.logics ?? logics
+  );
+}
+
+async function resolveCollectionPlugin(
+  host: CollectionHost,
+  plugin: CollectionPlugin,
+): Promise<CollectionPlugin> {
+  const logics = await rewriteCollectionLogics(host, plugin.collection.logics);
+  if (logics === plugin.collection.logics) return plugin;
+  return {
+    ...plugin,
+    collection: { ...plugin.collection, logics },
+  };
+}
+
 export async function classifyCollection(
   host: CollectionHost,
   plugin: CollectionPlugin,
 ): Promise<CollectionReport> {
-  const result = await inspect(host, plugin);
+  const resolved = await resolveCollectionPlugin(host, plugin);
+  const result = await inspect(host, resolved);
   return {
     conflicts: result.conflicts,
     modified: result.modified,
@@ -282,6 +339,7 @@ export async function applyCollection(
   modified: CollectionConflict[];
   changed: boolean;
 }> {
+  plugin = await resolveCollectionPlugin(host, plugin);
   const { doc, conflicts, modified, droppedStates } = await inspect(
     host,
     plugin,
@@ -488,7 +546,7 @@ export async function captureCollection(
   const doc = await host.readLogicDocument();
   if (!doc) throw new Error("logic document unreadable");
 
-  const logics: LogicDef[] = [];
+  const rawLogics: LogicDef[] = [];
   for (const id of request.logicIds) {
     const live = (doc.logics ?? []).find((entry) => entry.id === id);
     if (!live) throw new Error(`missing logic: ${id}`);
@@ -498,8 +556,9 @@ export async function captureCollection(
     const def = { ...live } as LogicDef;
     delete def.managed;
     delete def.enabled;
-    logics.push(def);
+    rawLogics.push(def);
   }
+  const logics = await rewriteCollectionLogics(host, rawLogics);
 
   const states: PluginStateDecl[] = [];
   for (const id of request.stateIds) {

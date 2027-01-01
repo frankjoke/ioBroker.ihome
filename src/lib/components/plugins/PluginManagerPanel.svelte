@@ -16,7 +16,6 @@
     savePlugin,
   } from "#lib/stores/plugins.svelte.ts";
   import { readMetaText, META_ADAPTER } from "#lib/config/meta-files.ts";
-  import { importCollectionVariables } from "#lib/config/collection-variables.ts";
   import { reloadLogics } from "#lib/stores/logics.svelte.ts";
   import type { PluginCollection } from "#adapter/plugin-collection-types.ts";
   import type { PluginView } from "#adapter/plugin-admin.ts";
@@ -99,7 +98,6 @@
             collection?: PluginCollection;
           };
           if (collection) {
-            importCollectionVariables(collection);
             await reloadLogics();
           }
         } catch {
