@@ -250,7 +250,7 @@ describe("state source templates", () => {
     ).toContain("energy: state templates are read-only");
   });
 
-  it("builds a machine that listens to the state and parses JSON", () => {
+  it("builds an action that listens to the state and parses JSON", () => {
     const logic = buildDeviceLogic(
       stateTemplate,
       STATE_SOURCE,
@@ -259,6 +259,11 @@ describe("state source templates", () => {
       "meter",
       "Meter",
     );
+    expect(logic.kind).toBe("function");
+    if (logic.kind !== "function") throw new Error("expected action");
+    expect(logic.mode).toBe("statements");
+    expect(logic.output).toEqual({ scope: "memory", name: "meter" });
+    expect(logic.init).toEqual({ run: false });
     expect(logic.inputs).toEqual({
       source: {
         from: {
@@ -268,11 +273,8 @@ describe("state source templates", () => {
         kind: "event",
       },
     });
-    const rows = logic.states.Run.on!;
-    expect(rows).toHaveLength(1);
-    expect(rows[0].on).toBe("source");
-    expect(rows[0].do?.code).toContain("JSON.parse");
-    expect(rows[0].do?.code).toContain("Array.isArray");
+    expect(logic.expr.code).toContain("JSON.parse");
+    expect(logic.expr.code).toContain("Array.isArray");
     expect(
       validateLogicDocument({ version: 3, logics: [logic] }).filter(
         (issue) => issue.severity === "error",
@@ -377,44 +379,46 @@ describe("averaged items", () => {
       "meter-average",
       "Meter",
     );
+    expect(logic.kind).toBe("function");
+    if (logic.kind !== "function") throw new Error("expected action");
     expect(logic.inputs?.average0).toEqual({
       from: { type: "timer", every: "15m" },
       kind: "event",
     });
-    const [source, average] = logic.states.Run.on!;
-    expect(average.on).toBe("average0");
-    expect(average.do?.code).toContain('item.average !== "15m"');
+    expect(logic.expr.code).toContain('item.average !== "15m"');
+    expect(logic.expr.code).toContain('$input === "source"');
 
-    // Run the two generated blocks against a fake clock.
+    // Run the generated action blocks against a fake clock.
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
     const self: Record<string, unknown> = {};
     const writes: { id: string; value: unknown }[] = [];
     let sample = 100;
-    const run = (code: string) =>
-      new Function("get", "set", "log", code).call(
+    const run = (input: string) =>
+      new Function("get", "set", "log", "$input", logic.expr.code).call(
         self,
         () => JSON.stringify({ power: sample }),
         (id: string, value: unknown) => writes.push({ id, value }),
         () => {},
+        input,
       );
 
-    run(source.do!.code); // 100 W at t=0
+    run("source"); // 100 W at t=0
     expect(writes).toEqual([]);
     vi.advanceTimersByTime(5 * 60_000);
     sample = 200;
-    run(source.do!.code); // 200 W at t=5m
+    run("source"); // 200 W at t=5m
     vi.advanceTimersByTime(10 * 60_000);
-    run(average.do!.code); // window closes at t=15m
+    run("average0"); // window closes at t=15m
     expect(writes).toEqual([{ id: "ihome.0.Devices.Meter.power", value: 167 }]);
 
     // The next window starts fresh at the boundary.
     writes.length = 0;
     vi.advanceTimersByTime(5 * 60_000);
     sample = 300;
-    run(source.do!.code);
+    run("source");
     vi.advanceTimersByTime(10 * 60_000);
-    run(average.do!.code);
+    run("average0");
     expect(writes).toEqual([{ id: "ihome.0.Devices.Meter.power", value: 267 }]);
     vi.useRealTimers();
   });

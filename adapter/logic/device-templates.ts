@@ -5,7 +5,7 @@ import type {
   DeviceParam,
   DeviceTemplateShape,
   Input,
-  MachineLogic,
+  LogicDef,
   OnRow,
 } from "./types";
 
@@ -476,7 +476,7 @@ fetchJson(req.url, (data, error) => {
 }, req.options);`;
 }
 
-/** Build the normal machine that polls and writes this template. */
+/** Build the logic that reads/polls and writes this template. */
 export function buildDeviceLogic(
   template: DeviceTemplateShape,
   source: string,
@@ -484,7 +484,7 @@ export function buildDeviceLogic(
   baseState: string,
   id: string,
   name: string,
-): MachineLogic {
+): LogicDef {
   const windows = [
     ...new Set(
       template.itemList
@@ -512,10 +512,21 @@ export function buildDeviceLogic(
   if (template.readFrom === "state") {
     const sourceId = typeof params.source === "string" ? params.source : "";
     if (!sourceId) throw new Error("state template needs a source state");
+    const sourceCode = readStateCode(template, source, params, baseState);
+    const averageDispatch = averageRows
+      .map((row, index) => {
+        const key = `average${index}`;
+        return `} else if ($input === ${JSON.stringify(key)}) {\n${row.do?.code ?? ""}`;
+      })
+      .join("\n");
+    const code = averageRows.length
+      ? `if ($input === "source") {\n${sourceCode}\n${averageDispatch}\n}`
+      : sourceCode;
     return {
       id,
       name,
-      kind: "machine",
+      kind: "function",
+      mode: "statements",
       inputs: {
         source: {
           from: { type: "state", ref: sourceId },
@@ -525,19 +536,7 @@ export function buildDeviceLogic(
       },
       output: { scope: "memory", name: id },
       init: { run: false },
-      start: "Run",
-      states: {
-        Run: {
-          on: [
-            {
-              on: "source",
-              mode: "function",
-              do: { code: readStateCode(template, source, params, baseState) },
-            },
-            ...averageRows,
-          ],
-        },
-      },
+      expr: { code },
     };
   }
   const poll =

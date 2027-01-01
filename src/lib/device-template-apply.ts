@@ -7,24 +7,22 @@ import {
 } from "#logic/device-templates.ts";
 import { validateLogicDocument } from "#logic/validate.ts";
 import type { StateSpec } from "#logic/state-common.ts";
-import type {
-  DeviceTemplateShape,
-  LogicDef,
-  MachineLogic,
-} from "#logic/types.ts";
+import type { DeviceTemplateShape, LogicDef } from "#logic/types.ts";
 
 export interface DeviceTemplatePlan {
   specs: StateSpec[];
-  logic: MachineLogic;
+  logic: LogicDef;
 }
 
-/** Is this logic a template-generated machine for `baseState`? */
+/** Is this logic a template-generated action/machine for `baseState`? */
 export function isGeneratedForBase(
   logic: LogicDef,
   baseState: string,
 ): boolean {
-  if (logic.kind !== "machine") return false;
-  const code = logic.states?.Run?.on?.[0]?.do?.code ?? "";
+  const code =
+    logic.kind === "function"
+      ? (logic.expr?.code ?? "")
+      : (logic.states?.Run?.on?.[0]?.do?.code ?? "");
   const quoted = JSON.stringify(baseState);
   return (
     code.includes("const T = (") &&

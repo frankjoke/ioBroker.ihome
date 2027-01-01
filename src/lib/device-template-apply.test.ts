@@ -35,7 +35,7 @@ const SOURCE = `({
   writeRequest(v, item) { return { url: "https://x/set?" + item.foreignWriteName + "=" + v }; },
 })`;
 
-it("recognises a template-generated machine for a base state", () => {
+it("recognises a template-generated machine or action for a base state", () => {
   const machine = (code: string) =>
     ({
       id: "meter",
@@ -49,14 +49,32 @@ it("recognises a template-generated machine for a base state", () => {
   );
   expect(isGeneratedForBase(http, "ihome.0.Devices.PowerMeter")).toBe(true);
   // A state template's header is a literal object.
-  const state = machine(
-    'const T = ({});\nconst P = { baseState: "ihome.0.Devices.PowerMeter" };',
+  const stateCode =
+    'const T = ({});\nconst P = { baseState: "ihome.0.Devices.PowerMeter" };';
+  const stateMachine = machine(stateCode);
+  expect(isGeneratedForBase(stateMachine, "ihome.0.Devices.PowerMeter")).toBe(
+    true,
   );
-  expect(isGeneratedForBase(state, "ihome.0.Devices.PowerMeter")).toBe(true);
+  const stateAction = {
+    id: "meter",
+    name: "Meter",
+    kind: "function",
+    mode: "statements",
+    expr: { code: stateCode },
+  } as LogicDef;
+  expect(isGeneratedForBase(stateAction, "ihome.0.Devices.PowerMeter")).toBe(
+    true,
+  );
   expect(isGeneratedForBase(http, "ihome.0.Other")).toBe(false);
   expect(
     isGeneratedForBase(
-      { ...http, kind: "function" } as never,
+      {
+        id: "custom",
+        name: "Custom",
+        kind: "function",
+        mode: "statements",
+        expr: { code: "set('x', 1);" },
+      } as LogicDef,
       "ihome.0.Devices.PowerMeter",
     ),
   ).toBe(false);
