@@ -47,7 +47,8 @@
   const objects = $derived(ioBroker.objects as unknown as Map<string, any>);
   const variables = $derived(getVariables());
   const saved = readView("/states");
-  const restoreId = takeRequestedStateConfig() || saved?.openId || "";
+  const requestedId = takeRequestedStateConfig();
+  const restoreId = requestedId || saved?.openId || "";
   let restored = false;
   let query = $state(saved?.query ?? "");
   const savedFilters = saved?.filters ?? {};
@@ -246,7 +247,13 @@
     // An explicit "open this state" target beats the remembered selection.
     if (target) return;
     const id = restoreSelection(entries, restoreId);
-    if (id) select(id);
+    if (!id) return;
+    if (requestedId && !shown.some((entry) => entry.id === id)) {
+      query = "";
+      filters = {};
+      instance = "";
+    }
+    select(id);
   });
 
   // The object cache starts with states; fetch a row's meta/device/folder

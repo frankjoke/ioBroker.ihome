@@ -63,17 +63,17 @@
   let scrolledFor = "";
 
   $effect(() => {
-    if (!rowsEl || !selectedId || selectedId === scrolledFor) return;
-    scrolledFor = selectedId;
+    // Track rows too: a requested state may be revealed only after its filter
+    // is cleared, and the row can arrive one render after selectedId changes.
+    if (!rowsEl || !selectedId || !entries.length || selectedId === scrolledFor)
+      return;
+    const targetId = selectedId;
     void tick().then(() => {
-      const row = rowsEl?.querySelector<HTMLElement>(".state-row.active");
-      if (!row || !rowsEl) return;
-      const list = rowsEl.getBoundingClientRect();
-      const box = row.getBoundingClientRect();
-      if (box.top < list.top) rowsEl.scrollTop -= list.top - box.top;
-      else if (box.bottom > list.bottom) {
-        rowsEl.scrollTop += box.bottom - list.bottom;
-      }
+      if (!rowsEl || selectedId !== targetId) return;
+      const row = rowsEl.querySelector<HTMLElement>(".state-row.active");
+      if (!row) return;
+      scrolledFor = targetId;
+      row.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
   });
 </script>
