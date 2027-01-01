@@ -84,10 +84,6 @@ const SHRDZM_METER = `({
     { name: "current_l3", label: "Current L3", type: "number",
       role: "value.current", unit: "A", source: ["71.7.0"], readOnly: true,
       decimals: 2 },
-    { name: "timestamp", label: "Timestamp", type: "string", role: "text",
-      source: ["timestamp"], readOnly: true, hidden: true },
-    { name: "uptime", label: "Uptime", type: "string", role: "text",
-      source: ["uptime"], readOnly: true, hidden: true },
   ],
 })`;
 
