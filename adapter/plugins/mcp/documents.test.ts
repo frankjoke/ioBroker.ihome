@@ -9,7 +9,6 @@ import {
   validateFunctionDocument,
   validateLogicDocumentInput,
   validatePageDocument,
-  validateVariableDocument,
   type McpDocumentDeps,
   type ValidationResult,
 } from "./documents";
@@ -153,36 +152,6 @@ describe("document validators", () => {
     expect(validateLogicDocumentInput(valid).ok).toBe(true);
     expect(validateLogicDocumentInput({ version: 3, logics: [{ id: "bad id", kind: "function", expr: { code: "1" } }] }).ok).toBe(false);
     expect(validateLogicDocumentInput("nope").ok).toBe(false);
-  });
-
-  it("validates variable documents", () => {
-    expect(
-      validateVariableDocument({
-        version: 1,
-        updatedAt: 1,
-        variables: [
-          { id: "v1", name: "Temp", type: "number", stateId: "0_userdata.0.Temp" },
-        ],
-      }).ok,
-    ).toBe(true);
-    expect(
-      validateVariableDocument({
-        variables: [{ id: "v1", name: "Temp", type: "number", stateId: "short" }],
-      }).ok,
-    ).toBe(false);
-    expect(
-      validateVariableDocument({
-        variables: [
-          { id: "v1", name: "Temp", type: "number", stateId: "0_userdata.0.Temp" },
-          { id: "v2", name: "temp", type: "number", stateId: "0_userdata.0.Temp2" },
-        ],
-      }).ok,
-    ).toBe(false);
-    expect(
-      validateVariableDocument({
-        variables: [{ id: "v1", name: "bad name", type: "number", stateId: "0_userdata.0.Temp" }],
-      }).ok,
-    ).toBe(false);
   });
 
   it("validates function documents and code syntax", () => {

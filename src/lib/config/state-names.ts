@@ -33,3 +33,11 @@ export function iotLanguageOf(objects: Map<string, any>): string {
     ? language.trim()
     : "de";
 }
+
+/** Editing an Alexa name re-enables it; clearing the text keeps the toggle. */
+export function alexaDisabledAfterInput(
+  disabled: boolean,
+  name: string,
+): boolean {
+  return String(name ?? "").trim() ? false : disabled;
+}

@@ -3253,7 +3253,7 @@ class IHome extends utils.Adapter {
             (name): name is string => typeof name === "string" && !!name.trim(),
           )
         : undefined;
-      const all = payload.all === true || !names || names.length === 0;
+      const all = payload.all === true;
       const host: VariableMigrationHost = {
         listObjects: async () =>
           ((await this.getForeignObjectsAsync("*", "state")) ??

@@ -2,6 +2,8 @@
 // remapping. No ioBroker or filesystem calls live here; Buffer is only touched
 // inside the encoding helpers.
 
+import { reservedVariableName, validVariableName } from "./state-names";
+
 export const BACKUP_FORMAT = "ihome-backup";
 export const BACKUP_VERSION = 1;
 export const BACKUP_PARTS = [
@@ -421,9 +423,19 @@ export function validateBackupPart(
           }
           if (
             entry.variableName !== undefined &&
-            typeof entry.variableName !== "string"
+            (typeof entry.variableName !== "string" ||
+              !validVariableName(entry.variableName) ||
+              reservedVariableName(entry.variableName))
           ) {
-            return `variables name ${index + 1}: variableName must be a string.`;
+            return `variables name ${index + 1}: variableName must be a valid, non-reserved name.`;
+          }
+          if (
+            entry.smartName !== undefined &&
+            entry.smartName !== false &&
+            typeof entry.smartName !== "string" &&
+            !isPlainObject(entry.smartName)
+          ) {
+            return `variables name ${index + 1}: smartName must be false, a string or an object.`;
           }
         }
         return null;

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { iotLanguageOf, variableNameProblem } from "#lib/config/state-names.ts";
+import {
+  alexaDisabledAfterInput,
+  iotLanguageOf,
+  variableNameProblem,
+} from "#lib/config/state-names.ts";
 
 const objects = new Map<string, any>([
   [
@@ -57,6 +61,14 @@ describe("variableNameProblem", () => {
         "ihome.0.Variables.Mode",
       ),
     ).toBeNull();
+  });
+});
+
+describe("alexaDisabledAfterInput", () => {
+  it("re-enables Alexa when a non-empty name is typed", () => {
+    expect(alexaDisabledAfterInput(true, "Fluter")).toBe(false);
+    expect(alexaDisabledAfterInput(true, " ")).toBe(true);
+    expect(alexaDisabledAfterInput(false, "Fluter")).toBe(false);
   });
 });
 

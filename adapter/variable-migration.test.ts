@@ -179,6 +179,7 @@ describe("planVariableMigration", () => {
       variables,
       objects: objects(),
       documents: documents(),
+      all: true,
     });
     expect(plan.report.entries.map((entry) => entry.status)).toEqual([
       "planned",
@@ -210,6 +211,7 @@ describe("planVariableMigration", () => {
         "missing.0.state": undefined as any,
       },
       documents: documents(),
+      all: true,
     });
     expect(plan.report.entries).toEqual(
       expect.arrayContaining([
@@ -222,6 +224,52 @@ describe("planVariableMigration", () => {
       { stateId: "zigbee.0.lamp.state", variableName: "Lamp" },
     ]);
     expect(plan.report.entries.find((entry) => entry.name === "Mode")?.rewritten).toEqual([]);
+  });
+
+  it("aborts when a document contains dynamic or unresolved bare refs", () => {
+    const docs: any = documents();
+    docs.logicList.logics[0].expr.code = "get(refName)";
+    const plan = planVariableMigration({
+      variables,
+      objects: objects(),
+      documents: docs,
+      all: true,
+    });
+    expect(plan.report.entries.every((entry) => entry.status === "conflict")).toBe(
+      true,
+    );
+    expect(plan.report.entries[0].reason).toMatch(/unsupported/i);
+    expect(plan.objectNames).toEqual([]);
+    expect(plan.report.documentsChanged).toEqual([]);
+    expect((plan.documents.logicList as any).logics[0].expr.code).toBe(
+      "get(refName)",
+    );
+
+    const unresolvedDocs: any = documents();
+    unresolvedDocs.logicList.logics[0].inputs.mode.from.ref = "NotAVariable";
+    const unresolved = planVariableMigration({
+      variables,
+      objects: objects(),
+      documents: unresolvedDocs,
+      all: true,
+    });
+    expect(unresolved.report.entries.every((entry) => entry.status === "conflict")).toBe(
+      true,
+    );
+    expect(unresolved.objectNames).toEqual([]);
+    expect(unresolved.report.documentsChanged).toEqual([]);
+  });
+
+  it("treats an explicit empty names selection as no entries", () => {
+    const plan = planVariableMigration({
+      variables,
+      objects: objects(),
+      documents: documents(),
+      names: [],
+    });
+    expect(plan.report.entries).toEqual([]);
+    expect(plan.objectNames).toEqual([]);
+    expect(plan.report.documentsChanged).toEqual([]);
   });
 
   it("migrates only selected names and leaves other legacy entries untouched", () => {
@@ -283,14 +331,21 @@ describe("executeVariableMigration", () => {
         objects[id] = structuredClone(object);
       },
     };
-    const preview = await executeVariableMigration(host, { dryRun: true });
+    const none = await executeVariableMigration(host, {});
+    expect(none.ok).toBe(false);
+    expect(writes).toEqual([]);
+
+    const preview = await executeVariableMigration(host, {
+      all: true,
+      dryRun: true,
+    });
     expect(preview.ok).toBe(true);
     expect(writes).toEqual([]);
     expect(
       objects["ihome.0.Variables.Mode"].common.custom.ihome.variableName,
     ).toBeUndefined();
 
-    const applied = await executeVariableMigration(host, {});
+    const applied = await executeVariableMigration(host, { all: true });
     expect(applied.ok).toBe(true);
     expect(applied.report?.entries.every((entry) => entry.status === "applied")).toBe(true);
     expect(snapshots.some((entry) => entry.startsWith("logicList:"))).toBe(true);

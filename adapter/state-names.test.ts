@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   IOT_CUSTOM_KEY,
+  reservedVariableName,
   smartNameDisabled,
   smartNameLanguageName,
   smartNameOf,
@@ -8,7 +9,20 @@ import {
   withSmartNameDisabled,
   withSmartNameLanguage,
   withVariableName,
+  validVariableName,
 } from "./state-names";
+
+describe("variable name validation", () => {
+  it("requires one alphanumeric word and rejects reserved names", () => {
+    expect(validVariableName("Mode_1")).toBe(true);
+    expect(validVariableName("_")).toBe(false);
+    expect(validVariableName("bad name")).toBe(false);
+    expect(reservedVariableName("Get")).toBe(true);
+    expect(reservedVariableName("active")).toBe(true);
+    expect(reservedVariableName("isOnline")).toBe(true);
+    expect(reservedVariableName("Mode")).toBe(false);
+  });
+});
 
 describe("variableName metadata", () => {
   it("reads a variableName from common.custom.ihome", () => {
@@ -111,6 +125,26 @@ describe("iot smartName metadata", () => {
         "",
       )["iot.0"],
     ).toEqual({ keep: 1 });
+  });
+
+  it("reads and migrates a legacy string smartName", () => {
+    expect(smartNameLanguageName("Flur", "de")).toBe("Flur");
+    expect(
+      withSmartNameLanguage(
+        { "iot.0": { smartName: "Flur", keep: 1 } },
+        IOT_CUSTOM_KEY,
+        "de",
+        "Fluter",
+      )["iot.0"],
+    ).toEqual({ smartName: { de: "Fluter" }, keep: 1 });
+    expect(
+      withSmartNameLanguage(
+        { "iot.0": { smartName: "Flur" } },
+        IOT_CUSTOM_KEY,
+        "de",
+        "",
+      ),
+    ).toEqual({});
   });
 
   it("toggles disabled without dropping other iot keys", () => {

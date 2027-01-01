@@ -415,6 +415,34 @@ describe("backup apply", () => {
     );
   });
 
+  it("applies legacy variable names after restored state objects", async () => {
+    const host = fakeWithSetup();
+    const bundle = await exportBackup(host);
+    const legacyState = bundle.parts.states.objects.find(
+      (entry) => entry.id === "ihome.0.Devices.A.temp",
+    )!;
+    delete legacyState.object.common.custom;
+    (bundle.parts as any).variables = {
+      documents: {
+        variableList: {
+          version: 1,
+          variables: [
+            {
+              id: "v",
+              name: "LegacyTemp",
+              stateId: "ihome.0.Devices.A.temp",
+            },
+          ],
+        },
+      },
+    };
+    const target = fakeWithSetup();
+    const result = await applyBackup(target, bundle, ["variables", "states"]);
+    expect(result.ok).toBe(true);
+    const object = target.objects.get("ihome.0.Devices.A.temp")!;
+    expect(object.common.custom.ihome.variableName).toBe("LegacyTemp");
+  });
+
   it("replaces options and state scopes only and deletes stale items in scope", async () => {
     const host = fakeWithSetup();
     const bundle = await exportBackup(host);

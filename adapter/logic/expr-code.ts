@@ -210,6 +210,57 @@ export function extractRefs(code: string): string[] {
   return [...new Set(names)];
 }
 
+/** Literal ref names plus whether any get/state/set call is dynamic. */
+export function scanCodeRefs(code: string): {
+  names: string[];
+  dynamic: boolean;
+} {
+  const wrapped = parseOrNull(wrapExpression(code));
+  const program =
+    wrapped &&
+    wrapped.body.length === 1 &&
+    wrapped.body[0].type === "ExpressionStatement"
+      ? wrapped
+      : parseOrNull(code);
+  if (!program) {
+    const names: string[] = [];
+    let dynamic = false;
+    const pattern = /\b(get|state|set)\s*\(\s*(['"])([^'"\\]*)\2/g;
+    const consumed = new Set<number>();
+    for (const match of code.matchAll(pattern)) {
+      names.push(match[3]);
+      consumed.add(match.index ?? -1);
+    }
+    for (const match of code.matchAll(/\b(get|state|set)\s*\(/g)) {
+      if (!consumed.has(match.index ?? -1)) dynamic = true;
+    }
+    return { names: [...new Set(names)], dynamic };
+  }
+  const names: string[] = [];
+  let dynamic = false;
+  walk(program, (node) => {
+    if (node.type !== "CallExpression") return;
+    const call = node as unknown as {
+      callee?: { type?: string; name?: string };
+      arguments?: Array<{ type?: string; value?: unknown }>;
+    };
+    if (
+      call.callee?.type !== "Identifier" ||
+      !call.callee.name ||
+      !REF_FUNCTIONS.has(call.callee.name)
+    ) {
+      return;
+    }
+    const arg = call.arguments?.[0];
+    if (arg?.type === "Literal" && typeof arg.value === "string") {
+      names.push(arg.value);
+    } else {
+      dynamic = true;
+    }
+  });
+  return { names: [...new Set(names)], dynamic };
+}
+
 /** Literal get/state/set calls, deduped by function and name. */
 export function extractRefCalls(
   code: string,

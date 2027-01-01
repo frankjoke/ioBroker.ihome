@@ -31,7 +31,9 @@ import {
 } from "./backup-model";
 import {
   IOT_CUSTOM_KEY,
+  reservedVariableName,
   smartNameOf,
+  validVariableName,
   variableNameOf,
   withVariableName,
 } from "./state-names";
@@ -112,10 +114,12 @@ async function captureNameEntries(host: BackupHost): Promise<BackupNameEntry[]> 
     if (!isRecord(object) || object.type !== "state") continue;
     const variableName = variableNameOf(object);
     const smartName = smartNameOf(object);
-    if (!variableName && smartName === undefined) continue;
+    const validName =
+      validVariableName(variableName) && !reservedVariableName(variableName);
+    if ((!variableName || !validName) && smartName === undefined) continue;
     out.push({
       stateId,
-      ...(variableName ? { variableName } : {}),
+      ...(validName ? { variableName } : {}),
       ...(smartName !== undefined
         ? { smartName: structuredClone(smartName) }
         : {}),
@@ -638,7 +642,8 @@ function backupNameEntries(value: Record<string, unknown>): BackupNameEntry[] {
         typeof entry.stateId === "string" &&
         entry.stateId.trim() &&
         typeof entry.name === "string" &&
-        entry.name.trim()
+        validVariableName(entry.name) &&
+        !reservedVariableName(entry.name)
       ) {
         out.push({
           stateId: entry.stateId,
@@ -669,11 +674,18 @@ async function applyVariablesPart(
       : {};
     if (
       typeof entry.variableName === "string" &&
-      entry.variableName.trim()
+      validVariableName(entry.variableName) &&
+      !reservedVariableName(entry.variableName)
     ) {
       custom = withVariableName(custom, entry.variableName);
     }
-    if ("smartName" in entry) {
+    if (
+      "smartName" in entry &&
+      (entry.smartName === undefined ||
+        entry.smartName === false ||
+        typeof entry.smartName === "string" ||
+        isRecord(entry.smartName))
+    ) {
       const iot = isRecord(custom[IOT_CUSTOM_KEY])
         ? { ...(custom[IOT_CUSTOM_KEY] as Record<string, unknown>) }
         : {};
@@ -995,6 +1007,9 @@ export async function applyBackup(
 
   for (const part of BACKUP_PARTS) {
     if (!selectedSet.has(part)) continue;
+    // Variable/smartName metadata merges into state objects; apply it after
+    // object-scope parts so restored state objects cannot overwrite it.
+    if (part === "variables") continue;
     const value = remapped.get(part) as Record<string, unknown>;
     try {
       switch (part) {
@@ -1009,9 +1024,6 @@ export async function applyBackup(
           if (part === "states") {
             await replaceObjectScope(host, "states", value, target);
           }
-          break;
-        case "variables":
-          await applyVariablesPart(host, value);
           break;
         case "options":
           await replaceObjectScope(host, "options", value, target);
@@ -1031,6 +1043,19 @@ export async function applyBackup(
       return {
         ok: false,
         error: `${part}: ${messageOf(error)}`,
+        applied,
+      };
+    }
+  }
+  if (selectedSet.has("variables")) {
+    const value = remapped.get("variables") as Record<string, unknown>;
+    try {
+      await applyVariablesPart(host, value);
+      applied.push("variables");
+    } catch (error) {
+      return {
+        ok: false,
+        error: `variables: ${messageOf(error)}`,
         applied,
       };
     }

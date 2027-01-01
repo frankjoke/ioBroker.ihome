@@ -1,6 +1,11 @@
-import { renameCodeRefs } from "./logic/expr-code";
+import { renameCodeRefs, scanCodeRefs } from "./logic/expr-code";
 import type { LogicDocument } from "./logic/types";
-import { variableNameOf, withVariableName } from "./state-names";
+import {
+  reservedVariableName,
+  validVariableName,
+  variableNameOf,
+  withVariableName,
+} from "./state-names";
 
 export interface LegacyVariable {
   id: string;
@@ -66,8 +71,38 @@ function record(value: unknown): value is Record<string, any> {
   return value != null && typeof value === "object" && !Array.isArray(value);
 }
 
-function validVariableName(name: string): boolean {
-  return /^[A-Za-z0-9_]+$/.test(name);
+export interface RefRewriteContext {
+  /** Every legacy variable name, selected or not. */
+  knownNames?: Set<string>;
+}
+
+function unresolvedBare(
+  value: string,
+  nameToId: Map<string, string>,
+  knownNames: Set<string>,
+): boolean {
+  if (!value || value.includes(".") || value.startsWith("$")) return false;
+  return !nameToId.has(value) && !knownNames.has(value);
+}
+
+function checkCodeRefs(
+  code: string,
+  path: string,
+  nameToId: Map<string, string>,
+  knownNames: Set<string>,
+  localNames: Set<string>,
+  unsupported: string[],
+): void {
+  const scan = scanCodeRefs(code);
+  if (scan.dynamic) {
+    unsupported.push(`${path} has a dynamic get/state/set call`);
+  }
+  for (const name of scan.names) {
+    if (localNames.has(name)) continue;
+    if (unresolvedBare(name, nameToId, knownNames)) {
+      unsupported.push(`${path} has unresolved ref "${name}"`);
+    }
+  }
 }
 
 function mentions(text: string, name: string): boolean {
@@ -108,19 +143,42 @@ function rewriteLogText(
 export function rewriteLogicRefs(
   doc: LogicDocument,
   nameToId: Map<string, string>,
+  context: RefRewriteContext = {},
 ): { doc: LogicDocument; rewritten: string[]; unsupported: string[] } {
   const out = structuredClone(doc);
   const rewritten: string[] = [];
   const unsupported: string[] = [];
+  const knownNames = context.knownNames ?? new Set(nameToId.keys());
 
-  const walkCode = (value: unknown, path: string): void => {
+  const checkBare = (ref: unknown, label: string): void => {
+    if (typeof ref !== "string") return;
+    if (unresolvedBare(ref, nameToId, knownNames)) {
+      unsupported.push(`${label} has unresolved ref "${ref}"`);
+    }
+  };
+
+  const walkCode = (
+    value: unknown,
+    path: string,
+    localNames: Set<string>,
+  ): void => {
     if (Array.isArray(value)) {
-      value.forEach((item, index) => walkCode(item, `${path}[${index}]`));
+      value.forEach((item, index) =>
+        walkCode(item, `${path}[${index}]`, localNames),
+      );
       return;
     }
     if (!record(value)) return;
     for (const [key, item] of Object.entries(value)) {
       if (key === "code" && typeof item === "string") {
+        checkCodeRefs(
+          item,
+          `${path}.code`,
+          nameToId,
+          knownNames,
+          localNames,
+          unsupported,
+        );
         value[key] = rewriteCodeString(
           item,
           `${path}.code`,
@@ -139,14 +197,28 @@ export function rewriteLogicRefs(
           rewritten,
         );
       } else {
-        walkCode(item, `${path}.${key}`);
+        walkCode(item, `${path}.${key}`, localNames);
       }
     }
   };
 
+  const memoryNames = new Set<string>();
+  for (const entry of (doc as any).memory ?? []) {
+    if (typeof entry?.name === "string") memoryNames.add(entry.name);
+  }
+  for (const other of doc.logics ?? []) {
+    if (other.output?.scope === "memory") {
+      memoryNames.add(other.output.name ?? other.id);
+    }
+  }
+
   for (const logic of out.logics ?? []) {
     const l = logic as any;
     const base = `logic "${l.id}"`;
+    const localNames = new Set<string>([
+      ...Object.keys(l.inputs ?? {}),
+      ...memoryNames,
+    ]);
     for (const [inputName, input] of Object.entries<any>(l.inputs ?? {})) {
       const from = input?.from;
       if (from?.type !== "state") continue;
@@ -156,25 +228,33 @@ export function rewriteLogicRefs(
           `${base} input "${inputName}" "${from.ref}" -> "${id}"`,
         );
         from.ref = id;
+      } else {
+        checkBare(from.ref, `${base} input "${inputName}"`);
       }
       if (Array.isArray(from.refs)) {
         from.refs = from.refs.map((ref: unknown) => {
-          if (typeof ref !== "string" || !nameToId.has(ref)) return ref;
+          if (typeof ref !== "string" || !nameToId.has(ref)) {
+            checkBare(ref, `${base} input "${inputName}" refs`);
+            return ref;
+          }
           const id = nameToId.get(ref)!;
           rewritten.push(`${base} input "${inputName}" refs "${ref}" -> "${id}"`);
           return id;
         });
       }
     }
-    if (
-      l.output?.scope === "state" &&
-      typeof l.output.ref === "string" &&
-      nameToId.has(l.output.ref)
-    ) {
-      const from = l.output.ref;
-      const id = nameToId.get(from)!;
-      rewritten.push(`${base} output "${from}" -> "${id}"`);
-      l.output.ref = id;
+    if (l.output?.scope === "state") {
+      if (
+        typeof l.output.ref === "string" &&
+        nameToId.has(l.output.ref)
+      ) {
+        const from = l.output.ref;
+        const id = nameToId.get(from)!;
+        rewritten.push(`${base} output "${from}" -> "${id}"`);
+        l.output.ref = id;
+      } else {
+        checkBare(l.output.ref, `${base} output`);
+      }
     }
     if (l.kind === "machine") {
       for (const state of Object.values<any>(l.states ?? {})) {
@@ -182,13 +262,16 @@ export function rewriteLogicRefs(
           if (typeof row.on !== "string" || !row.on.startsWith("$var.")) continue;
           const name = row.on.slice("$var.".length);
           const id = nameToId.get(name);
-          if (!id) continue;
+          if (!id) {
+            checkBare(name, `${base} row "${row.on}"`);
+            continue;
+          }
           rewritten.push(`${base} row "${row.on}" -> "$var.${id}"`);
           row.on = `$var.${id}`;
         }
       }
     }
-    walkCode(l, base);
+    walkCode(l, base, localNames);
   }
   return { doc: out, rewritten, unsupported };
 }
@@ -196,13 +279,19 @@ export function rewriteLogicRefs(
 export function rewritePageRefs(
   pageDoc: unknown,
   nameToId: Map<string, string>,
+  context: RefRewriteContext = {},
 ): { doc: unknown; rewritten: string[]; unsupported: string[] } {
   const out = structuredClone(pageDoc);
   const rewritten: string[] = [];
   const unsupported: string[] = [];
+  const knownNames = context.knownNames ?? new Set(nameToId.keys());
   if (!record(out)) return { doc: out, rewritten, unsupported };
 
-  const rewriteRef = (value: any, path: string): boolean => {
+  const rewriteRef = (
+    value: any,
+    path: string,
+    checkObjectRef = true,
+  ): boolean => {
     if (typeof value === "string") {
       const id = nameToId.get(value);
       if (!id) return false;
@@ -211,12 +300,21 @@ export function rewritePageRefs(
     }
     if (!record(value)) return false;
     let changed = false;
-    if (typeof value.stateId === "string" && nameToId.has(value.stateId)) {
-      const from = value.stateId;
-      const id = nameToId.get(from)!;
-      rewritten.push(`${path}.stateId "${from}" -> "${id}"`);
-      value.stateId = id;
-      changed = true;
+    if (typeof value.stateId === "string") {
+      if (nameToId.has(value.stateId)) {
+        const from = value.stateId;
+        const id = nameToId.get(from)!;
+        rewritten.push(`${path}.stateId "${from}" -> "${id}"`);
+        value.stateId = id;
+        changed = true;
+      } else if (
+        checkObjectRef &&
+        unresolvedBare(value.stateId, nameToId, knownNames)
+      ) {
+        unsupported.push(
+          `${path}.stateId has unresolved ref "${value.stateId}"`,
+        );
+      }
     }
     return changed;
   };
@@ -227,14 +325,14 @@ export function rewritePageRefs(
         const tile = placement?.tile;
         if (!record(tile)) continue;
         const base = `page "${page.id}" tile "${placement.id}"`;
-        if (record(tile.active) && rewriteRef(tile.active.source, `${base}.active.source`)) {
-          // rewritten already recorded
+        if (record(tile.active)) {
+          rewriteRef(tile.active.source, `${base}.active.source`);
         }
         for (const [index, slot] of (tile.slots ?? []).entries()) {
           if (!record(slot)) continue;
           const slotBase = `${base} slot ${index}`;
           rewriteRef(slot.source, `${slotBase}.source`);
-          rewriteRef(slot.from, `${slotBase}.from`);
+          rewriteRef(slot.from, `${slotBase}.from`, false);
           if (typeof slot.options?.of === "string") {
             const id = nameToId.get(slot.options.of);
             if (id) {
@@ -246,9 +344,18 @@ export function rewritePageRefs(
           }
           for (const [ruleIndex, rule] of (slot.rules ?? []).entries()) {
             if (!record(rule) || typeof rule.when !== "string") continue;
+            const rulePath = `${slotBase} rule ${ruleIndex}.when`;
+            checkCodeRefs(
+              rule.when,
+              rulePath,
+              nameToId,
+              knownNames,
+              new Set(),
+              unsupported,
+            );
             rule.when = rewriteCodeString(
               rule.when,
-              `${slotBase} rule ${ruleIndex}.when`,
+              rulePath,
               nameToId,
               rewritten,
             );
@@ -263,38 +370,71 @@ export function rewritePageRefs(
 function rewriteOverrideRefs(
   doc: unknown,
   nameToId: Map<string, string>,
-): { doc: unknown; rewritten: string[] } {
+  context: RefRewriteContext = {},
+): { doc: unknown; rewritten: string[]; unsupported: string[] } {
   const out = structuredClone(doc);
   const rewritten: string[] = [];
+  const unsupported: string[] = [];
+  const knownNames = context.knownNames ?? new Set(nameToId.keys());
   if (!record(out) || !Array.isArray(out.overrides)) {
-    return { doc: out, rewritten };
+    return { doc: out, rewritten, unsupported };
   }
   for (const override of out.overrides) {
     if (!record(override)) continue;
-    if (typeof override.stateId === "string" && nameToId.has(override.stateId)) {
-      const from = override.stateId;
-      const id = nameToId.get(from)!;
-      rewritten.push(`override "${override.id}" stateId "${from}" -> "${id}"`);
-      override.stateId = id;
+    if (typeof override.stateId === "string") {
+      if (nameToId.has(override.stateId)) {
+        const from = override.stateId;
+        const id = nameToId.get(from)!;
+        rewritten.push(`override "${override.id}" stateId "${from}" -> "${id}"`);
+        override.stateId = id;
+      } else if (unresolvedBare(override.stateId, nameToId, knownNames)) {
+        unsupported.push(
+          `override "${override.id}" stateId has unresolved ref "${override.stateId}"`,
+        );
+      }
     }
     if (Array.isArray(override.inputs)) {
       override.inputs = override.inputs.map((ref: unknown) => {
-        if (typeof ref !== "string" || !nameToId.has(ref)) return ref;
+        if (typeof ref !== "string") return ref;
+        if (!nameToId.has(ref)) {
+          if (unresolvedBare(ref, nameToId, knownNames)) {
+            unsupported.push(
+              `override "${override.id}" input has unresolved ref "${ref}"`,
+            );
+          }
+          return ref;
+        }
         const id = nameToId.get(ref)!;
         rewritten.push(`override "${override.id}" input "${ref}" -> "${id}"`);
         return id;
       });
     }
-    if (record(override.expr) && typeof override.expr.code === "string") {
-      override.expr.code = rewriteCodeString(
-        override.expr.code,
+    const exprCode =
+      typeof override.expr === "string"
+        ? override.expr
+        : record(override.expr) && typeof override.expr.code === "string"
+          ? override.expr.code
+          : null;
+    if (exprCode !== null) {
+      checkCodeRefs(
+        exprCode,
+        `override "${override.id}" expr`,
+        nameToId,
+        knownNames,
+        new Set(),
+        unsupported,
+      );
+      const next = rewriteCodeString(
+        exprCode,
         `override "${override.id}" expr`,
         nameToId,
         rewritten,
       );
+      if (typeof override.expr === "string") override.expr = next;
+      else if (record(override.expr)) override.expr.code = next;
     }
   }
-  return { doc: out, rewritten };
+  return { doc: out, rewritten, unsupported };
 }
 
 function rewriteReferenceArrayDoc(
@@ -302,32 +442,41 @@ function rewriteReferenceArrayDoc(
   keys: string[],
   label: string,
   nameToId: Map<string, string>,
-): { doc: unknown; rewritten: string[] } {
+  context: RefRewriteContext = {},
+): { doc: unknown; rewritten: string[]; unsupported: string[] } {
   const out = structuredClone(doc);
   const rewritten: string[] = [];
+  const unsupported: string[] = [];
+  const knownNames = context.knownNames ?? new Set(nameToId.keys());
   if (!record(out) || !Array.isArray(out.entries)) {
-    return { doc: out, rewritten };
+    return { doc: out, rewritten, unsupported };
   }
   for (const entry of out.entries) {
     if (!record(entry)) continue;
     for (const key of keys) {
-      if (typeof entry[key] === "string" && nameToId.has(entry[key])) {
+      if (typeof entry[key] !== "string") continue;
+      if (nameToId.has(entry[key])) {
         const from = entry[key];
         const id = nameToId.get(from)!;
         rewritten.push(`${label} "${from}" -> "${id}"`);
         entry[key] = id;
+      } else if (unresolvedBare(entry[key], nameToId, knownNames)) {
+        unsupported.push(`${label} has unresolved ref "${entry[key]}"`);
       }
     }
   }
-  return { doc: out, rewritten };
+  return { doc: out, rewritten, unsupported };
 }
 
 function rewriteFunctionRefs(
   doc: unknown,
   nameToId: Map<string, string>,
-): { doc: unknown; rewritten: string[] } {
+  context: RefRewriteContext = {},
+): { doc: unknown; rewritten: string[]; unsupported: string[] } {
   const out = structuredClone(doc);
   const rewritten: string[] = [];
+  const unsupported: string[] = [];
+  const knownNames = context.knownNames ?? new Set(nameToId.keys());
   const walk = (value: unknown, path: string): void => {
     if (Array.isArray(value)) {
       value.forEach((item, index) => walk(item, `${path}[${index}]`));
@@ -336,6 +485,14 @@ function rewriteFunctionRefs(
     if (!record(value)) return;
     for (const [key, item] of Object.entries(value)) {
       if (key === "code" && typeof item === "string") {
+        checkCodeRefs(
+          item,
+          `${path}.code`,
+          nameToId,
+          knownNames,
+          new Set(),
+          unsupported,
+        );
         value[key] = rewriteCodeString(
           item,
           `${path}.code`,
@@ -346,43 +503,37 @@ function rewriteFunctionRefs(
     }
   };
   walk(out, "functionList");
-  return { doc: out, rewritten };
+  return { doc: out, rewritten, unsupported };
 }
 
 function rewriteDocument(
   name: string,
   doc: unknown,
   nameToId: Map<string, string>,
+  context: RefRewriteContext = {},
 ): { doc: unknown; rewritten: string[]; unsupported: string[] } {
   switch (name) {
     case "logicList":
       if (record(doc) && Array.isArray(doc.logics)) {
-        return rewriteLogicRefs(doc as LogicDocument, nameToId);
+        return rewriteLogicRefs(doc as LogicDocument, nameToId, context);
       }
       break;
     case "pageList":
-      return rewritePageRefs(doc, nameToId);
-    case "overrideList": {
-      const result = rewriteOverrideRefs(doc, nameToId);
-      return { ...result, unsupported: [] };
-    }
-    case "historyList": {
-      const result = rewriteReferenceArrayDoc(doc, ["id"], "history", nameToId);
-      return { ...result, unsupported: [] };
-    }
-    case "sparkList": {
-      const result = rewriteReferenceArrayDoc(
+      return rewritePageRefs(doc, nameToId, context);
+    case "overrideList":
+      return rewriteOverrideRefs(doc, nameToId, context);
+    case "historyList":
+      return rewriteReferenceArrayDoc(doc, ["id"], "history", nameToId, context);
+    case "sparkList":
+      return rewriteReferenceArrayDoc(
         doc,
         ["stateId", "source"],
         "sparkline",
         nameToId,
+        context,
       );
-      return { ...result, unsupported: [] };
-    }
-    case "functionList": {
-      const result = rewriteFunctionRefs(doc, nameToId);
-      return { ...result, unsupported: [] };
-    }
+    case "functionList":
+      return rewriteFunctionRefs(doc, nameToId, context);
     default:
       break;
   }
@@ -394,22 +545,26 @@ export function planVariableMigration(input: {
   objects: Record<string, any>;
   documents: Record<string, unknown>;
   names?: string[];
+  all?: boolean;
 }): VariableMigrationPlan {
   const allVariables = Array.isArray(input.variables) ? input.variables : [];
   const requestedNames = Array.isArray(input.names) ? input.names : [];
-  const selected = requestedNames.length
-    ? allVariables.filter((variable) => requestedNames.includes(variable.name))
-    : allVariables;
+  const selected =
+    input.all === true
+      ? allVariables
+      : allVariables.filter((variable) => requestedNames.includes(variable.name));
   const entries: VariableMigrationEntry[] = [];
-  for (const name of requestedNames) {
-    if (!allVariables.some((variable) => variable.name === name)) {
-      entries.push({
-        name,
-        stateId: "",
-        status: "skipped",
-        reason: "unknown variable name",
-        rewritten: [],
-      });
+  if (input.all !== true) {
+    for (const name of requestedNames) {
+      if (!allVariables.some((variable) => variable.name === name)) {
+        entries.push({
+          name,
+          stateId: "",
+          status: "skipped",
+          reason: "unknown variable name",
+          rewritten: [],
+        });
+      }
     }
   }
 
@@ -445,11 +600,11 @@ export function planVariableMigration(input: {
       });
       continue;
     }
-    if (!validVariableName(name)) {
+    if (!validVariableName(name) || reservedVariableName(name)) {
       entries.push({
         ...base,
         status: "skipped",
-        reason: "invalid variable name",
+        reason: "invalid or reserved variable name",
       });
       continue;
     }
@@ -513,18 +668,45 @@ export function planVariableMigration(input: {
     entries.push({ ...base, status: "planned" });
   }
 
+  const knownNames = new Set(
+    allVariables
+      .map((variable) => String(variable.name ?? "").trim())
+      .filter(Boolean),
+  );
   const documents = structuredClone(input.documents ?? {});
   const documentsChanged: string[] = [];
   const rewritten: string[] = [];
+  const unsupportedReports: string[] = [];
   if (nameToId.size > 0) {
     for (const name of Object.keys(input.documents ?? {})) {
-      const result = rewriteDocument(name, input.documents[name], nameToId);
+      const result = rewriteDocument(name, input.documents[name], nameToId, {
+        knownNames,
+      });
+      if (result.unsupported.length > 0) {
+        unsupportedReports.push(
+          `${name}: ${result.unsupported.slice(0, 3).join("; ")}`,
+        );
+        continue;
+      }
       if (JSON.stringify(result.doc) !== JSON.stringify(input.documents[name])) {
         documents[name] = result.doc;
         documentsChanged.push(name);
         rewritten.push(...result.rewritten);
       }
     }
+  }
+  if (unsupportedReports.length > 0) {
+    for (const entry of entries) {
+      if (entry.status !== "planned") continue;
+      entry.status = "conflict";
+      entry.reason = `unsupported ref in ${unsupportedReports.join(" | ")}`;
+      entry.rewritten = [];
+    }
+    return {
+      report: { entries, documentsChanged: [] },
+      objectNames: [],
+      documents: structuredClone(input.documents ?? {}),
+    };
   }
   for (const entry of entries) {
     if (entry.status !== "planned") continue;
@@ -547,6 +729,12 @@ export async function executeVariableMigration(
   error?: string;
 }> {
   try {
+    if (!request.all && !(Array.isArray(request.names) && request.names.length)) {
+      return {
+        ok: false,
+        error: "no variables selected (pass names or all: true)",
+      };
+    }
     const variableDoc = await host.readDocument("variableList");
     if (!record(variableDoc) || !Array.isArray(variableDoc.variables)) {
       return { ok: false, error: "variableList is missing or unreadable" };
@@ -562,6 +750,7 @@ export async function executeVariableMigration(
       objects,
       documents,
       names: request.all ? undefined : request.names,
+      all: request.all === true,
     });
     if (plan.abort) return { ok: false, error: plan.abort };
     if (request.dryRun) return { ok: true, report: plan.report };

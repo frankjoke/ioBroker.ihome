@@ -6,6 +6,89 @@ export const IOT_CUSTOM_KEY = "iot.0";
 
 export type SmartName = string | false | Record<string, unknown>;
 
+/** Names an iHome variable may not use: expression helpers, JS keywords and
+ *  the tile's own `active` field. Kept lowercase for case-insensitive checks. */
+const RESERVED_VARIABLE_NAMES = new Set(
+  [
+    "values",
+    "count",
+    "sum",
+    "avg",
+    "min",
+    "max",
+    "any",
+    "all",
+    "get",
+    "device",
+    "isOnline",
+    "active",
+    "break",
+    "case",
+    "catch",
+    "class",
+    "const",
+    "continue",
+    "debugger",
+    "default",
+    "delete",
+    "do",
+    "else",
+    "enum",
+    "export",
+    "extends",
+    "false",
+    "finally",
+    "for",
+    "function",
+    "if",
+    "import",
+    "in",
+    "instanceof",
+    "new",
+    "null",
+    "return",
+    "super",
+    "switch",
+    "this",
+    "throw",
+    "true",
+    "try",
+    "typeof",
+    "var",
+    "void",
+    "while",
+    "with",
+    "yield",
+    "let",
+    "static",
+    "await",
+    "implements",
+    "interface",
+    "package",
+    "private",
+    "protected",
+    "public",
+    "eval",
+    "arguments",
+  ].map((name) => name.toLowerCase()),
+);
+
+/** One word of letters, digits and underscores with at least one alphanumeric. */
+export function validVariableName(name: unknown): boolean {
+  return (
+    typeof name === "string" &&
+    /^[A-Za-z0-9_]+$/.test(name) &&
+    /[A-Za-z0-9]/.test(name)
+  );
+}
+
+export function reservedVariableName(name: unknown): boolean {
+  const key = String(name ?? "")
+    .trim()
+    .toLowerCase();
+  return RESERVED_VARIABLE_NAMES.has(key);
+}
+
 function record(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value);
 }
@@ -81,6 +164,7 @@ export function smartNameLanguageName(
   smartName: SmartName | undefined,
   language: string,
 ): string {
+  if (typeof smartName === "string") return smartName;
   if (!record(smartName)) return "";
   const value = smartName[language];
   return typeof value === "string" ? value : "";
@@ -100,7 +184,11 @@ export function withSmartNameLanguage(
   const next = cloneRecord(custom);
   const iot = cloneRecord(next[iotKey]);
   const current = iot.smartName;
-  const map = record(current) ? { ...current } : {};
+  const map = record(current)
+    ? { ...current }
+    : typeof current === "string" && current.trim()
+      ? { [language]: current }
+      : {};
   const trimmed = typeof name === "string" ? name.trim() : "";
   if (trimmed) map[language] = trimmed;
   else delete map[language];

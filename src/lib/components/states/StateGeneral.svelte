@@ -26,7 +26,11 @@
     smartNameOf,
     variableNameOf,
   } from "#adapter/state-names.ts";
-  import { iotLanguageOf, variableNameProblem } from "#lib/config/state-names.ts";
+  import {
+    alexaDisabledAfterInput,
+    iotLanguageOf,
+    variableNameProblem,
+  } from "#lib/config/state-names.ts";
   import { enumLabelFromObject, enumsOf, roomList } from "#lib/config/rooms.ts";
   import MultiSelect from "#lib/components/common/MultiSelect.svelte";
   import RoleSelect from "#lib/components/common/RoleSelect.svelte";
@@ -75,6 +79,7 @@
   } = $props();
 
   const objects = $derived(ioBroker.objects as unknown as Map<string, any>);
+  const iotPresent = $derived(objects.has("system.adapter.iot.0"));
   /** A repair/derived override can supply the effective unit. */
   const overrideUnit = $derived.by(() => {
     const entry = overridesForState(getOverrideRegistry(), id).find(
@@ -325,7 +330,12 @@
             : {}),
         });
         nextSaved.variableName = variableName;
-        nextSaved.alexaName = draft.alexaName.trim();
+        if (draft.alexaDisabled) {
+          nextSaved.alexaName = "";
+          draft.alexaName = "";
+        } else {
+          nextSaved.alexaName = draft.alexaName.trim();
+        }
         nextSaved.alexaDisabled = draft.alexaDisabled;
       }
       if (roomsChanged) await applyEnums("rooms", draft.rooms);
@@ -469,7 +479,14 @@
       <label class="field">
         <span class="label-mono">Alexa name</span>
         <input
-          bind:value={draft.alexaName}
+          value={draft.alexaName}
+          oninput={(event) => {
+            draft.alexaName = event.currentTarget.value;
+            draft.alexaDisabled = alexaDisabledAfterInput(
+              draft.alexaDisabled,
+              draft.alexaName,
+            );
+          }}
           placeholder="Optional Alexa name"
         />
       </label>
@@ -480,6 +497,12 @@
           <span>Disabled</span>
         </span>
       </label>
+      {#if !iotPresent}
+        <p class="hint text-muted wide">
+          The iot.0 adapter is not present; the Alexa name stays stored on the
+          state and takes effect once iot.0 is installed.
+        </p>
+      {/if}
       <label class="field">
         <span class="label-mono">Type</span>
         <select bind:value={draft.type}>

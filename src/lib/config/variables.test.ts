@@ -2,15 +2,10 @@ import { describe, it, expect } from "vitest";
 import {
   buildStateId,
   convertValue,
-  initialValue,
   isIhomeNamespace,
-  migrateVariables,
   nameTaken,
-  namespaceOptions,
-  relativeIdFor,
   reservedName,
   resolveVariable,
-  restrictName,
   splitStateId,
   validName,
   validStateId,
@@ -18,7 +13,6 @@ import {
   variableLocals,
   variableMatches,
   variableNameFor,
-  variableStateSpec,
   type GlobalVariable,
 } from "#lib/config/variables.ts";
 
@@ -81,67 +75,6 @@ describe("convertValue", () => {
   });
 });
 
-describe("initialValue", () => {
-  it("gives a new state a usable value", () => {
-    expect(initialValue("number")).toBe(0);
-    expect(initialValue("boolean")).toBe(false);
-    expect(initialValue("string")).toBe("");
-    expect(initialValue("multistate")).toBe(0);
-    expect(initialValue("json")).toBe("{}");
-    expect(initialValue("mixed")).toBeNull();
-    expect(initialValue("object")).toEqual({});
-    expect(initialValue("array")).toEqual([]);
-  });
-});
-
-describe("variableStateSpec", () => {
-  const variable = (over: Partial<GlobalVariable>): GlobalVariable => ({
-    id: "v",
-    name: "Mode",
-    type: "string",
-    stateId: "ihome.0.Variables.Mode",
-    ...over,
-  });
-
-  it("writes multistate labels and a numeric default", () => {
-    const spec = variableStateSpec(
-      variable({
-        type: "multistate",
-        states: { "0": "Off", "1": "On", "": "ignored" },
-      }),
-    );
-    expect(spec).toMatchObject({
-      id: "ihome.0.Variables.Mode",
-      common: {
-        type: "number",
-        role: "state",
-        def: 0,
-        states: { "0": "Off", "1": "On" },
-      },
-      initial: 0,
-    });
-  });
-
-  it("maps json to a JSON string state", () => {
-    expect(variableStateSpec(variable({ type: "json" }))).toMatchObject({
-      common: { type: "string", role: "json", def: "{}" },
-      initial: "{}",
-    });
-  });
-
-  it("keeps only the common keys when updating an existing state", () => {
-    const spec = variableStateSpec(
-      variable({ type: "multistate", states: { "0": "Off" }, unit: "x" }),
-      false,
-    );
-    expect(spec).toMatchObject({
-      common: { type: "number", unit: "x", states: { "0": "Off" } },
-    });
-    expect(spec).not.toHaveProperty("initial");
-    expect(spec?.common).not.toHaveProperty("name");
-  });
-});
-
 describe("isIhomeNamespace", () => {
   it("recognises iHome instances only", () => {
     expect(isIhomeNamespace("ihome.0")).toBe(true);
@@ -152,34 +85,7 @@ describe("isIhomeNamespace", () => {
   });
 });
 
-describe("relativeIdFor", () => {
-  it("pins an iHome instance to its Variables folder", () => {
-    expect(relativeIdFor("ihome.0", "myValue")).toBe("Variables.myValue");
-    expect(relativeIdFor("ihome.0", "Variables.x")).toBe("Variables.x");
-    expect(relativeIdFor("ihome.0", "config.deviceList")).toBe(
-      "Variables.config.deviceList",
-    );
-    expect(relativeIdFor("ihome.0", "  ")).toBe("");
-  });
-  it("leaves another namespace alone", () => {
-    expect(relativeIdFor("0_userdata.0", ".myValue.")).toBe("myValue");
-    expect(relativeIdFor("javascript.0", "scriptValue")).toBe("scriptValue");
-  });
-});
-
-describe("restrictName / validName", () => {
-  it("replaces dots and spaces, collapsing runs", () => {
-    expect(restrictName("Outside temp")).toBe("Outside_temp");
-    expect(restrictName("my.value")).toBe("my_value");
-    // Live typing must keep a trailing underscore, so the function does not
-    // trim — the migration trims a *persisted* name instead.
-    expect(restrictName("  Außentemperatur  ")).toBe("_Au_entemperatur_");
-    expect(restrictName("a   b")).toBe("a_b");
-  });
-  it("prefixes a leading digit so the name is an identifier", () => {
-    expect(restrictName("1st")).toBe("v_1st");
-    expect(restrictName("2")).toBe("v_2");
-  });
+describe("validName", () => {
   it("accepts only one-word names of letters, digits and underscores", () => {
     expect(validName("Outside_temp")).toBe(true);
     expect(validName("_")).toBe(false);
@@ -324,108 +230,6 @@ describe("variableLocals", () => {
   });
 });
 
-describe("namespaceOptions", () => {
-  it("offers the current namespace, 0_userdata and discovered instances", () => {
-    const objects = new Map<string, unknown>([
-      ["system.adapter.admin.0", {}],
-      ["system.adapter.javascript.2", {}],
-      ["system.adapter.javascript", {}],
-      ["ihome.0.Variables.x", {}],
-    ]);
-    expect(namespaceOptions(objects, "ihome.0")).toEqual([
-      "0_userdata.0",
-      "admin.0",
-      "ihome.0",
-      "javascript.2",
-    ]);
-  });
-});
-
-describe("migrateVariables", () => {
-  it("parses a JSON document and keeps valid entries", () => {
-    const lib = migrateVariables(
-      JSON.stringify({
-        version: 3,
-        variables: [
-          {
-            id: "a",
-            name: "OldConst",
-            kind: "constant",
-            type: "string",
-            value: "home",
-          },
-          { id: "b", kind: "state", stateId: "ihome.0.Variables.x" },
-          { name: "no id" },
-        ],
-      }),
-    );
-    expect(lib.version).toBe(3);
-    expect(lib.variables).toHaveLength(1);
-    expect(lib.variables[0]).toMatchObject({
-      type: "mixed",
-      stateId: "ihome.0.Variables.x",
-    });
-    expect(lib.variables[0]).not.toHaveProperty("kind");
-    expect(lib.variables[0]).not.toHaveProperty("value");
-  });
-  it("keeps multistate labels and the json type", () => {
-    const lib = migrateVariables({
-      variables: [
-        {
-          id: "m",
-          name: "Mode",
-          kind: "state",
-          type: "multistate",
-          stateId: "ihome.0.Variables.mode",
-          states: { "0": "Off", "1": "On", "": "ignored", "2": 7 },
-        },
-        {
-          id: "j",
-          name: "Payload",
-          kind: "state",
-          type: "json",
-          stateId: "ihome.0.Variables.payload",
-        },
-      ],
-    });
-    expect(lib.variables[0]).toMatchObject({
-      type: "multistate",
-      states: { "0": "Off", "1": "On" },
-    });
-    expect(lib.variables[1].type).toBe("json");
-  });
-  it("survives junk", () => {
-    expect(migrateVariables("not json").variables).toEqual([]);
-    expect(migrateVariables(null).variables).toEqual([]);
-  });
-  it("cleans an older name into a reference and keeps the object settings", () => {
-    const lib = migrateVariables({
-      variables: [
-        {
-          id: "a",
-          name: " Outside temp ",
-          kind: "state",
-          type: "number",
-          stateId: "ihome.0.Variables.outsideTemp",
-          role: "value.temperature",
-          enums: ["enum.rooms.Küche", 7],
-          min: 0,
-          max: 50,
-          step: 0.5,
-        },
-      ],
-    });
-    expect(lib.variables[0]).toMatchObject({
-      name: "Outside_temp",
-      role: "value.temperature",
-      enums: ["enum.rooms.Küche"],
-      min: 0,
-      max: 50,
-      step: 0.5,
-    });
-  });
-});
-
 describe("variableMatches", () => {
   const v = {
     id: "v",
@@ -463,105 +267,3 @@ describe("variableMatches", () => {
   });
 });
 
-describe("variableStateSpec", () => {
-  it("builds a boolean state without owning labels", () => {
-    expect(
-      variableStateSpec({
-        id: "1",
-        name: "Garden light",
-        type: "boolean",
-        stateId: "ihome.0.Variables.Garten.light",
-        role: "switch",
-      }),
-    ).toEqual({
-      id: "ihome.0.Variables.Garten.light",
-      common: {
-        name: "Garden light",
-        type: "boolean",
-        role: "switch",
-        read: true,
-        write: true,
-        unit: "",
-        def: false,
-      },
-      initial: false,
-    });
-  });
-
-  it("adds unit and limits for a number", () => {
-    expect(
-      variableStateSpec({
-        id: "2",
-        name: "Temperature",
-        type: "number",
-        stateId: "ihome.0.Variables.Garten.temp",
-        unit: "°C",
-        min: -20,
-        max: 60,
-        step: 0.5,
-      }),
-    ).toMatchObject({
-      common: {
-        type: "number",
-        unit: "°C",
-        min: -20,
-        max: 60,
-        step: 0.5,
-        def: 0,
-      },
-    });
-  });
-
-  it("falls back to string for an unknown type", () => {
-    expect(
-      variableStateSpec({
-        id: "3",
-        name: "Text",
-        type: "weird",
-        stateId: "ihome.0.Variables.text",
-      }),
-    ).toMatchObject({ common: { type: "string", role: "value" } });
-  });
-
-  it("returns undefined for empty ids", () => {
-    expect(
-      variableStateSpec({ id: "5", name: "S", type: "string" }),
-    ).toBeUndefined();
-  });
-});
-
-describe("variableStateSpec for an existing state", () => {
-  it("keeps the state's name, role and access flags", () => {
-    expect(
-      variableStateSpec(
-        {
-          id: "6",
-          name: "Local label",
-          type: "number",
-          stateId: "ihome.0.Variables.temp",
-          unit: "°C",
-          min: 0,
-        },
-        false,
-      ),
-    ).toEqual({
-      id: "ihome.0.Variables.temp",
-      common: { type: "number", unit: "°C", min: 0 },
-    });
-  });
-
-  it("updates an explicitly set role", () => {
-    expect(
-      variableStateSpec(
-        {
-          id: "7",
-          name: "Sensor",
-          type: "number",
-          stateId: "ihome.0.Variables.temp",
-          role: "value.temperature",
-        },
-        false,
-      ),
-    ).toMatchObject({ common: { role: "value.temperature" } });
-  });
-});

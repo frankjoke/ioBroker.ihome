@@ -12,7 +12,7 @@ import {
 } from "../../logic/validate";
 import { parseDerivedDocumentResult } from "../../history-derived-common";
 import { isOptionTreeMember } from "../../options-tree";
-import { variableNameOf } from "../../state-names";
+import { validVariableName, variableNameOf } from "../../state-names";
 import type { PluginApi, PluginStateSnapshot } from "../../plugin-api";
 import {
   commitJsonDocument,
@@ -26,7 +26,6 @@ import {
   validateJsonObject,
   validateLogicDocumentInput,
   validatePageDocument,
-  validVariableName,
   type McpDocumentDeps,
   type ValidationResult,
 } from "./documents";
