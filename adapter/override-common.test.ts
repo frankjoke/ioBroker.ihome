@@ -64,6 +64,16 @@ describe("customOverridesOf", () => {
     expect(customOverridesOf(object)).toEqual([repair, derived]);
   });
 
+  it("reads an entry carrying only variableName as an empty override group", () => {
+    expect(
+      customOverridesOf({
+        common: {
+          custom: { ihome: { version: 1, updatedAt: 1, variableName: "Kueche" } },
+        },
+      }),
+    ).toEqual([]);
+  });
+
   it("ignores other versions, other keys and junk", () => {
     expect(
       customOverridesOf({
@@ -99,5 +109,26 @@ describe("withCustomOverrides", () => {
         [],
       ),
     ).toEqual({ "history.0": { enabled: true } });
+  });
+
+  it("keeps variableName when overrides are added or removed", () => {
+    expect(
+      withCustomOverrides(
+        { ihome: { version: 1, updatedAt: 1, variableName: "Kueche" } },
+        [repair],
+        7,
+      ).ihome,
+    ).toMatchObject({
+      updatedAt: 7,
+      overrides: [repair],
+      variableName: "Kueche",
+    });
+    expect(
+      withCustomOverrides(
+        { ihome: { version: 1, overrides: [repair], variableName: "Kueche" } },
+        [],
+        7,
+      ).ihome,
+    ).toEqual({ version: 1, updatedAt: 7, variableName: "Kueche" });
   });
 });

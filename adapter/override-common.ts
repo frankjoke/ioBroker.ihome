@@ -95,17 +95,19 @@ export function customEntryOf(object: unknown): CustomOverrideEntry | null {
   if (
     !entry ||
     entry.version !== OVERRIDE_CUSTOM_VERSION ||
-    !Array.isArray(entry.overrides)
+    (!Array.isArray(entry.overrides) &&
+      typeof entry.variableName !== "string")
   ) {
     return null;
   }
+  const rawOverrides = Array.isArray(entry.overrides) ? entry.overrides : [];
   return {
     version: 1,
     updatedAt:
       typeof entry.updatedAt === "number" && Number.isFinite(entry.updatedAt)
         ? entry.updatedAt
         : 0,
-    overrides: entry.overrides
+    overrides: rawOverrides
       .map(normalize)
       .filter((value): value is CustomOverride => value !== null),
   };
@@ -118,14 +120,27 @@ export function withCustomOverrides(
   updatedAt = 0,
 ): Record<string, unknown> {
   const next = record(custom) ? { ...custom } : {};
+  const existing = record(next[OVERRIDE_CUSTOM_KEY])
+    ? { ...(next[OVERRIDE_CUSTOM_KEY] as Record<string, unknown>) }
+    : {};
   if (overrides.length > 0) {
     next[OVERRIDE_CUSTOM_KEY] = {
+      ...existing,
       version: OVERRIDE_CUSTOM_VERSION,
       updatedAt,
       overrides,
     };
   } else {
-    delete next[OVERRIDE_CUSTOM_KEY];
+    const { overrides: _old, updatedAt: _stamp, ...rest } = existing;
+    if (Object.keys(rest).some((key) => key !== "version")) {
+      next[OVERRIDE_CUSTOM_KEY] = {
+        ...rest,
+        version: OVERRIDE_CUSTOM_VERSION,
+        updatedAt,
+      };
+    } else {
+      delete next[OVERRIDE_CUSTOM_KEY];
+    }
   }
   return next;
 }

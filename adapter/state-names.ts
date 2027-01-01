@@ -1,0 +1,126 @@
+// Browser-safe metadata helpers for per-state iHome names and iot smartName.
+// Kept free of Svelte/#lib imports because tsconfig.adapter.json compiles only
+// adapter/ with rootDir adapter, while the SPA imports these helpers via #adapter.
+
+export const IOT_CUSTOM_KEY = "iot.0";
+
+export type SmartName = string | false | Record<string, unknown>;
+
+function record(value: unknown): value is Record<string, unknown> {
+  return value != null && typeof value === "object" && !Array.isArray(value);
+}
+
+function cloneRecord(value: unknown): Record<string, unknown> {
+  return record(value) ? { ...value } : {};
+}
+
+/** The iHome variable name attached to a state object, or empty. */
+export function variableNameOf(object: unknown): string {
+  if (!record(object) || !record(object.common)) return "";
+  const custom = record(object.common.custom) ? object.common.custom : {};
+  const ihome = record(custom.ihome) ? custom.ihome : {};
+  return typeof ihome.variableName === "string"
+    ? ihome.variableName.trim()
+    : "";
+}
+
+/** Set/clear custom.ihome.variableName while preserving overrides and keys. */
+export function withVariableName(
+  custom: unknown,
+  name: string | undefined,
+): Record<string, unknown> {
+  const next = cloneRecord(custom);
+  const ihome = cloneRecord(next.ihome);
+  const trimmed = typeof name === "string" ? name.trim() : "";
+  if (trimmed) ihome.variableName = trimmed;
+  else delete ihome.variableName;
+  const hasOverrides =
+    Array.isArray(ihome.overrides) && ihome.overrides.length > 0;
+  const hasName =
+    typeof ihome.variableName === "string" && ihome.variableName.length > 0;
+  const hasOther = Object.keys(ihome).some(
+    (key) =>
+      key !== "version" &&
+      key !== "updatedAt" &&
+      key !== "overrides" &&
+      key !== "variableName",
+  );
+  if (hasOverrides || hasName || hasOther) {
+    if (!("version" in ihome)) ihome.version = 1;
+    next.ihome = ihome;
+  } else {
+    delete next.ihome;
+  }
+  return next;
+}
+
+function iotEntry(
+  custom: unknown,
+  iotKey: string,
+): Record<string, unknown> | undefined {
+  if (!record(custom)) return undefined;
+  const entry = custom[iotKey];
+  return record(entry) ? entry : undefined;
+}
+
+/** The raw iot smartName value on a state object, if any. */
+export function smartNameOf(
+  object: unknown,
+  iotKey = IOT_CUSTOM_KEY,
+): SmartName | undefined {
+  if (!record(object) || !record(object.common)) return undefined;
+  const custom = record(object.common.custom) ? object.common.custom : undefined;
+  const iot = iotEntry(custom, iotKey);
+  if (!iot || !("smartName" in iot)) return undefined;
+  const value = iot.smartName;
+  if (value === false || typeof value === "string") return value;
+  return record(value) ? value : undefined;
+}
+
+export function smartNameLanguageName(
+  smartName: SmartName | undefined,
+  language: string,
+): string {
+  if (!record(smartName)) return "";
+  const value = smartName[language];
+  return typeof value === "string" ? value : "";
+}
+
+export function smartNameDisabled(smartName: SmartName | undefined): boolean {
+  return smartName === false;
+}
+
+/** Edit/clear one language key in custom[iotKey].smartName, preserving extras. */
+export function withSmartNameLanguage(
+  custom: unknown,
+  iotKey: string,
+  language: string,
+  name: string,
+): Record<string, unknown> {
+  const next = cloneRecord(custom);
+  const iot = cloneRecord(next[iotKey]);
+  const current = iot.smartName;
+  const map = record(current) ? { ...current } : {};
+  const trimmed = typeof name === "string" ? name.trim() : "";
+  if (trimmed) map[language] = trimmed;
+  else delete map[language];
+  if (Object.keys(map).length > 0) iot.smartName = map;
+  else delete iot.smartName;
+  if (Object.keys(iot).length > 0) next[iotKey] = iot;
+  else delete next[iotKey];
+  return next;
+}
+
+/** Set/clear the iot smartName disabled marker, preserving other iot keys. */
+export function withSmartNameDisabled(
+  custom: unknown,
+  iotKey: string,
+  disabled: boolean,
+): Record<string, unknown> {
+  const next = cloneRecord(custom);
+  const iot = cloneRecord(next[iotKey]);
+  if (disabled) iot.smartName = false;
+  else if (iot.smartName === false) iot.smartName = {};
+  if (Object.keys(iot).length > 0) next[iotKey] = iot;
+  return next;
+}

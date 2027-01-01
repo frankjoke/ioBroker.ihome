@@ -126,6 +126,28 @@ describe("syncOverrideObjects", () => {
     expect(h.writes[0].object.common.custom).toEqual({ ihome: null });
   });
 
+  it("preserves variableName when the last override is removed", async () => {
+    const objects = {
+      "0_userdata.0.x": {
+        type: "state",
+        common: {
+          custom: {
+            ihome: { ...entry([repair], 6), variableName: "Kueche" },
+          },
+        },
+      },
+    };
+    const h = host(objects);
+    expect(
+      await syncOverrideObjects(h, [], [repair], { updatedAt: 7 }),
+    ).toMatchObject({ removed: 1 });
+    expect(h.writes[0].object.common.custom.ihome).toEqual({
+      version: 1,
+      updatedAt: 7,
+      variableName: "Kueche",
+    });
+  });
+
   it("does not overwrite a newer object entry", async () => {
     const objects = {
       "0_userdata.0.x": {

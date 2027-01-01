@@ -169,8 +169,10 @@ export async function syncOverrideObjects(
     }
     try {
       const custom = withCustomOverrides(customOf(object), [], listUpdatedAt);
-      // The object merge keeps a missing nested key; null is the tombstone.
-      custom[OVERRIDE_CUSTOM_KEY] = null;
+      if (!(OVERRIDE_CUSTOM_KEY in custom)) {
+        // The object merge keeps a missing nested key; null is the tombstone.
+        custom[OVERRIDE_CUSTOM_KEY] = null;
+      }
       await host.setObject(stateId, withCustom(object, custom));
       result.removed += 1;
     } catch {
