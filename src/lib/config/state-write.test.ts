@@ -276,6 +276,53 @@ describe("moveStateSmartName", () => {
     });
   });
 
+  it("moves a legacy string smartName intact", async () => {
+    const objects: Record<string, any> = {
+      "shelly.0.old": {
+        type: "state",
+        common: { custom: { "iot.0": { smartName: "Fluter", keep: 1 } } },
+      },
+      "shelly.0.new": { type: "state", common: { custom: {} } },
+    };
+    h.ioBroker.emitAsync.mockImplementation(
+      async (event: string, id: string, next?: Record<string, any>) => {
+        if (event === "getObject") return structuredClone(objects[id]);
+        if (event === "setObject") {
+          objects[id] = structuredClone(next);
+          return { id, value: objects[id] };
+        }
+        return undefined;
+      },
+    );
+    await moveStateSmartName("shelly.0.old", "shelly.0.new");
+    expect(objects["shelly.0.new"].common.custom["iot.0"].smartName).toBe(
+      "Fluter",
+    );
+    expect(objects["shelly.0.old"].common.custom["iot.0"]).toEqual({ keep: 1 });
+  });
+
+  it("refuses a target with a malformed smartName entry", async () => {
+    const objects: Record<string, any> = {
+      "shelly.0.old": {
+        type: "state",
+        common: { custom: { "iot.0": { smartName: { de: "Fluter" } } } },
+      },
+      "shelly.0.new": {
+        type: "state",
+        common: { custom: { "iot.0": { smartName: null } } },
+      },
+    };
+    const setObject = vi.fn();
+    h.ioBroker.emitAsync.mockImplementation(
+      async (event: string, id: string) =>
+        event === "getObject" ? structuredClone(objects[id]) : setObject(),
+    );
+    await expect(
+      moveStateSmartName("shelly.0.old", "shelly.0.new"),
+    ).rejects.toThrow(/already has an Alexa name/i);
+    expect(setObject).not.toHaveBeenCalled();
+  });
+
   it("refuses a target with any smartName and makes no write", async () => {
     const objects: Record<string, any> = {
       "shelly.0.old": {

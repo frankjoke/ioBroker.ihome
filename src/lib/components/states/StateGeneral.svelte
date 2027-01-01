@@ -504,6 +504,7 @@
         <span class="label-mono">Alexa name</span>
         <div class="name-row">
           <input
+            aria-label="Alexa name"
             value={draft.alexaName}
             oninput={(event) => {
               draft.alexaName = event.currentTarget.value;

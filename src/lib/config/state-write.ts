@@ -175,6 +175,14 @@ export async function moveStateVariableName(
   }
 }
 
+function hasSmartNameEntry(object: unknown): boolean {
+  if (!record(object)) return false;
+  const common = record(object.common) ? object.common : {};
+  const custom = record(common.custom) ? common.custom : {};
+  const iot = record(custom[IOT_CUSTOM_KEY]) ? custom[IOT_CUSTOM_KEY] : {};
+  return "smartName" in iot;
+}
+
 async function writeSmartName(
   id: string,
   smartName: SmartName | undefined,
@@ -203,7 +211,7 @@ export async function moveStateSmartName(
     throw new Error(`No Alexa name on ${fromId}.`);
   }
   const target = await readObject(toId);
-  if (smartNameOf(target) !== undefined) {
+  if (hasSmartNameEntry(target)) {
     throw new Error(`${toId} already has an Alexa name.`);
   }
   await writeSmartName(toId, smartName);
