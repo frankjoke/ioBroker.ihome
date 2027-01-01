@@ -212,3 +212,29 @@ export function withSmartNameDisabled(
   if (Object.keys(iot).length > 0) next[iotKey] = iot;
   return next;
 }
+
+/** Set the whole raw smartName value, preserving other custom and iot keys. */
+export function withSmartNameValue(
+  custom: unknown,
+  iotKey: string,
+  smartName: SmartName,
+): Record<string, unknown> {
+  const next = cloneRecord(custom);
+  const iot = cloneRecord(next[iotKey]);
+  iot.smartName = structuredClone(smartName);
+  next[iotKey] = iot;
+  return next;
+}
+
+/** Remove the whole smartName value, preserving other custom and iot keys. */
+export function withSmartNameRemoved(
+  custom: unknown,
+  iotKey: string,
+): Record<string, unknown> {
+  const next = cloneRecord(custom);
+  const iot = cloneRecord(next[iotKey]);
+  delete iot.smartName;
+  if (Object.keys(iot).length > 0) next[iotKey] = iot;
+  else delete next[iotKey];
+  return next;
+}

@@ -2,10 +2,14 @@ import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import { currentStateFrom } from "#lib/config/user-from.ts";
 import {
   IOT_CUSTOM_KEY,
+  smartNameOf,
   variableNameOf,
   withSmartNameDisabled,
   withSmartNameLanguage,
+  withSmartNameRemoved,
+  withSmartNameValue,
   withVariableName,
+  type SmartName,
 } from "#adapter/state-names.ts";
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -167,6 +171,46 @@ export async function moveStateVariableName(
     await writeStateNames(fromId, { variableName: "" });
   } catch (failure) {
     await writeStateNames(toId, { variableName: "" }).catch(() => {});
+    throw failure;
+  }
+}
+
+async function writeSmartName(
+  id: string,
+  smartName: SmartName | undefined,
+): Promise<void> {
+  const object = await readObject(id);
+  const common = record(object.common) ? object.common : {};
+  const custom = record(common.custom) ? common.custom : {};
+  await writeCustomOnObject(
+    id,
+    object,
+    smartName === undefined
+      ? withSmartNameRemoved(custom, IOT_CUSTOM_KEY)
+      : withSmartNameValue(custom, IOT_CUSTOM_KEY, smartName),
+  );
+}
+
+/** Move the whole iot smartName entry from one state to another, clearing source. */
+export async function moveStateSmartName(
+  fromId: string,
+  toId: string,
+): Promise<void> {
+  if (fromId === toId) return;
+  const source = await readObject(fromId);
+  const smartName = smartNameOf(source);
+  if (smartName === undefined || smartName === false) {
+    throw new Error(`No Alexa name on ${fromId}.`);
+  }
+  const target = await readObject(toId);
+  if (smartNameOf(target) !== undefined) {
+    throw new Error(`${toId} already has an Alexa name.`);
+  }
+  await writeSmartName(toId, smartName);
+  try {
+    await writeSmartName(fromId, undefined);
+  } catch (failure) {
+    await writeSmartName(toId, undefined).catch(() => {});
     throw failure;
   }
 }

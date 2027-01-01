@@ -15,6 +15,7 @@ vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({ ioBroker: h.ioBroker }));
 
 import {
   deleteStateObject,
+  moveStateSmartName,
   moveStateVariableName,
   writeStateNames,
 } from "#lib/config/state-write.ts";
@@ -219,5 +220,113 @@ describe("moveStateVariableName", () => {
     expect(objects["ihome.0.Variables.Source"].common.custom.ihome.variableName).toBe(
       "Kueche",
     );
+  });
+});
+
+describe("moveStateSmartName", () => {
+  it("moves the whole smartName entry and preserves other metadata", async () => {
+    const objects: Record<string, any> = {
+      "shelly.0.old": {
+        type: "state",
+        common: {
+          custom: {
+            "influxdb.0": { enabled: true },
+            "iot.0": {
+              smartName: {
+                de: "Fluter",
+                en: "Fluter",
+                smartType: "LIGHT",
+                byON: "75",
+              },
+              keep: 1,
+            },
+          },
+        },
+        native: {},
+      },
+      "shelly.0.new": {
+        type: "state",
+        common: { custom: { "iot.0": { targetKeep: 2 } } },
+        native: {},
+      },
+    };
+    h.ioBroker.emitAsync.mockImplementation(
+      async (event: string, id: string, next?: Record<string, any>) => {
+        if (event === "getObject") return structuredClone(objects[id]);
+        if (event === "setObject") {
+          objects[id] = structuredClone(next);
+          return { id, value: objects[id] };
+        }
+        return undefined;
+      },
+    );
+    await moveStateSmartName("shelly.0.old", "shelly.0.new");
+    expect(objects["shelly.0.old"].common.custom["iot.0"]).toEqual({ keep: 1 });
+    expect(objects["shelly.0.old"].common.custom["influxdb.0"]).toEqual({
+      enabled: true,
+    });
+    expect(objects["shelly.0.new"].common.custom["iot.0"]).toEqual({
+      smartName: {
+        de: "Fluter",
+        en: "Fluter",
+        smartType: "LIGHT",
+        byON: "75",
+      },
+      targetKeep: 2,
+    });
+  });
+
+  it("refuses a target with any smartName and makes no write", async () => {
+    const objects: Record<string, any> = {
+      "shelly.0.old": {
+        type: "state",
+        common: { custom: { "iot.0": { smartName: { de: "Fluter" } } } },
+      },
+      "shelly.0.new": {
+        type: "state",
+        common: { custom: { "iot.0": { smartName: false } } },
+      },
+    };
+    const setObject = vi.fn();
+    h.ioBroker.emitAsync.mockImplementation(
+      async (event: string, id: string) =>
+        event === "getObject" ? structuredClone(objects[id]) : setObject(),
+    );
+    await expect(
+      moveStateSmartName("shelly.0.old", "shelly.0.new"),
+    ).rejects.toThrow(/already has an Alexa name/i);
+    expect(setObject).not.toHaveBeenCalled();
+  });
+
+  it("rolls back the target when clearing the source fails", async () => {
+    const objects: Record<string, any> = {
+      "shelly.0.old": {
+        type: "state",
+        common: { custom: { "iot.0": { smartName: { de: "Fluter" } } } },
+      },
+      "shelly.0.new": { type: "state", common: { custom: {} } },
+    };
+    h.ioBroker.emitAsync.mockImplementation(
+      async (event: string, id: string, next?: Record<string, any>) => {
+        if (event === "getObject") return structuredClone(objects[id]);
+        if (event === "setObject") {
+          if (id === "shelly.0.old") {
+            if (next?.common?.custom?.["iot.0"]?.smartName === undefined) {
+              throw new Error("source locked");
+            }
+          }
+          objects[id] = structuredClone(next);
+          return { id, value: objects[id] };
+        }
+        return undefined;
+      },
+    );
+    await expect(
+      moveStateSmartName("shelly.0.old", "shelly.0.new"),
+    ).rejects.toThrow(/source locked/);
+    expect(objects["shelly.0.new"].common.custom["iot.0"] ?? null).toBeNull();
+    expect(objects["shelly.0.old"].common.custom["iot.0"].smartName).toEqual({
+      de: "Fluter",
+    });
   });
 });

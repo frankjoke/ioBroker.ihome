@@ -8,6 +8,8 @@ import {
   variableNameOf,
   withSmartNameDisabled,
   withSmartNameLanguage,
+  withSmartNameRemoved,
+  withSmartNameValue,
   withVariableName,
   validVariableName,
 } from "./state-names";
@@ -144,6 +146,28 @@ describe("iot smartName metadata", () => {
         "de",
         "",
       ),
+    ).toEqual({});
+  });
+
+  it("sets and removes the whole smartName entry preserving other keys", () => {
+    const entry = { de: "Küche", en: "Kitchen", smartType: "LIGHT", byON: "75" };
+    const next = withSmartNameValue(
+      { "history.0": { enabled: true }, "iot.0": { keep: 1 } },
+      IOT_CUSTOM_KEY,
+      entry,
+    );
+    expect(next).toEqual({
+      "history.0": { enabled: true },
+      "iot.0": { smartName: entry, keep: 1 },
+    });
+    expect(
+      withSmartNameRemoved(
+        { "iot.0": { smartName: entry, keep: 1 } },
+        IOT_CUSTOM_KEY,
+      ),
+    ).toEqual({ "iot.0": { keep: 1 } });
+    expect(
+      withSmartNameRemoved({ "iot.0": { smartName: entry } }, IOT_CUSTOM_KEY),
     ).toEqual({});
   });
 
