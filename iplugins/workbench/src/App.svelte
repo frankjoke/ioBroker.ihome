@@ -15,7 +15,6 @@
   import { isHostMessage } from "#lib/iplugin/messages.ts";
   import type { IPluginContext } from "#lib/iplugin/context.ts";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
-  import { initVariables } from "#lib/variables.svelte.js";
   import { initLogics } from "#lib/stores/logics.svelte.ts";
   import { initPages } from "#lib/stores/pages.svelte.ts";
   import { initTemplates } from "#lib/stores/templates.svelte.ts";
@@ -50,7 +49,6 @@
   onMount(() => {
     // The Workbench gets CodeMirror; the rest of the app keeps the plain field.
     setCodeEditorBackend(CodeMirrorEditor);
-    initVariables();
     initTemplates();
     initLogics();
     void initPages();

@@ -26,7 +26,6 @@
   import { getUsedStateIds } from "#lib/stores/program-states.svelte.ts";
   import { initFunctions } from "#lib/functions.svelte.js";
   import { initTemplateBundles } from "#lib/template-bundles.svelte.js";
-  import { initVariables } from "#lib/variables.svelte.js";
   import {
     getPageRegistry,
     initPages,
@@ -443,7 +442,6 @@
       await initSparklines();
       // `initPages` is memoised: this is either the same load or the first one.
       await initPages(seedDisplayPages);
-      await initVariables();
       await initTemplates();
       await initLogics();
       await initOverrides();
@@ -493,7 +491,6 @@
     }
     initFunctions();
     initTemplateBundles();
-    initVariables();
     initTemplates();
     initLogics();
     initOverrides();

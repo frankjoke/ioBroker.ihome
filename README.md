@@ -27,7 +27,6 @@ The dashboard stores its documents in the adapter's own namespace, as JSON state
 |-------|---------|
 | `ihome.0.config.pageList` | pages, sections, tiles and slots |
 | `ihome.0.config.logicList` | logics/actions plus logic and API templates |
-| `ihome.0.config.variableList` | global variables |
 | `ihome.0.config.functionList` | reusable function snippets |
 | `ihome.0.config.overrideList` | source repairs and derived values |
 | `ihome.0.config.iconPool` | icon library and role/template defaults |

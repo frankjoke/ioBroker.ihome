@@ -27,7 +27,6 @@
   import PinGate from "#lib/iplugin/PinGate.svelte";
   import type { IPluginContext } from "#lib/iplugin/context.ts";
   import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
-  import { initVariables } from "#lib/variables.svelte.js";
   import { initTemplates } from "#lib/stores/templates.svelte.ts";
   import { initLogics } from "#lib/stores/logics.svelte.ts";
   import { initTemplateBundles } from "#lib/template-bundles.svelte.js";
@@ -51,7 +50,6 @@
   // itself or every editor fed by them (templates, icons, pages, code) reads
   // an empty registry and disables saving.
   onMount(() => {
-    initVariables();
     initTemplates();
     initLogics();
     initTemplateBundles();

@@ -234,28 +234,6 @@ export function variablesFromObjects(
   return out;
 }
 
-/** Object-backed names first; legacy variableList entries remain only until
- *  their state is migrated, and duplicate names/state ids are skipped. */
-export function mergeVariableView(
-  objects: Map<string, any>,
-  legacy: GlobalVariable[],
-): GlobalVariable[] {
-  const fromObjects = variablesFromObjects(objects);
-  const stateIds = new Set(fromObjects.map((entry) => entry.stateId));
-  const names = new Set(fromObjects.map((entry) => entry.name.toLowerCase()));
-  const out = [...fromObjects];
-  for (const entry of legacy ?? []) {
-    if (!entry?.stateId || !entry.name || !validName(entry.name)) continue;
-    if (stateIds.has(entry.stateId)) continue;
-    const key = entry.name.toLowerCase();
-    if (names.has(key)) continue;
-    stateIds.add(entry.stateId);
-    names.add(key);
-    out.push(entry);
-  }
-  return out;
-}
-
 /**
  * The id the broker side works with for a stored reference: a variable name
  * gives the state behind it, everything else (an id, a feature name) passes

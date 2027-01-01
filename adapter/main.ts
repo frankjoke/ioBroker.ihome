@@ -60,6 +60,7 @@ import {
   executeVariableMigration,
   type VariableMigrationHost,
 } from "./variable-migration";
+import { variableNameOf } from "./state-names";
 import { isOptionTreeMember } from "./options-tree";
 import { createPluginApi } from "./plugin-api";
 import {
@@ -181,7 +182,6 @@ const DOCS = [
   "pageList",
   "iconPool",
   "functionList",
-  "variableList",
   "settings",
   "logicList",
   "overrideList",
@@ -205,19 +205,6 @@ function backupTimestamp(date: Date): string {
 /** `writeFileAsync` takes binary too; the plugin host type only says text. */
 interface BinaryFileHost {
   writeFileAsync(adapter: string, path: string, data: Buffer): Promise<void>;
-}
-
-interface VariableInput {
-  id?: unknown;
-  name?: unknown;
-  type?: unknown;
-  unit?: unknown;
-  kind?: unknown;
-  stateId?: unknown;
-}
-
-interface VariableDoc {
-  variables?: VariableInput[];
 }
 
 interface VariableEntry {
@@ -293,11 +280,9 @@ function coerceStateValue(value: unknown, type?: string): unknown {
 
 class IHome extends utils.Adapter {
   /**
-   * The config's global state variables, materialised in memory when the
-   * config loads — never broker objects, nothing to update:
-   *   name -> { id, name, type, unit, stateId }  broker references
-   * The SPA builds the same view from the same document (see
-   * src/lib/config/variables.ts and src/lib/stores/variables.svelte.ts).
+   * State object metadata names (`custom.ihome.variableName`) materialised in
+   * memory for legacy bare-name refs and collection resolution. Saved logic
+   * and tile refs use concrete state IDs.
    */
   private variables: Record<string, StateEntry> = {};
   /** Phone fields whose friendly labels were already reconciled this run. */
@@ -592,43 +577,33 @@ class IHome extends utils.Adapter {
     }
   }
 
-  /**
-   * Rebuild the in-memory variables from the config document. Called once the
-   * config is loaded and again whenever the SPA edits the list.
-   */
-  private async loadVariables(): Promise<void> {
-    this.log.debug(`Loading ${CONFIG_FOLDER}.variableList`);
-    const st = await this.getStateAsync(`${CONFIG_FOLDER}.variableList`);
-    let doc: unknown = st?.val;
-    if (typeof doc === "string") {
-      try {
-        doc = JSON.parse(doc);
-      } catch {
-        this.log.debug(`${CONFIG_FOLDER}.variableList is not valid JSON`);
-        doc = null;
-      }
-    }
-    const list =
-      doc &&
-      typeof doc === "object" &&
-      Array.isArray((doc as VariableDoc).variables)
-        ? ((doc as VariableDoc).variables as VariableInput[])
-        : [];
+  /** Rebuild the in-memory name map from state object custom metadata. */
+  private async loadObjectVariables(): Promise<void> {
     const states: Record<string, StateEntry> = {};
-    for (const v of list) {
-      if (!v || typeof v.id !== "string") continue;
-      if (v.kind === "constant" || typeof v.stateId !== "string") continue;
-      const entry: VariableEntry = {
-        id: v.id,
-        name: String(v.name ?? v.id),
-        type: String(v.type ?? "string"),
-        unit: v.unit == null ? undefined : String(v.unit),
-      };
-      states[entry.name] = { ...entry, stateId: v.stateId };
+    try {
+      const objects = await this.getForeignObjectsAsync("*", "state");
+      for (const [id, object] of Object.entries(objects ?? {})) {
+        if (!object || object.type !== "state") continue;
+        const name = variableNameOf(object);
+        if (!name) continue;
+        const common = (object.common ?? {}) as unknown as Record<
+          string,
+          unknown
+        >;
+        const entry: VariableEntry = {
+          id,
+          name,
+          type: String(common.type ?? "string"),
+          ...(common.unit == null ? {} : { unit: String(common.unit) }),
+        };
+        states[name] = { ...entry, stateId: id };
+      }
+    } catch (error) {
+      this.log.debug(`object variable names: ${String(error)}`);
     }
     this.variables = states;
     this.log.debug(
-      `Variables loaded: ${Object.keys(states).length} state reference(s)`,
+      `Variable names loaded: ${Object.keys(states).length} state reference(s)`,
     );
   }
 
@@ -2307,7 +2282,7 @@ class IHome extends utils.Adapter {
       selected.has("functions") ||
       selected.has("states")
     ) {
-      await this.loadVariables();
+      await this.loadObjectVariables();
       await this.loadLogics();
     }
     if (selected.has("states")) {
@@ -3334,6 +3309,7 @@ class IHome extends utils.Adapter {
         all,
         dryRun: action !== "apply",
       });
+      if (result.ok && action === "apply") await this.loadObjectVariables();
       reply(result);
     } catch (error) {
       this.log.warn(`variable migration: ${String(error)}`);
@@ -3669,12 +3645,9 @@ class IHome extends utils.Adapter {
       );
     }
 
-    // The state variables of the loaded config live in memory (loadVariables);
-    // the list itself may be edited by the SPA later, so keep the copy current.
-    await this.loadVariables();
+    await this.loadObjectVariables();
     await this.loadUsers();
     this.subscribeStates(`${CONFIG_FOLDER}.userList`);
-    this.subscribeStates(`${CONFIG_FOLDER}.variableList`);
     this.subscribeStates(`${CONFIG_FOLDER}.logicList`);
     this.subscribeStates(`${CONFIG_FOLDER}.functionList`);
     this.subscribeStates(`${CONFIG_FOLDER}.pluginSettings`);
@@ -3771,10 +3744,6 @@ class IHome extends utils.Adapter {
           .catch((error) =>
             this.log.warn(`user states: ${String(error)}`),
           );
-      } else if (id === `${this.namespace}.${CONFIG_FOLDER}.variableList`) {
-        this.log.debug(`${CONFIG_FOLDER}.variableList changed; reloading`);
-        // A variable edit can change what a logic ref resolves to.
-        void this.loadVariables().then(() => this.loadLogics());
       } else if (id === `${this.namespace}.${CONFIG_FOLDER}.logicList`) {
         this.log.debug(
           `${CONFIG_FOLDER}.logicList changed; reloading the engine`,
