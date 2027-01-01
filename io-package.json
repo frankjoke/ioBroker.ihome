@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.7.2",
+    "version": "0.7.3",
     "news": {
+      "0.7.3": {
+        "en": "iHome 0.7.3: adds after()/cancel() one-shot timers to logic code with help and safeguards; right-click navigation to a state now reveals it in the state list; action lists show the target state's current value; logic validation accepts global variable names; device templates now build poll/write and state-source templates as actions, and the meter template no longer emits hidden timestamp/uptime states; sparklines draw a dotted zero line when 0 is in range.",
+        "de": "iHome 0.7.3: Logik-Code erhält after()/cancel()-Einmal-Timer inklusive Hilfe und Absicherungen; die Rechtsklick-Navigation zu einem State zeigt ihn nun in der State-Liste; Action-Listen zeigen den aktuellen Wert des Ziel-States; die Logik-Validierung akzeptiert globale Variablennamen; Geräte-Templates erzeugen Poll-/Schreib- und State-Quell-Templates als Actions, und das Meter-Template erzeugt keine versteckten timestamp/uptime-States mehr; Sparklines zeichnen eine gepunktete Null-Linie, wenn 0 im Wertebereich liegt."
+      },
       "0.7.2": {
         "en": "iHome 0.7.2: history logging matches the storage type to the state type; the energy-flow tile tolerates transient poll failures; deleting states from the web-hosted UI works again through the iHome adapter and removes the state value; sparklines can draw bars (per-state default, optional per-tile override, editor toggle and bar rendering in the full history view); the state list shows icons for enabled history and defined line/bar sparklines.",
         "de": "iHome 0.7.2: History-Logging passt den Storage-Typ an den State-Typ an; das Energiefluss-Tile toleriert kurzzeitige Poll-Fehler; das Löschen von States aus der web-gehosteten UI funktioniert wieder über den iHome-Adapter und entfernt auch den State-Wert; Sparklines können Balken darstellen (Standard pro State, optionaler Override pro Tile, Editor-Schalter und Balken in der Voll-History); die State-Liste zeigt Icons für aktiviertes History-Logging sowie definierte Linien-/Balken-Sparklines."
@@ -78,10 +82,6 @@
       "0.6.23": {
         "en": "Functions refinements: callables always receive the caller's this (no Use this flag); the Functions tab sits after Constants with the code icon; Functions, Logic and Actions sort by name next to the search; the function editor offers a function picker that inserts fn(name) calls instead of raw bodies. Formula fields still have no this.",
         "de": "Funktions-Feinschliff: Aufrufbare Funktionen erhalten immer das this des Aufrufers (kein Use-this-Flag); der Reiter „Functions“ steht nach Konstanten und nutzt das Code-Icon; Functions, Logic und Actions lassen sich neben der Suche nach Namen sortieren; der Funktionseditor bietet einen Funktions-Picker, der fn(name)-Aufrufe statt Rohtext einfügt. Formelfelder haben weiterhin kein this."
-      },
-      "0.6.22": {
-        "en": "Functions tab refinements: the list shows mode, callable/snippet and this; Statements is an opt-in checkbox; Snippet is the opt-in flag, so new entries are callable by default; parameters sit in a grouped panel; clicking the function body no longer opens the state picker. Use this remains available for callable functions.",
-        "de": "Überarbeiteter Reiter „Functions“: Die Liste zeigt Modus, Callable/Snippet und this; „Statements“ ist eine Opt-in-Checkbox; „Snippet“ ist das Opt-in-Flag, neue Einträge sind also standardmäßig aufrufbar; Parameter stehen in einem gruppierten Bereich; ein Klick in den Funktionskörper öffnet nicht mehr den State-Picker. „Use this“ bleibt für aufrufbare Funktionen verfügbar."
       }
     },
     "titleLang": {
