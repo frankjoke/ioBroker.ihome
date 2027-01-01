@@ -574,7 +574,9 @@ export function createLogicRuntime(
       throw new Error("after needs a synchronous callback");
     }
     const object = currentObject();
-    const depth = currentDepth() + 1;
+    // Delayed callbacks are fresh events like timer inputs, so their depth
+    // resets; a self-rescheduling after chain must not trip the cascade guard.
+    const depth = 0;
     const handle = hooks.after(
       delay,
       () => runTask(callback, object, undefined, null, depth, "after"),

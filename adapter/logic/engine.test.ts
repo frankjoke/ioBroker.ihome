@@ -4324,3 +4324,23 @@ it("updating or removing a logic clears its pending after timers", () => {
   h.clock.advance(5000);
   expect(h.writes).toEqual([]);
 });
+
+it("a self-rescheduling after timer does not accumulate cascade depth", () => {
+  const h = createHarness({});
+  const logic: FunctionLogic = {
+    id: "after-chain",
+    kind: "function",
+    mode: "statements",
+    expr: code(
+      'const tick = () => { this.n = (this.n ?? 0) + 1; set("0_userdata.0.COUNT", this.n, { ack: true }); after(1000, tick); }; after(1000, tick); return this.NOOP',
+    ),
+  };
+  const engine = createEngine({ version: 3, logics: [logic] }, h.deps);
+  h.attach(engine);
+  engine.start();
+  h.clock.advance(40_000);
+  expect(h.logs.some((line) => /cascade deeper/.test(line.message))).toBe(
+    false,
+  );
+  expect(h.writes.map((write) => write.value).at(-1)).toBe(40);
+});

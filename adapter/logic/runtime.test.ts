@@ -494,12 +494,12 @@ it("a caught goto signal does not throw out of the block", () => {
 });
 
 describe("after / cancel", () => {
-  it("schedules a callback at depth + 1 and returns its handle", () => {
+  it("schedules a callback at depth 0 and returns its handle", () => {
     const { runtime, afters } = runtimeFor('after("2s", () => {})');
     const handle = runtime.runExpr({ code: 'after("2s", () => {})' }, 4);
     expect(afters).toHaveLength(1);
     expect(afters[0].delay).toBe(2000);
-    expect(afters[0].depth).toBe(5);
+    expect(afters[0].depth).toBe(0);
     expect(handle).toBe(1);
   });
 
@@ -507,7 +507,7 @@ describe("after / cancel", () => {
     const { runtime, afters } = runtimeFor("after(750, () => {})");
     runtime.runExpr({ code: "after(750, () => {})" }, 0);
     expect(afters[0].delay).toBe(750);
-    expect(afters[0].depth).toBe(1);
+    expect(afters[0].depth).toBe(0);
   });
 
   it("rejects invalid delays, callbacks and async callbacks", () => {
@@ -542,7 +542,7 @@ describe("after / cancel", () => {
     rt.runStatements(def.states.A.on![0].do!, 0);
     const run = afters[0][1] as () => void;
     run();
-    expect(writes).toEqual([["out", "on", false, undefined, 1]]);
+    expect(writes).toEqual([["out", "on", false, undefined, 0]]);
   });
 
   it("cancels by handle and returns noop", () => {
