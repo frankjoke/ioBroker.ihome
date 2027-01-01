@@ -138,6 +138,14 @@ describe("highlightCode", () => {
       "function",
     );
   });
+
+  it("paints after and cancel as functions", () => {
+    const spans = highlightCode('const t = after("10s", () => {}); cancel(t)');
+    expect(spans.find((span) => span.text === "after")?.kind).toBe("function");
+    expect(spans.find((span) => span.text === "cancel")?.kind).toBe(
+      "function",
+    );
+  });
 });
 
 describe("checkStatement", () => {

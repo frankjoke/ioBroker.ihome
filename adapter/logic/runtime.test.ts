@@ -30,6 +30,8 @@ function runtimeFor(
     run: (data: unknown, error: string | null) => void;
     depth: number;
   }> = [];
+  const afters: Array<{ delay: number; run: () => void; depth: number }> = [];
+  const cancelled: number[] = [];
   const runtime = createLogicRuntime(logic(source), {
     describe: (name) => info[name],
     write: (...args) => writes.push(args),
@@ -38,11 +40,19 @@ function runtimeFor(
     notify: () => {},
     fetchJson: (url, options, run, depth) =>
       fetches.push({ url, options, run, depth }),
+    after: (delay, run, depth) => {
+      afters.push({ delay, run, depth });
+      return afters.length;
+    },
+    cancelAfter: (handle) => {
+      cancelled.push(handle);
+      return true;
+    },
     now: () => 1000,
     nextAstro,
     sunPosition,
   });
-  return { runtime, writes, messages, fetches };
+  return { runtime, writes, messages, fetches, afters, cancelled };
 }
 
 const machine = (source: string): MachineLogic => ({
@@ -79,6 +89,8 @@ function blockHooks(
     notify: (...args) => notifications.push(args),
     fetchJson: (...args) => fetches.push(args),
     callPlugin: (...args) => fetches.push(args),
+    after: () => 1,
+    cancelAfter: () => false,
     now: () => 1000,
   };
 }
@@ -479,6 +491,74 @@ it("a caught goto signal does not throw out of the block", () => {
   expect(() =>
     rt.runStatements({ code: 'try { goto("B") } catch (e) {}' } as Expr, 0),
   ).not.toThrow();
+});
+
+describe("after / cancel", () => {
+  it("schedules a callback at depth + 1 and returns its handle", () => {
+    const { runtime, afters } = runtimeFor('after("2s", () => {})');
+    const handle = runtime.runExpr({ code: 'after("2s", () => {})' }, 4);
+    expect(afters).toHaveLength(1);
+    expect(afters[0].delay).toBe(2000);
+    expect(afters[0].depth).toBe(5);
+    expect(handle).toBe(1);
+  });
+
+  it("accepts milliseconds as a number", () => {
+    const { runtime, afters } = runtimeFor("after(750, () => {})");
+    runtime.runExpr({ code: "after(750, () => {})" }, 0);
+    expect(afters[0].delay).toBe(750);
+    expect(afters[0].depth).toBe(1);
+  });
+
+  it("rejects invalid delays, callbacks and async callbacks", () => {
+    for (const source of [
+      'after("soon", () => {})',
+      "after(-5, () => {})",
+      'after("2s")',
+      'after("2s", async () => {})',
+    ]) {
+      const { runtime, afters } = runtimeFor(source);
+      expect(() => runtime.runExpr({ code: source }, 0)).toThrow();
+      expect(afters).toHaveLength(0);
+    }
+  });
+
+  it("runs the callback later with the saved block this", () => {
+    const writes: unknown[][] = [];
+    const afters: unknown[][] = [];
+    const def = machine(
+      'this.tag = "on"\nafter("2s", function () { set("out", this.tag) })',
+    );
+    const rt = createLogicRuntime(
+      def,
+      {
+        ...blockHooks(writes, [], {}, [], [], []),
+        after: (...args) => {
+          afters.push(args);
+          return 1;
+        },
+      },
+    );
+    rt.runStatements(def.states.A.on![0].do!, 0);
+    const run = afters[0][1] as () => void;
+    run();
+    expect(writes).toEqual([["out", "on", false, undefined, 1]]);
+  });
+
+  it("cancels by handle and returns noop", () => {
+    const { runtime, cancelled } = runtimeFor("cancel(7)");
+    expect(isNoop(runtime.runExpr({ code: "cancel(7)" }, 0))).toBe(true);
+    expect(cancelled).toEqual([7]);
+  });
+
+  it("rejects a callback that returns a promise", () => {
+    const source = 'after("2s", () => Promise.reject(new Error("late")))';
+    const { runtime, afters } = runtimeFor(source);
+    runtime.runExpr({ code: source }, 0);
+    expect(() => afters[0].run()).toThrow(
+      /after needs a synchronous callback/,
+    );
+  });
 });
 
 describe("fetchJson", () => {

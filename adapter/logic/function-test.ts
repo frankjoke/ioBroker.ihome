@@ -86,6 +86,10 @@ export function runFunctionTest(
             "plugin calls are not available in the function test",
           );
         },
+        after: () => {
+          throw new Error("after is not available in the function test");
+        },
+        cancelAfter: () => false,
         now: host.now,
         nextAstro: host.nextAstro,
         sunPosition: host.sunPosition,

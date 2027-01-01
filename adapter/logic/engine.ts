@@ -22,6 +22,7 @@ import {
   type TimerBinding,
 } from "./registries";
 import { createTaskQueue, type FetchLike, type TaskQueue } from "./tasks";
+import { createAfterTimers, type AfterTimers } from "./after-timers";
 import { createPluginQueue, type PluginQueue } from "./plugin-queue";
 import type { PluginReply } from "../plugin-ops";
 import { isRecord, logicHasErrors, validateLogicDocument } from "./validate";
@@ -167,6 +168,8 @@ interface Runtime {
   tasks?: TaskQueue;
   /** Serialized plugin calls of this logic. */
   pluginTasks?: PluginQueue;
+  /** One-shot after() timers owned by this logic. */
+  afterTimers?: AfterTimers;
   /** Assigned once the hooks that close over this runtime exist. */
   vm?: LogicRuntime;
 }
@@ -471,6 +474,26 @@ export function createEngine(
       },
       (message) => deps.log("warn", logId(rt), message),
     );
+    rt.afterTimers = createAfterTimers({
+      setTimeout: (fn, ms) => deps.setTimeout(fn, ms),
+      clearTimeout: (handle) => deps.clearTimeout(handle),
+      isStarted: () => started,
+      fire: (run, depth) =>
+        enqueue({
+          rt,
+          input: "$after",
+          source: "$after",
+          value: undefined,
+          hasPrevious: false,
+          depth,
+          meta: { from: "after", self: true, ts: deps.now() },
+          task: {
+            run: () => run(),
+            data: undefined,
+            error: null,
+          },
+        }),
+    });
     try {
       rt.vm = createLogicRuntime(
         def,
@@ -487,6 +510,9 @@ export function createEngine(
             rt.tasks?.enqueue({ url, options, depth, run }),
           callPlugin: (id, payload, run, depth) =>
             rt.pluginTasks?.enqueue({ id, payload, depth, run }),
+          after: (delayMs, run, depth) =>
+            rt.afterTimers?.schedule(delayMs, run, depth),
+          cancelAfter: (handle) => rt.afterTimers?.cancel(handle) ?? false,
           now: () => deps.now(),
           nextAstro: (event, offset, from) =>
             deps.nextAstro?.(event, offset, from),
@@ -1863,6 +1889,7 @@ export function createEngine(
         clearTimer(rt);
         rt.tasks?.stop();
         rt.pluginTasks?.stop();
+        rt.afterTimers?.stop();
         unlinkRuntime(rt);
         const output = rt.output;
         if (output.scope !== "memory") continue;
@@ -1986,6 +2013,7 @@ export function createEngine(
         clearTimer(rt);
         rt.tasks?.stop();
         rt.pluginTasks?.stop();
+        rt.afterTimers?.stop();
         unlinkRuntime(rt);
       }
       started = false;

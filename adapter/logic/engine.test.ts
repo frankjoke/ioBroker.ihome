@@ -4219,3 +4219,108 @@ it("keeps the written timer label as $source", () => {
   h.clock.advance(600_000);
   expect(h.writes.at(-1)?.value).toBe("every:10m");
 });
+
+it("after accepts duration strings and milliseconds and runs callbacks in order", () => {
+  const h = createHarness({ "0_userdata.0.GO": false });
+  const logic: FunctionLogic = {
+    id: "after-demo",
+    kind: "function",
+    mode: "statements",
+    init: { run: false },
+    inputs: {
+      go: { from: { type: "state", ref: "0_userdata.0.GO" }, kind: "event" },
+    },
+    expr: code(
+      'this.tag = "ok"; after("2s", () => set("0_userdata.0.A", this.tag)); after(500, () => set("0_userdata.0.B", 2)); return this.NOOP',
+    ),
+  };
+  const engine = createEngine({ version: 3, logics: [logic] }, h.deps);
+  h.attach(engine);
+  engine.start();
+  h.change("0_userdata.0.GO", true);
+  expect(h.clock.pending).toBe(2);
+  h.clock.advance(499);
+  expect(h.writes).toEqual([]);
+  h.clock.advance(1);
+  expect(h.writes).toEqual([{ id: "0_userdata.0.B", value: 2, ack: false }]);
+  h.clock.advance(1500);
+  expect(h.writes).toEqual([
+    { id: "0_userdata.0.B", value: 2, ack: false },
+    { id: "0_userdata.0.A", value: "ok", ack: false },
+  ]);
+});
+
+it("cancel clears a pending after timer and stop clears all", () => {
+  const h = createHarness({ "0_userdata.0.GO": false });
+  const logic: FunctionLogic = {
+    id: "after-cancel",
+    kind: "function",
+    mode: "statements",
+    init: { run: false },
+    inputs: {
+      go: { from: { type: "state", ref: "0_userdata.0.GO" }, kind: "event" },
+    },
+    expr: code(
+      'const t = after("2s", () => set("0_userdata.0.A", 1)); cancel(t); return this.NOOP',
+    ),
+  };
+  const engine = createEngine({ version: 3, logics: [logic] }, h.deps);
+  h.attach(engine);
+  engine.start();
+  h.change("0_userdata.0.GO", true);
+  expect(h.clock.pending).toBe(0);
+  h.clock.advance(5000);
+  expect(h.writes).toEqual([]);
+
+  const second = createHarness({});
+  const stopLogic: FunctionLogic = {
+    id: "after-stop",
+    kind: "function",
+    mode: "statements",
+    expr: code('after("2s", () => set("0_userdata.0.A", 1)); return this.NOOP'),
+  };
+  const engine2 = createEngine(
+    { version: 3, logics: [stopLogic] },
+    second.deps,
+  );
+  second.attach(engine2);
+  engine2.start();
+  expect(second.clock.pending).toBe(1);
+  engine2.stop();
+  expect(second.clock.pending).toBe(0);
+});
+
+it("after rejects invalid delays and missing callbacks", () => {
+  const h = createHarness({});
+  const logic: FunctionLogic = {
+    id: "after-bad",
+    kind: "function",
+    mode: "statements",
+    expr: code('return after("soon", () => set("0_userdata.0.A", 1))'),
+  };
+  const engine = createEngine({ version: 3, logics: [logic] }, h.deps);
+  h.attach(engine);
+  engine.start();
+  expect(h.logs.some((line) => /duration|millisecond/i.test(line.message))).toBe(
+    true,
+  );
+  expect(h.writes).toEqual([]);
+});
+
+it("updating or removing a logic clears its pending after timers", () => {
+  const h = createHarness({});
+  const logic: FunctionLogic = {
+    id: "after-update",
+    kind: "function",
+    mode: "statements",
+    expr: code('after("2s", () => set("0_userdata.0.A", 1)); return this.NOOP'),
+  };
+  const engine = createEngine({ version: 3, logics: [logic] }, h.deps);
+  h.attach(engine);
+  engine.start();
+  expect(h.clock.pending).toBe(1);
+  engine.update({ version: 3, logics: [{ ...logic, expr: code("1") }] });
+  expect(h.clock.pending).toBe(0);
+  h.clock.advance(5000);
+  expect(h.writes).toEqual([]);
+});

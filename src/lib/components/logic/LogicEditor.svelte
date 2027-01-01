@@ -317,6 +317,10 @@
               fetches JSON; <code>headers</code> and <code>body</code> are optional
             </li>
             <li>
+              <code>after("10s", callback)</code> or <code>after(5000, callback)</code>
+              runs once later; <code>cancel(handle)</code> cancels it
+            </li>
+            <li>
               <code>astro("dawn", -50, fromMs?)</code> returns the next astro time;
               the offset is in minutes
             </li>

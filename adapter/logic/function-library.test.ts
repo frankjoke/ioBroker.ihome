@@ -32,6 +32,8 @@ function runtimeWith(
     notify: () => {},
     fetchJson: () => {},
     callPlugin: () => {},
+    after: () => 1,
+    cancelAfter: () => false,
     now: () => 1000,
   };
   const def: FunctionLogic = {

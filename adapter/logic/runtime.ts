@@ -6,6 +6,7 @@ import {
   type CompiledFunction,
 } from "./function-library";
 import { isAstroEvent } from "./timer-ops";
+import { AFTER_MAX_PENDING, parseAfterDelay } from "./after-timers";
 import type { FetchOptions } from "./tasks";
 import type { AstroEvent, Expr, Forward, LogicDef } from "./types";
 
@@ -49,6 +50,8 @@ export interface RuntimeHooks {
     run: (data: unknown, error: string | null) => void,
     depth: number,
   ): void;
+  after(delayMs: number, run: () => void, depth: number): number | undefined;
+  cancelAfter(handle: number): boolean;
   now(): number;
   /** The next occurrence of an astro time at/after `from`, in ms. */
   nextAstro?(
@@ -235,6 +238,7 @@ export function createLogicRuntime(
   const objects: unknown[] = [];
   const currentObject = (): unknown => objects[objects.length - 1];
   let inTask = false;
+  let taskLabel = "fetchJson";
 
   const sandbox = Object.create(null);
   const context = createContext(sandbox, {
@@ -455,7 +459,8 @@ export function createLogicRuntime(
   });
   define("goto", function (state?: unknown): void {
     if (inTask && arguments.length > 0 && state !== NOACTION) {
-      throw new Error("goto is not available in a fetch callback");
+      const name = taskLabel === "fetchJson" ? "fetch" : taskLabel;
+      throw new Error(`goto is not available in a ${name} callback`);
     }
     // `arguments` tells goto() (stay) from goto(undefined) (a mistake).
     if (arguments.length === 0 || state === NOACTION) return;
@@ -510,20 +515,24 @@ export function createLogicRuntime(
     data: unknown,
     error: string | null,
     depth: number,
+    label = "fetchJson",
   ): void => {
     sandbox.__task_cb = callback;
     sandbox.__task_this = thisObject;
     sandbox.__task_data = data;
     sandbox.__task_error = error;
+    const previousLabel = taskLabel;
+    taskLabel = label;
     inTask = true;
     try {
       const result = run(taskRunner, depth, thisObject);
       if (isThenable(result)) {
         // The callback would continue outside the vm timeout and this depth.
         void Promise.resolve(result).catch(() => {});
-        throw new Error("fetchJson needs a synchronous callback");
+        throw new Error(`${label} needs a synchronous callback`);
       }
     } finally {
+      taskLabel = previousLabel;
       inTask = false;
       sandbox.__task_cb = undefined;
       sandbox.__task_this = undefined;
@@ -555,6 +564,36 @@ export function createLogicRuntime(
       return NOOP;
     },
   );
+
+  define("after", (rawDelay: unknown, callback: unknown) => {
+    const delay = parseAfterDelay(rawDelay);
+    if (typeof callback !== "function") {
+      throw new Error("after needs a callback");
+    }
+    if (isAsyncFunction(callback)) {
+      throw new Error("after needs a synchronous callback");
+    }
+    const object = currentObject();
+    const depth = currentDepth() + 1;
+    const handle = hooks.after(
+      delay,
+      () => runTask(callback, object, undefined, null, depth, "after"),
+      depth,
+    );
+    if (handle === undefined) {
+      throw new Error(
+        `after: too many pending timers (max ${AFTER_MAX_PENDING})`,
+      );
+    }
+    return handle;
+  });
+
+  define("cancel", (handle: unknown) => {
+    if (typeof handle === "number" && Number.isFinite(handle)) {
+      hooks.cancelAfter(handle);
+    }
+    return NOOP;
+  });
 
   define("call", (id: unknown, payload: unknown, callback: unknown) => {
     if (typeof id !== "string" || !id.trim()) {
