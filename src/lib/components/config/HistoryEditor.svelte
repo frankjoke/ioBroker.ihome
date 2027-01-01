@@ -13,6 +13,7 @@
     granularityLabel,
     seriesBars,
     seriesPoints,
+    seriesZeroY,
     summarize,
   } from "#lib/config/history-ops.ts";
   import {
@@ -136,6 +137,11 @@
     const to = series[series.length - 1].ts;
     const from = to - durationMs(draftSpec);
     return seriesBars(series, { from, to, width: 240, height: 48, pad: 4 });
+  });
+  const zeroY = $derived.by(() => {
+    const series = entry?.series ?? [];
+    if (!series.length) return null;
+    return seriesZeroY(series, { height: 48, pad: 4 }, draft.chart ?? "line");
   });
 
   // Inline mode is part of the caller's form: publish each change live and
@@ -288,6 +294,9 @@
           </g>
         {:else}
           <polyline {points} fill="none" />
+        {/if}
+        {#if zeroY !== null}
+          <line class="zero" x1="0" x2="240" y1={zeroY} y2={zeroY} />
         {/if}
       </svg>
     </div>
@@ -473,6 +482,15 @@
 
   .spark .bars rect {
     fill: currentColor;
+  }
+
+  .spark .zero {
+    stroke: var(--text-muted);
+    stroke-width: 1;
+    stroke-dasharray: 2 2;
+    opacity: 0.55;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
   }
 
   .status {

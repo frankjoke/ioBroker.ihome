@@ -2,6 +2,7 @@
   import {
     sampleHistoryPoints,
     seriesBars,
+    seriesZeroY,
   } from "#lib/config/history-ops.ts";
   import type { HistoryChartKind } from "#lib/types/device.ts";
 
@@ -48,6 +49,7 @@
         kind === "bars"
           ? seriesBars(plotted, { from, to, width, height, pad })
           : [],
+      zeroY: seriesZeroY(plotted, { height, pad }, kind),
       min,
       max,
       from,
@@ -83,6 +85,15 @@
           points={chart.polyline}
         />
       {/if}
+      {#if chart.zeroY !== null}
+        <line
+          class="zero"
+          x1={pad}
+          x2={width - pad}
+          y1={chart.zeroY}
+          y2={chart.zeroY}
+        />
+      {/if}
     </svg>
     <div class="range text-muted">
       <span>{new Date(chart.from).toLocaleString()}</span>
@@ -112,6 +123,15 @@
 
   .bars rect {
     fill: var(--primary-color);
+  }
+
+  .zero {
+    stroke: var(--text-muted);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+    opacity: 0.55;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
   }
 
   .range {

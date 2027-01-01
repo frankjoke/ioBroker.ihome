@@ -3,6 +3,7 @@
     durationMs,
     seriesBars,
     seriesPoints,
+    seriesZeroY,
     sparkChart,
   } from "#lib/config/history-ops.ts";
   import { splitReading } from "#lib/config/format.ts";
@@ -107,6 +108,7 @@
           points:
             l.chart === "line" ? seriesPoints(l.points, geometry) : "",
           bars: l.chart === "bars" ? seriesBars(l.points, geometry) : [],
+          zeroY: seriesZeroY(l.points, { height: 28, pad: 2 }, l.chart),
           min: values.length ? Math.min(...values) : undefined,
           max: values.length ? Math.max(...values) : undefined,
           unit: l.unit,
@@ -204,6 +206,15 @@
           {/if}
           <polyline points={l.points} style:stroke={l.color} />
         {/if}
+        {#if l.zeroY !== null}
+          <line
+            class="zero"
+            x1="0"
+            x2="120"
+            y1={l.zeroY}
+            y2={l.zeroY}
+          />
+        {/if}
       {/each}
     </svg>
     {#if (wide || showRange) && range}
@@ -272,5 +283,14 @@
     /* A stretched viewBox would thin the line; keep it one pixel whatever the
        box is. */
     vector-effect: non-scaling-stroke;
+  }
+
+  .chart .zero {
+    stroke: var(--text-muted);
+    stroke-width: 1;
+    stroke-dasharray: 2 2;
+    opacity: 0.55;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
   }
 </style>

@@ -4,6 +4,7 @@
     durationMs,
     seriesBars,
     seriesPoints,
+    seriesZeroY,
     sparkChart,
   } from "#lib/config/history-ops.ts";
   import {
@@ -46,6 +47,11 @@
     const to = series[series.length - 1].ts;
     const from = to - durationMs(spec);
     return seriesBars(series, { from, to, width, height, pad: 3 });
+  });
+  const zeroY = $derived.by(() => {
+    const series = entry?.series ?? [];
+    if (!series.length) return null;
+    return seriesZeroY(series, { height, pad: 3 }, kind);
   });
   /** Area between the line and zero: positive fills up, negative down. */
   const area = $derived.by(() => {
@@ -104,6 +110,9 @@
     <path class="area" d={area} />
     <polyline {points} />
   {/if}
+  {#if zeroY !== null}
+    <line class="zero" x1="0" x2={width} y1={zeroY} y2={zeroY} />
+  {/if}
 </svg>
 
 <style>
@@ -131,5 +140,14 @@
 
   .spark .bars rect {
     fill: var(--primary-color);
+  }
+
+  .spark .zero {
+    stroke: var(--text-muted);
+    stroke-width: 1;
+    stroke-dasharray: 2 2;
+    opacity: 0.55;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
   }
 </style>
