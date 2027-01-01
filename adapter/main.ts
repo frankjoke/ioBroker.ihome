@@ -56,6 +56,10 @@ import {
   stateIdProblem,
 } from "./state-common";
 import { customProblem, settableCustomObject } from "./state-custom";
+import {
+  executeVariableMigration,
+  type VariableMigrationHost,
+} from "./variable-migration";
 import { isOptionTreeMember } from "./options-tree";
 import { createPluginApi } from "./plugin-api";
 import {
@@ -392,6 +396,8 @@ class IHome extends utils.Adapter {
       else if (obj.command === "states") void this.onStatesMessage(obj);
       else if (obj.command === "options") void this.onOptionsMessage(obj);
       else if (obj.command === "backup") void this.onBackupMessage(obj);
+      else if (obj.command === "variableMigration")
+        void this.onVariableMigrationMessage(obj);
     });
   }
 
@@ -3252,6 +3258,85 @@ class IHome extends utils.Adapter {
       reply({ ok: true, ...result });
     } catch (error) {
       this.log.warn(`notify message: ${String(error)}`);
+      reply({ ok: false, error: String(error) });
+    }
+  }
+
+  /** Explicit operator-run migration of variableList names onto state objects. */
+  private async onVariableMigrationMessage(
+    obj: ioBroker.Message,
+  ): Promise<void> {
+    const reply = (result: unknown): void => {
+      if (obj.callback)
+        this.sendTo(obj.from, obj.command, result, obj.callback);
+    };
+    try {
+      const payload = isRecord(obj.message) ? obj.message : {};
+      const action = payload.action === "apply" ? "apply" : "preview";
+      const names = Array.isArray(payload.names)
+        ? payload.names.filter(
+            (name): name is string => typeof name === "string" && !!name.trim(),
+          )
+        : undefined;
+      const all = payload.all === true || !names || names.length === 0;
+      const host: VariableMigrationHost = {
+        listObjects: async () =>
+          ((await this.getForeignObjectsAsync("*", "state")) ??
+            {}) as unknown as Record<string, Record<string, unknown>>,
+        readDocument: async (name) => {
+          const state = await this.getStateAsync(`${CONFIG_FOLDER}.${name}`);
+          if (state?.val == null || state.val === "") return undefined;
+          if (typeof state.val !== "string") return state.val;
+          try {
+            return JSON.parse(state.val);
+          } catch {
+            throw new Error(`${CONFIG_FOLDER}.${name} is not valid JSON`);
+          }
+        },
+        writeDocument: async (name, document) => {
+          await this.setStateAsync(`${CONFIG_FOLDER}.${name}`, {
+            val: `${JSON.stringify(document, null, 2)}\n`,
+            ack: true,
+          });
+        },
+        snapshot: async (name, text) => {
+          const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+          const path = `variable-migration/${name}-${stamp}.json`;
+          await (this as unknown as BinaryFileHost).writeFileAsync(
+            "ihome.meta",
+            path,
+            Buffer.from(text),
+          );
+          return path;
+        },
+        getObject: async (id) => {
+          const object = id.startsWith(`${this.namespace}.`)
+            ? await this.getObjectAsync(id)
+            : await this.getForeignObjectAsync(id);
+          return (object ?? null) as Record<string, unknown> | null;
+        },
+        setObject: async (id, object) => {
+          if (id.startsWith(`${this.namespace}.`)) {
+            await this.setObjectAsync(
+              id,
+              object as ioBroker.SettableObject,
+            );
+          } else {
+            await this.setForeignObjectAsync(
+              id,
+              object as ioBroker.SettableObject,
+            );
+          }
+        },
+      };
+      const result = await executeVariableMigration(host, {
+        names: all ? undefined : names,
+        all,
+        dryRun: action !== "apply",
+      });
+      reply(result);
+    } catch (error) {
+      this.log.warn(`variable migration: ${String(error)}`);
       reply({ ok: false, error: String(error) });
     }
   }
