@@ -143,7 +143,7 @@ and admin topics.
 - **Allow writes** is off by default. Read tools always work; write tools refuse
   until it is enabled. Every write validates the complete document, saves a
   JSON snapshot under the configured backup folder (newest 20 per document),
-  then writes the iHome config state. Writes cover logics/actions, variables,
+  then writes the iHome config state. Writes cover logics/actions,
   pages/sections/tiles/slots, functions and options; devices/templates,
   users/security, plugins and Caddy stay read-only or out of scope.
 - Optional bearer token: set **Bearer token** in the plugin settings and send
@@ -156,7 +156,8 @@ and admin topics.
   `ihome_state_references`, `ihome_get_log`, `ihome_logic_status`,
   `ihome_validate_config`, `ihome_get_state_info`, `ihome_test_function`,
   guarded `ihome_test_logic`, and guarded upsert/delete tools for logics,
-  variables, pages, sections, tiles, functions and options.
+  pages, sections, tiles, functions and options. Variable names are read from
+  state objects (`custom.ihome.variableName`) and edited in the state editor.
 - Prompts (OpenCode slash commands): `/ihome:overview`,
   `/ihome:find <query>`, `/ihome:trace-state <stateId>`,
   `/ihome:inspect-tile <page> [tile]`, `/ihome:diagnose-logic <logicId>`,

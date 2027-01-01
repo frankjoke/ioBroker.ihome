@@ -638,7 +638,7 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDef[] = [
       "",
       "- Writes are refused unless **Allow writes** is on.",
       "- Every write reads and validates the full document first, saves a JSON snapshot under **Backup folder** (newest 20 per document), then writes the config state.",
-      "- Logics and variables reload through the adapter's existing config subscriptions.",
+      "- Logics reload through the adapter's existing config subscriptions; variable names live on state objects and are edited in the state editor.",
       "- `ihome_info` shows server state and document counts; `ihome_state_references` finds what references a state id; `ihome_get_log`, `ihome_logic_status`, `ihome_validate_config` and `ihome_get_state_info` cover read-only diagnostics; `ihome_test_function` runs isolated and `ihome_test_logic` runs a saved action (writes must be enabled).",
     ].join("\n"),
     settingsSchema: [
@@ -677,7 +677,7 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDef[] = [
         type: "boolean",
         default: false,
         description:
-          "Let tools edit logics, variables, pages/sections/tiles, functions and options. Read tools always work.",
+          "Let tools edit logics, pages/sections/tiles, functions and options. Read tools always work.",
       },
       {
         name: "backupDir",

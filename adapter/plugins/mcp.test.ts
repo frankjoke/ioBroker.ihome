@@ -62,7 +62,20 @@ async function setup(options: {
       JSON.stringify({ version: 1, updatedAt: 1, functions: [] }),
     ],
   ]);
-  const objects = new Map<string, Record<string, unknown>>();
+  const objects = new Map<string, Record<string, unknown>>([
+    [
+      "0_userdata.0.Temp",
+      {
+        type: "state",
+        common: {
+          name: "Temp",
+          type: "number",
+          custom: { ihome: { version: 1, variableName: "Temp" } },
+        },
+        native: {},
+      },
+    ],
+  ]);
   const settings: Record<string, unknown> = {
     port,
     backupDir: dir,
@@ -183,8 +196,8 @@ describe("iHome MCP plugin server", () => {
     });
 
     const denied = await modern.client.callTool({
-      name: "ihome_delete_variable",
-      arguments: { id: "v1" },
+      name: "ihome_delete_logic",
+      arguments: { id: "Test" },
     });
     expect(denied.isError).toBe(true);
     expect(textOf(denied)).toMatch(/Writes are disabled/i);
@@ -274,36 +287,35 @@ describe("iHome MCP plugin server", () => {
     });
     const { client } = await connect(port);
     const result = await client.callTool({
-      name: "ihome_upsert_variable",
+      name: "ihome_upsert_function",
       arguments: {
-        variable: {
-          id: "v2",
-          name: "NewVar",
-          type: "number",
-          stateId: "0_userdata.0.NewVar",
+        function: {
+          id: "f2",
+          name: "NewFn",
+          mode: "expression",
+          code: "1 + 1",
         },
       },
     });
     expect(result.isError).not.toBe(true);
     expect(JSON.parse(textOf(result))).toMatchObject({
       ok: true,
-      document: "variableList",
+      document: "functionList",
       action: "upsert",
-      id: "v2",
+      id: "f2",
     });
-    const saved = JSON.parse(String(states.get("ihome.0.config.variableList")));
-    expect(saved.variables.map((entry: { id: string }) => entry.id)).toEqual([
-      "v1",
-      "v2",
+    const saved = JSON.parse(String(states.get("ihome.0.config.functionList")));
+    expect(saved.functions.map((entry: { id: string }) => entry.id)).toEqual([
+      "f2",
     ]);
-    expect((await readdir(dir)).some((file) => file.startsWith("variableList-"))).toBe(true);
+    expect((await readdir(dir)).some((file) => file.startsWith("functionList-"))).toBe(true);
 
     settings.allowWrites = false;
     await plugin.reload?.();
     const reconnected = await connect(port);
     const denied = await reconnected.client.callTool({
-      name: "ihome_delete_variable",
-      arguments: { id: "v2" },
+      name: "ihome_delete_function",
+      arguments: { id: "f2" },
     });
     expect(denied.isError).toBe(true);
     expect(textOf(denied)).toMatch(/Writes are disabled/i);

@@ -12,6 +12,7 @@ import {
 } from "../../logic/validate";
 import { parseDerivedDocumentResult } from "../../history-derived-common";
 import { isOptionTreeMember } from "../../options-tree";
+import { variableNameOf } from "../../state-names";
 import type { PluginApi, PluginStateSnapshot } from "../../plugin-api";
 import {
   commitJsonDocument,
@@ -25,7 +26,6 @@ import {
   validateJsonObject,
   validateLogicDocumentInput,
   validatePageDocument,
-  validateVariableDocument,
   validVariableName,
   type McpDocumentDeps,
   type ValidationResult,
@@ -213,17 +213,48 @@ async function getLogic(deps: McpToolDeps, id: string) {
   return logic;
 }
 
+async function stateObjectsForVariables(
+  deps: McpToolDeps,
+): Promise<Record<string, Record<string, unknown>>> {
+  const api = deps.api.objects;
+  if (typeof api.list !== "function") return {};
+  try {
+    const listed = await api.list("*");
+    const out: Record<string, Record<string, unknown>> = {};
+    for (const [id, object] of Object.entries(listed ?? {})) {
+      if (record(object) && object.type === "state") {
+        out[id] = object;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 async function listVariables(deps: McpToolDeps) {
-  const doc = await readDocRecord(deps, "variableList");
-  return asArray<Record<string, unknown>>(doc.variables).map((variable) => ({
-    id: variable.id,
-    name: variable.name,
-    type: variable.type,
-    stateId: variable.stateId,
-    kind: variable.kind,
-    unit: variable.unit,
-    notes: variable.notes,
-  }));
+  const objects = await stateObjectsForVariables(deps);
+  const out: Array<Record<string, unknown>> = [];
+  for (const [id, object] of Object.entries(objects)) {
+    const name = variableNameOf(object);
+    if (!name || !validVariableName(name)) continue;
+    const common = asDocRecord(object.common);
+    out.push({
+      id,
+      name,
+      stateId: id,
+      type: String(common.type ?? "mixed"),
+      ...(typeof common.unit === "string" && common.unit
+        ? { unit: common.unit }
+        : {}),
+      ...(typeof common.role === "string" && common.role
+        ? { role: common.role }
+        : {}),
+    });
+  }
+  return out.sort((left, right) =>
+    String(left.name).localeCompare(String(right.name)),
+  );
 }
 
 async function getVariable(deps: McpToolDeps, id: string, name?: string) {
@@ -435,10 +466,7 @@ function sourceStateIds(
 async function stateReferences(deps: McpToolDeps, stateId: string) {
   const target = stateId.trim();
   if (!target) throw new Error("stateId is required");
-  const variableDoc = asDocRecord(
-    await readStoredValue(readDeps(deps), "variableList"),
-  );
-  const variables = asArray<RefVariable>(variableDoc.variables);
+  const variables = (await listVariables(deps)) as RefVariable[];
   const logicResult = validateLogicDocumentInput(
     await readStoredValue(readDeps(deps), "logicList"),
   );
@@ -590,12 +618,7 @@ function parseMaybeJson(raw: unknown): unknown {
 }
 
 async function readVariableRefs(deps: McpToolDeps): Promise<RefVariable[]> {
-  try {
-    const doc = await readStoredValue(readDeps(deps), "variableList");
-    return asArray<RefVariable>(record(doc) ? doc.variables : undefined);
-  } catch {
-    return [];
-  }
+  return (await listVariables(deps)) as RefVariable[];
 }
 
 function resolveOutputStateId(
@@ -1014,11 +1037,7 @@ function documentStatus(
 }
 
 async function validateConfig(deps: McpToolDeps) {
-  const variableRead = await readOptionalDocument(deps, "variableList");
-  const variables =
-    record(variableRead.value) && Array.isArray(variableRead.value.variables)
-      ? (variableRead.value.variables as RefVariable[])
-      : [];
+  const variables = await readVariableRefs(deps);
   const variableNames = variables
     .map((variable) => String(variable.name ?? ""))
     .filter(Boolean);
@@ -1068,7 +1087,6 @@ async function validateConfig(deps: McpToolDeps) {
   const documents = {
     pageList: documentStatus(pageRead, validatePageDocument),
     logicList: logicStatusValue,
-    variableList: documentStatus(variableRead, validateVariableDocument),
     functionList: documentStatus(functionRead, validateFunctionDocument),
     overrideList: documentStatus(overrideRead, validateJsonObject),
     historyList: historyStatusValue,
@@ -1208,6 +1226,7 @@ async function getStateInfo(deps: McpToolDeps, stateId: string) {
   }
   return {
     stateId: target,
+    variableName: variableNameOf(object),
     snapshot,
     object: object ? { type: object.type, common } : null,
     historyConfigurations,
@@ -1420,61 +1439,6 @@ async function deleteLogic(deps: McpToolDeps, id: string) {
       };
     },
     validateLogicDocumentInput,
-  );
-}
-
-async function upsertVariable(deps: McpToolDeps, variable: unknown) {
-  if (!record(variable)) throw new Error("variable must be an object");
-  const id = stringField(variable.id).trim();
-  if (!id) throw new Error("variable needs an id");
-  if (!validVariableName(variable.name)) {
-    throw new Error("variable name may only use letters, digits and _");
-  }
-  const input = structuredClone(variable);
-  return writeSummary(
-    deps,
-    "variableList",
-    "upsert",
-    id,
-    (current) => {
-      const list = asArray<Record<string, unknown>>(current.variables);
-      const found = list.some((entry) => entry.id === id);
-      return {
-        ...current,
-        version:
-          typeof current.version === "number" ? current.version : 0,
-        updatedAt:
-          typeof current.updatedAt === "number"
-            ? current.updatedAt
-            : deps.documents.now(),
-        variables: found
-          ? list.map((entry) => (entry.id === id ? input : entry))
-          : [...list, input],
-      };
-    },
-    validateVariableDocument,
-    { bumpVersion: true },
-  );
-}
-
-async function deleteVariable(deps: McpToolDeps, id: string) {
-  return writeSummary(
-    deps,
-    "variableList",
-    "delete",
-    id,
-    (current) => {
-      const list = asArray<Record<string, unknown>>(current.variables);
-      if (!list.some((entry) => entry.id === id)) {
-        throw new Error(`Unknown variable id: ${id}`);
-      }
-      return {
-        ...current,
-        variables: list.filter((entry) => entry.id !== id),
-      };
-    },
-    validateVariableDocument,
-    { bumpVersion: true },
   );
 }
 
@@ -1957,7 +1921,9 @@ export function registerMcpTools(
         counts: {
           pages: await readCount("pageList", "pages"),
           logics: await readCount("logicList", "logics"),
-          variables: await readCount("variableList", "variables"),
+          variables: await listVariables(deps)
+            .then((list) => list.length)
+            .catch(() => null),
           functions: await readCount("functionList", "functions"),
           options,
         },
@@ -2016,7 +1982,7 @@ export function registerMcpTools(
   register(
     "ihome_list_variables",
     "List variables",
-    "Lists global variables and their broker state ids.",
+    "Lists state objects carrying an iHome variableName (custom.ihome.variableName) and their state ids.",
     undefined,
     readAnnotations,
     async () => listVariables(deps),
@@ -2164,30 +2130,6 @@ export function registerMcpTools(
     async (args) => {
       requireWrites(deps);
       return deleteLogic(deps, String(args.id ?? ""));
-    },
-  );
-
-  register(
-    "ihome_upsert_variable",
-    "Upsert variable",
-    "Creates or replaces a global variable. Writes must be enabled.",
-    z.object({ variable: objectArg }),
-    writeAnnotations,
-    async (args) => {
-      requireWrites(deps);
-      return upsertVariable(deps, args.variable);
-    },
-  );
-
-  register(
-    "ihome_delete_variable",
-    "Delete variable",
-    "Deletes a global variable by id. Writes must be enabled.",
-    z.object({ id: z.string() }),
-    writeAnnotations,
-    async (args) => {
-      requireWrites(deps);
-      return deleteVariable(deps, String(args.id ?? ""));
     },
   );
 

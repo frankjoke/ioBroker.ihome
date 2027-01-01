@@ -131,6 +131,15 @@ async function setup(initialWrites = false) {
     native: {},
   });
   states.set(`${OPTIONS_ROOT}.General.Mode`, "auto");
+  objects.set("0_userdata.0.Temp", {
+    type: "state",
+    common: {
+      name: "Temp",
+      type: "number",
+      custom: { ihome: { version: 1, variableName: "Temp" } },
+    },
+    native: {},
+  });
   const files = new Map<string, string>([
     [
       "ihome.meta/templates/device/tv.json",
@@ -297,8 +306,6 @@ describe("MCP read tools", () => {
       "ihome_test_logic",
       "ihome_upsert_logic",
       "ihome_delete_logic",
-      "ihome_upsert_variable",
-      "ihome_delete_variable",
       "ihome_upsert_page",
       "ihome_delete_page",
       "ihome_upsert_section",
@@ -354,11 +361,14 @@ describe("MCP read tools", () => {
     await expect(call("ihome_get_logic", { id: "missing" })).rejects.toThrow(/Unknown logic/);
 
     expect((await call("ihome_list_variables"))[0]).toMatchObject({
-      id: "v1",
+      id: "0_userdata.0.Temp",
       name: "Temp",
       stateId: "0_userdata.0.Temp",
+      type: "number",
     });
-    expect(await call("ihome_get_variable", { name: "temp" })).toMatchObject({ id: "v1" });
+    expect(await call("ihome_get_variable", { name: "temp" })).toMatchObject({
+      id: "0_userdata.0.Temp",
+    });
     await expect(call("ihome_get_variable", { id: "missing" })).rejects.toThrow(/Unknown variable/);
 
     expect((await call("ihome_list_functions"))[0]).toMatchObject({
@@ -405,7 +415,9 @@ describe("MCP read tools", () => {
     const refs = await call("ihome_state_references", {
       stateId: "0_userdata.0.Temp",
     });
-    expect(refs.variables).toEqual([{ variableId: "v1", name: "Temp" }]);
+    expect(refs.variables).toEqual([
+      { variableId: "0_userdata.0.Temp", name: "Temp" },
+    ]);
     expect(refs.logics.some((hit: { role: string }) => hit.role === "input")).toBe(true);
     expect(refs.logics.some((hit: { role: string }) => hit.role === "read")).toBe(true);
     expect(refs.tiles[0]).toMatchObject({
@@ -589,6 +601,7 @@ describe("MCP read tools", () => {
     expect(result.documents.pageList.status).toBe("ok");
     expect(result.documents.logicList.status).toBe("ok");
     expect(result.documents.historyList.status).toBe("missing");
+    expect(result.documents.variableList).toBeUndefined();
     expect(result.issues).toEqual([]);
     expect(result.missingStateIds).toEqual([
       expect.objectContaining({
@@ -628,7 +641,7 @@ describe("MCP read tools", () => {
         unit: "°C",
         custom: {
           "influxdb.0": { enabled: true, changesOnly: false },
-          "ihome.override": { x: 1 },
+          ihome: { version: 1, variableName: "Temp" },
         },
       },
     });
@@ -673,9 +686,10 @@ describe("MCP read tools", () => {
         "influxdb.0": { enabled: true, changesOnly: false },
       },
       sparkline: { duration: 24, durationUnit: "hours", chart: "bars" },
+      variableName: "Temp",
       override: { stateId: "0_userdata.0.Temp", id: "o1" },
       references: {
-        variables: [{ variableId: "v1", name: "Temp" }],
+        variables: [{ variableId: "0_userdata.0.Temp", name: "Temp" }],
       },
     });
     expect(info.derivedHistory).toEqual([
@@ -752,8 +766,6 @@ describe("MCP write guards and tools", () => {
     const { raw, writes, objects, states } = await setup();
     const before = JSON.stringify([...states.entries()]);
     for (const [name, args] of [
-      ["ihome_upsert_variable", { variable: { id: "v2", name: "New", type: "number", stateId: "0_userdata.0.New" } }],
-      ["ihome_delete_variable", { id: "v1" }],
       ["ihome_upsert_logic", { logic: { id: "New", kind: "function", expr: { code: "1" } } }],
       ["ihome_delete_logic", { id: "Test" }],
       ["ihome_upsert_page", { page: { id: "p", title: "P", groups: [] } }],
@@ -774,37 +786,10 @@ describe("MCP write guards and tools", () => {
     expect(objects.has(`${OPTIONS_ROOT}.General.Mode`)).toBe(true);
   });
 
-  it("validates and writes variables with snapshots", async () => {
-    const { call, raw, dir, states, writes } = await setup(true);
-    const result = await call("ihome_upsert_variable", {
-      variable: { id: "v2", name: "NewVar", type: "number", stateId: "0_userdata.0.New" },
-    });
-    expect(result).toMatchObject({ ok: true, document: "variableList", action: "upsert", id: "v2" });
-    const saved = JSON.parse(String(states.get("ihome.0.config.variableList")));
-    expect(saved.version).toBe(4);
-    expect(saved.variables.map((v: { id: string }) => v.id)).toEqual(["v1", "v2"]);
-    const files = await readdir(dir);
-    expect(files.some((file) => file.startsWith("variableList-"))).toBe(true);
-    expect(writes.length).toBeGreaterThan(0);
-
-    await expect(
-      raw("ihome_upsert_variable", {
-        variable: { id: "bad", name: "bad name", type: "number", stateId: "0_userdata.0.X" },
-      }),
-    ).rejects.toThrow(/name may only use/);
-
-    const before = String(states.get("ihome.0.config.variableList"));
-    await expect(
-      raw("ihome_upsert_variable", {
-        variable: { id: "v3", name: "Dup", type: "number" },
-      }),
-    ).rejects.toThrow(/stateId/);
-    expect(String(states.get("ihome.0.config.variableList"))).toBe(before);
-
-    await call("ihome_delete_variable", { id: "v1" });
-    const afterDelete = JSON.parse(String(states.get("ihome.0.config.variableList")));
-    expect(afterDelete.variables.map((v: { id: string }) => v.id)).toEqual(["v2"]);
-    await expect(raw("ihome_delete_variable", { id: "missing" })).rejects.toThrow(/Unknown variable/);
+  it("does not expose variable document write tools", async () => {
+    const { handlers } = await setup(true);
+    expect(handlers.has("ihome_upsert_variable")).toBe(false);
+    expect(handlers.has("ihome_delete_variable")).toBe(false);
   });
 
   it("validates and writes logics including engine reload document", async () => {
