@@ -11,9 +11,17 @@
   import { normalizeStates } from "#lib/config/state-meta.ts";
   import {
     writeStateCommon,
+    writeStateNames,
     writeStateValue,
   } from "#lib/config/state-write.ts";
   import { parseValueText, valueText } from "#lib/config/state-value.ts";
+  import {
+    smartNameDisabled,
+    smartNameLanguageName,
+    smartNameOf,
+    variableNameOf,
+  } from "#adapter/state-names.ts";
+  import { iotLanguageOf, variableNameProblem } from "#lib/config/state-names.ts";
   import { enumLabelFromObject, enumsOf, roomList } from "#lib/config/rooms.ts";
   import MultiSelect from "#lib/components/common/MultiSelect.svelte";
   import RoleSelect from "#lib/components/common/RoleSelect.svelte";
@@ -32,6 +40,9 @@
   ];
   interface Draft {
     name: string;
+    variableName: string;
+    alexaName: string;
+    alexaDisabled: boolean;
     type: string;
     role: string;
     unit: string;
@@ -84,8 +95,14 @@
   const roles = $derived(stateRoles(objects));
 
   function draftOf(common: Record<string, any>): Draft {
+    const object = { common };
+    const language = iotLanguageOf(objects);
+    const smartName = smartNameOf(object);
     return {
       name: localizeName(common.name),
+      variableName: variableNameOf(object),
+      alexaName: smartNameLanguageName(smartName, language),
+      alexaDisabled: smartNameDisabled(smartName),
       type: String(common.type ?? ""),
       role: String(common.role ?? ""),
       unit: String(common.unit ?? ""),
@@ -229,6 +246,12 @@
       error = "Min must not be greater than max.";
       return;
     }
+    const variableName = draft.variableName.trim();
+    const nameProblem = variableNameProblem(variableName, id, objects);
+    if (nameProblem) {
+      error = nameProblem;
+      return;
+    }
     const statesChanged =
       JSON.stringify(draft.states) !== JSON.stringify(saved.states);
     const patch: Record<string, unknown> = {};
@@ -247,7 +270,17 @@
     }
     const roomsChanged = !sameList(draft.rooms, saved.rooms);
     const functionsChanged = !sameList(draft.functions, saved.functions);
-    if (Object.keys(patch).length === 0 && !roomsChanged && !functionsChanged) {
+    const variableNameChanged = variableName !== saved.variableName;
+    const smartNameChanged =
+      draft.alexaName.trim() !== saved.alexaName ||
+      draft.alexaDisabled !== saved.alexaDisabled;
+    if (
+      Object.keys(patch).length === 0 &&
+      !roomsChanged &&
+      !functionsChanged &&
+      !variableNameChanged &&
+      !smartNameChanged
+    ) {
       return;
     }
     busy = true;
@@ -270,6 +303,23 @@
           states: { ...draft.states },
         });
         saved = { ...nextSaved };
+      }
+      if (variableNameChanged || smartNameChanged) {
+        await writeStateNames(id, {
+          ...(variableNameChanged ? { variableName } : {}),
+          ...(smartNameChanged
+            ? {
+                smartName: {
+                  language: iotLanguageOf(objects),
+                  name: draft.alexaName.trim(),
+                  disabled: draft.alexaDisabled,
+                },
+              }
+            : {}),
+        });
+        nextSaved.variableName = variableName;
+        nextSaved.alexaName = draft.alexaName.trim();
+        nextSaved.alexaDisabled = draft.alexaDisabled;
       }
       if (roomsChanged) await applyEnums("rooms", draft.rooms);
       if (functionsChanged) {
@@ -347,6 +397,27 @@
       <label class="field">
         <span class="label-mono">Name</span>
         <input bind:value={draft.name} />
+      </label>
+      <label class="field">
+        <span class="label-mono">iHome name</span>
+        <input
+          bind:value={draft.variableName}
+          placeholder="Optional friendly name"
+        />
+      </label>
+      <label class="field">
+        <span class="label-mono">Alexa name</span>
+        <input
+          bind:value={draft.alexaName}
+          placeholder="Optional Alexa name"
+        />
+      </label>
+      <label class="field">
+        <span class="label-mono">Alexa</span>
+        <span class="check">
+          <input type="checkbox" bind:checked={draft.alexaDisabled} />
+          <span>Disabled</span>
+        </span>
       </label>
       <label class="field">
         <span class="label-mono">Type</span>

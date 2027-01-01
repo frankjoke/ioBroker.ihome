@@ -1,5 +1,11 @@
 import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import { currentStateFrom } from "#lib/config/user-from.ts";
+import {
+  IOT_CUSTOM_KEY,
+  withSmartNameDisabled,
+  withSmartNameLanguage,
+  withVariableName,
+} from "#adapter/state-names.ts";
 
 function record(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value);
@@ -75,13 +81,11 @@ export async function writeStateCommon(
   });
 }
 
-/** Write a full custom record as the logged-in admin; keys dropped from the
- *  record are marked null so the object db removes them. */
-export async function writeStateCustom(
+async function writeCustomOnObject(
   id: string,
+  object: Record<string, any>,
   custom: Record<string, unknown>,
 ): Promise<void> {
-  const object = await readObject(id);
   const common: Record<string, any> = record(object.common)
     ? { ...object.common }
     : {};
@@ -95,6 +99,53 @@ export async function writeStateCustom(
     ...(record(object.native) ? { native: object.native } : {}),
     common: { ...common, custom: next },
   });
+}
+
+/** Write a full custom record as the logged-in admin; keys dropped from the
+ *  record are marked null so the object db removes them. */
+export async function writeStateCustom(
+  id: string,
+  custom: Record<string, unknown>,
+): Promise<void> {
+  const object = await readObject(id);
+  await writeCustomOnObject(id, object, custom);
+}
+
+export interface StateNameUpdate {
+  variableName?: string;
+  smartName?: { language: string; name: string; disabled: boolean };
+}
+
+/** Write iHome/Alexa name metadata on one state, preserving all other custom keys. */
+export async function writeStateNames(
+  id: string,
+  update: StateNameUpdate,
+): Promise<void> {
+  const object = await readObject(id);
+  const common: Record<string, any> = record(object.common)
+    ? object.common
+    : {};
+  let custom: Record<string, unknown> = record(common.custom)
+    ? { ...common.custom }
+    : {};
+  if ("variableName" in update) {
+    custom = withVariableName(custom, update.variableName);
+  }
+  if (update.smartName) {
+    const { language, name, disabled } = update.smartName;
+    if (disabled) {
+      custom = withSmartNameDisabled(custom, IOT_CUSTOM_KEY, true);
+    } else {
+      custom = withSmartNameDisabled(custom, IOT_CUSTOM_KEY, false);
+      custom = withSmartNameLanguage(
+        custom,
+        IOT_CUSTOM_KEY,
+        language,
+        name,
+      );
+    }
+  }
+  await writeCustomOnObject(id, object, custom);
 }
 
 /** Write a live value from the state editor. `ack` distinguishes a command
