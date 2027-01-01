@@ -68,6 +68,27 @@ describe("createPluginApi", () => {
     });
   });
 
+  it("exposes state metadata snapshots without leaking the host object", async () => {
+    const deps = fakeDeps();
+    deps.getState = async (id) => ({
+      val: `own:${id}`,
+      ts: 10,
+      ack: true,
+      from: "system.adapter.ihome.0",
+      lc: 9,
+    });
+    deps.getForeignState = async () => null;
+    const api = createPluginApi("demo", deps);
+    expect(await api.state.getSnapshot!("x")).toEqual({
+      val: "own:x",
+      ts: 10,
+      ack: true,
+      from: "system.adapter.ihome.0",
+      lc: 9,
+    });
+    expect(await api.state.getForeignSnapshot!("0_userdata.0.X")).toBeNull();
+  });
+
   it("writes own and foreign objects", async () => {
     const calls: unknown[] = [];
     const deps = fakeDeps();

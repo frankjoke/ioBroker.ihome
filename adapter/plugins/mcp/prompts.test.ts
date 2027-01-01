@@ -25,13 +25,16 @@ function setup() {
 }
 
 describe("iHome MCP prompts", () => {
-  it("registers the four read-only prompts", () => {
+  it("registers the seven read-only prompts", () => {
     const { prompts } = setup();
     expect([...prompts.keys()]).toEqual([
       "overview",
       "find",
       "trace-state",
       "inspect-tile",
+      "diagnose-logic",
+      "explain-state",
+      "audit-config",
     ]);
     for (const entry of prompts.values()) {
       expect(entry.config.title).toBeTruthy();
@@ -78,5 +81,32 @@ describe("iHome MCP prompts", () => {
     expect(text).toContain('tile "Waschm."');
     expect(text).toContain("Find the matching tile");
     expect(text).toContain("ihome_get_page");
+  });
+
+  it("diagnose-logic, explain-state and audit-config use the new read tools", () => {
+    const { prompts } = setup();
+    const diagnose = prompts.get("diagnose-logic")!.callback({
+      logicId: "Fluter",
+      lines: 25,
+    });
+    expect(diagnose.messages[0].content.text).toContain('"Fluter"');
+    expect(diagnose.messages[0].content.text).toContain("ihome_logic_status");
+    expect(diagnose.messages[0].content.text).toContain("ihome_validate_config");
+    expect(diagnose.messages[0].content.text).toContain("ihome_get_log");
+    expect(diagnose.messages[0].content.text).toContain('"limit": 25');
+    expect(diagnose.messages[0].content.text).toMatch(/write tools/i);
+
+    const explain = prompts.get("explain-state")!.callback({
+      stateId: "zigbee.0.a4c138c5d74a7119.state",
+    });
+    expect(explain.messages[0].content.text).toContain(
+      "zigbee.0.a4c138c5d74a7119.state",
+    );
+    expect(explain.messages[0].content.text).toContain("ihome_get_state_info");
+    expect(explain.messages[0].content.text).toMatch(/read-only/i);
+
+    const audit = prompts.get("audit-config")!.callback({});
+    expect(audit.messages[0].content.text).toContain("ihome_validate_config");
+    expect(audit.messages[0].content.text).toMatch(/read-only/i);
   });
 });

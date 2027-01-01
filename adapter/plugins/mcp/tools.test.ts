@@ -106,6 +106,10 @@ async function setup(initialWrites = false) {
   const dir = await mkdtemp(join(tmpdir(), "ihome-mcp-tools-"));
   temps.push(dir);
   const states = new Map<string, unknown>();
+  const snapshots = new Map<
+    string,
+    { val?: unknown; ts?: number; ack?: boolean; from?: string }
+  >();
   const objects = new Map<string, Record<string, unknown>>();
   const writes: Array<{ id: string; value: string }> = [];
   for (const [name, doc] of Object.entries(baseDocs())) {
@@ -162,6 +166,12 @@ async function setup(initialWrites = false) {
       setForeign: async (id, value) => {
         states.set(id, value);
       },
+      getSnapshot: async (id) =>
+        snapshots.get(id) ??
+        (states.has(id) ? { val: states.get(id) } : null),
+      getForeignSnapshot: async (id) =>
+        snapshots.get(id) ??
+        (states.has(id) ? { val: states.get(id) } : null),
     },
     objects: {
       get: async (id) => objects.get(id),
@@ -204,6 +214,22 @@ async function setup(initialWrites = false) {
         objects.delete(id);
         return { ok: true, id };
       }
+      if (command === "functionTest") {
+        const args = Array.isArray((payload as Record<string, unknown>).args)
+          ? ((payload as Record<string, unknown>).args as unknown[])
+          : [];
+        return {
+          ok: true,
+          value: Number(args[0] ?? 0) * 2,
+          logs: ["test log"],
+          writes: [],
+          messages: [],
+          notifications: [],
+        };
+      }
+      if (command === "logicTest") {
+        return { ok: true, value: 7 };
+      }
       return { ok: false, error: "unknown command" };
     },
   };
@@ -241,7 +267,7 @@ async function setup(initialWrites = false) {
     if (!handler) throw new Error(`missing tool ${name}`);
     return handler(args);
   };
-  return { api, deps, states, objects, files, writes, handlers, call, raw, dir };
+  return { api, deps, states, snapshots, objects, files, writes, handlers, call, raw, dir };
 }
 
 describe("MCP read tools", () => {
@@ -263,6 +289,12 @@ describe("MCP read tools", () => {
       "ihome_list_overrides",
       "ihome_list_templates",
       "ihome_state_references",
+      "ihome_get_log",
+      "ihome_logic_status",
+      "ihome_validate_config",
+      "ihome_get_state_info",
+      "ihome_test_function",
+      "ihome_test_logic",
       "ihome_upsert_logic",
       "ihome_delete_logic",
       "ihome_upsert_variable",
@@ -381,6 +413,302 @@ describe("MCP read tools", () => {
       sectionId: "main",
       placementId: "t1",
       slotIndex: 0,
+    });
+  });
+
+  it("filters the iHome log feed by logic, level, time and text", async () => {
+    const { call, states } = await setup();
+    states.set(
+      "ihome.0.info.log",
+      JSON.stringify({
+        seq: 4,
+        entries: [
+          { seq: 1, ts: 1000, severity: "info", message: '[logic Test] writes "true"' },
+          { seq: 2, ts: 2000, severity: "warn", message: "[logic Test.Wait] timeout" },
+          { seq: 3, ts: 3000, severity: "debug", message: "[logic Other] debug" },
+          { seq: 4, ts: 4000, severity: "info", message: "plain info" },
+        ],
+      }),
+    );
+    const all = await call("ihome_get_log");
+    expect(all.total).toBe(4);
+    expect(all.entries.map((entry: { seq: number }) => entry.seq)).toEqual([
+      1, 2, 3, 4,
+    ]);
+    const testLog = await call("ihome_get_log", { logicId: "Test" });
+    expect(testLog.entries.map((entry: { seq: number }) => entry.seq)).toEqual([
+      1, 2,
+    ]);
+    const warn = await call("ihome_get_log", { level: "warn" });
+    expect(warn.entries.map((entry: { seq: number }) => entry.seq)).toEqual([2]);
+    const since = await call("ihome_get_log", {
+      since: 2500,
+      contains: "DEBUG",
+    });
+    expect(since.entries).toEqual([
+      expect.objectContaining({ seq: 3, severity: "debug" }),
+    ]);
+    const limited = await call("ihome_get_log", { limit: 2 });
+    expect(limited.total).toBe(4);
+    expect(limited.entries.map((entry: { seq: number }) => entry.seq)).toEqual([
+      3, 4,
+    ]);
+  });
+
+  it("returns live logic status with target snapshot and validation", async () => {
+    const { call, states, snapshots } = await setup();
+    const doc = JSON.parse(String(states.get("ihome.0.config.logicList")));
+    doc.logics.push(
+      {
+        id: "Light",
+        kind: "function",
+        inputs: {
+          trigger: {
+            from: { type: "state", ref: "0_userdata.0.Temp" },
+            kind: "event",
+          },
+        },
+        output: { scope: "state", ref: "0_userdata.0.Light", type: "boolean" },
+        expr: { code: "true" },
+      },
+      {
+        id: "LegacyMachine",
+        kind: "machine",
+        inputs: {
+          t: {
+            from: { type: "state", ref: "0_userdata.0.Temp" },
+            kind: "event",
+          },
+        },
+        output: { scope: "memory" },
+        init: { run: false },
+        start: "Run",
+        states: {
+          Run: {
+            on: [
+              {
+                on: "t",
+                mode: "function",
+                do: { code: 'set("0_userdata.0.X", 1);' },
+              },
+            ],
+          },
+        },
+      },
+    );
+    states.set("ihome.0.config.logicList", JSON.stringify(doc));
+    states.set(
+      "ihome.0.info.logic",
+      JSON.stringify({
+        ts: 5000,
+        logics: { Test: { value: 21, ts: 4000 }, Light: { value: true, ts: 4500 } },
+      }),
+    );
+    snapshots.set("0_userdata.0.Light", {
+      val: true,
+      ts: 4600,
+      ack: true,
+      from: "zigbee.0",
+    });
+
+    const status = await call("ihome_logic_status", { id: "Light" });
+    expect(status).toMatchObject({
+      id: "Light",
+      kind: "function",
+      enabled: true,
+      reading: { value: true, ts: 4500 },
+      target: {
+        stateId: "0_userdata.0.Light",
+        val: true,
+        ts: 4600,
+        ack: true,
+        from: "zigbee.0",
+      },
+      issues: [],
+    });
+
+    const all = await call("ihome_logic_status");
+    expect(all.ts).toBe(5000);
+    expect(all.logics.map((entry: { id: string }) => entry.id)).toEqual([
+      "Test",
+      "Light",
+      "LegacyMachine",
+    ]);
+    await expect(call("ihome_logic_status", { id: "missing" })).rejects.toThrow(
+      /Unknown logic/,
+    );
+  });
+
+  it("validates config with variable-aware warnings, missing objects and hints", async () => {
+    const { call, states, objects } = await setup();
+    objects.set("0_userdata.0.Temp", { type: "state", common: { name: "Temp" } });
+    const doc = JSON.parse(String(states.get("ihome.0.config.logicList")));
+    doc.logics.push(
+      {
+        id: "Wild",
+        kind: "function",
+        mode: "statements",
+        inputs: {
+          w: {
+            from: { type: "state", ref: "ihome.0.user.*.message" },
+            kind: "event",
+          },
+        },
+        output: { scope: "memory", name: "Wild" },
+        expr: { code: "get(\"w\");" },
+      },
+      {
+        id: "Legacy",
+        kind: "machine",
+        inputs: {
+          t: {
+            from: { type: "state", ref: "0_userdata.0.Temp" },
+            kind: "event",
+          },
+        },
+        output: { scope: "memory" },
+        init: { run: false },
+        start: "Run",
+        states: {
+          Run: {
+            on: [
+              {
+                on: "t",
+                mode: "function",
+                do: { code: 'set("0_userdata.0.Missing", 1);' },
+              },
+            ],
+          },
+        },
+      },
+    );
+    states.set("ihome.0.config.logicList", JSON.stringify(doc));
+
+    const result = await call("ihome_validate_config");
+    expect(result.ok).toBe(true);
+    expect(result.documents.pageList.status).toBe("ok");
+    expect(result.documents.logicList.status).toBe("ok");
+    expect(result.documents.historyList.status).toBe("missing");
+    expect(result.issues).toEqual([]);
+    expect(result.missingStateIds).toEqual([
+      expect.objectContaining({
+        stateId: "0_userdata.0.Missing",
+        sources: [expect.objectContaining({ kind: "logic", id: "Legacy" })],
+      }),
+    ]);
+    expect(result.hints).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: "convertible-single-run-machine",
+          logicId: "Legacy",
+        }),
+        expect.objectContaining({
+          kind: "mid-wildcard-pattern",
+          logicId: "Wild",
+          pattern: "ihome.0.user.*.message",
+        }),
+      ]),
+    );
+  });
+
+  it("gets state info with history, sparkline, derived entry, override and references", async () => {
+    const { call, raw, states, snapshots, objects } = await setup();
+    snapshots.set("0_userdata.0.Temp", {
+      val: 21.5,
+      ts: 1000,
+      ack: true,
+      from: "zigbee.0",
+    });
+    objects.set("0_userdata.0.Temp", {
+      type: "state",
+      common: {
+        name: "Temp",
+        type: "number",
+        role: "value.temperature",
+        unit: "°C",
+        custom: {
+          "influxdb.0": { enabled: true, changesOnly: false },
+          "ihome.override": { x: 1 },
+        },
+      },
+    });
+    states.set(
+      "ihome.0.config.sparkList",
+      JSON.stringify({
+        version: 1,
+        entries: [
+          {
+            stateId: "0_userdata.0.Temp",
+            history: { duration: 24, durationUnit: "hours", chart: "bars" },
+          },
+        ],
+      }),
+    );
+    states.set(
+      "ihome.0.config.historyList",
+      JSON.stringify({
+        version: 1,
+        entries: [
+          {
+            id: "0_userdata.0.Temp",
+            adapter: "influxdb.0",
+            interval: "5m",
+            startDelay: "0s",
+            changesOnly: false,
+            relogInterval: "0s",
+            function: { code: "return 1" },
+          },
+        ],
+      }),
+    );
+
+    const info = await call("ihome_get_state_info", {
+      stateId: "0_userdata.0.Temp",
+    });
+    expect(info).toMatchObject({
+      stateId: "0_userdata.0.Temp",
+      snapshot: { val: 21.5, ts: 1000, ack: true, from: "zigbee.0" },
+      object: { type: "state", common: { name: "Temp" } },
+      historyConfigurations: {
+        "influxdb.0": { enabled: true, changesOnly: false },
+      },
+      sparkline: { duration: 24, durationUnit: "hours", chart: "bars" },
+      override: { stateId: "0_userdata.0.Temp", id: "o1" },
+      references: {
+        variables: [{ variableId: "v1", name: "Temp" }],
+      },
+    });
+    expect(info.derivedHistory).toEqual([
+      expect.objectContaining({ id: "0_userdata.0.Temp", adapter: "influxdb.0" }),
+    ]);
+    expect(info.references.tiles[0]).toMatchObject({
+      pageId: "home",
+      placementId: "t1",
+      slotIndex: 0,
+    });
+    await expect(raw("ihome_get_state_info", { stateId: "" })).rejects.toThrow(
+      /stateId is required/,
+    );
+  });
+
+  it("tests functions in the sandbox and guards action tests by writes", async () => {
+    const { call, raw } = await setup();
+    const result = await call("ihome_test_function", {
+      id: "f1",
+      args: [21],
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      value: 42,
+      logs: ["test log"],
+    });
+    await expect(raw("ihome_test_logic", { id: "Test" })).rejects.toThrow(
+      /Writes are disabled/i,
+    );
+    const enabled = await setup(true);
+    expect(await enabled.call("ihome_test_logic", { id: "Test" })).toEqual({
+      ok: true,
+      value: 7,
     });
   });
 

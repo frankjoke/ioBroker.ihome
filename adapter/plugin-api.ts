@@ -7,6 +7,15 @@ export interface NetworkDeviceInfo {
   mac?: string;
 }
 
+export interface PluginStateSnapshot {
+  val?: unknown;
+  ts?: number;
+  ack?: boolean;
+  from?: string;
+  q?: number;
+  lc?: number;
+}
+
 export interface PluginApi {
   /** This plugin's id, e.g. `nut.ups`. */
   id: string;
@@ -30,6 +39,9 @@ export interface PluginApi {
       value: unknown,
       opts?: { ack?: boolean },
     ): Promise<void>;
+    /** State with metadata (timestamp, ack, from) when the host supplies it. */
+    getSnapshot?(id: string): Promise<PluginStateSnapshot | null>;
+    getForeignSnapshot?(id: string): Promise<PluginStateSnapshot | null>;
   };
   objects: {
     get(id: string): Promise<Record<string, unknown> | undefined>;
@@ -60,9 +72,9 @@ export interface PluginApiDeps {
   namespace: string;
   config: Record<string, unknown>;
   networkDevices: NetworkDevice[];
-  getState(id: string): Promise<{ val?: unknown } | null | undefined>;
+  getState(id: string): Promise<PluginStateSnapshot | null | undefined>;
   setState(id: string, value: unknown, ack: boolean): Promise<unknown>;
-  getForeignState(id: string): Promise<{ val?: unknown } | null | undefined>;
+  getForeignState(id: string): Promise<PluginStateSnapshot | null | undefined>;
   setForeignState(id: string, value: unknown, ack: boolean): Promise<unknown>;
   getObject(id: string): Promise<Record<string, unknown> | null | undefined>;
   getForeignObject(
@@ -118,6 +130,19 @@ export function createPluginApi(
 ): PluginApi {
   const prefix = (message: string) => `plugin ${pluginId}: ${message}`;
   const devices = deps.networkDevices.map(deviceInfo);
+  const snapshot = (
+    value: PluginStateSnapshot | null | undefined,
+  ): PluginStateSnapshot | null => {
+    if (value == null) return null;
+    const out: PluginStateSnapshot = {};
+    if ("val" in value) out.val = value.val;
+    if (typeof value.ts === "number") out.ts = value.ts;
+    if (typeof value.ack === "boolean") out.ack = value.ack;
+    if (typeof value.from === "string") out.from = value.from;
+    if (typeof value.q === "number") out.q = value.q;
+    if (typeof value.lc === "number") out.lc = value.lc;
+    return out;
+  };
   return {
     id: pluginId,
     namespace: deps.namespace,
@@ -143,6 +168,9 @@ export function createPluginApi(
       setForeign: async (id, value, opts) => {
         await deps.setForeignState(id, value, opts?.ack === true);
       },
+      getSnapshot: async (id) => snapshot(await deps.getState(id)),
+      getForeignSnapshot: async (id) =>
+        snapshot(await deps.getForeignState(id)),
     },
     objects: {
       get: async (id) => (await deps.getObject(id)) ?? undefined,

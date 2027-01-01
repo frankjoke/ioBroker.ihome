@@ -153,11 +153,14 @@ and admin topics.
   `ihome_list_pages`/`ihome_get_page`, `ihome_list_logics`/`ihome_get_logic`,
   `ihome_list_variables`/`ihome_get_variable`, `ihome_list_functions`,
   `ihome_list_options`, `ihome_list_overrides`, `ihome_list_templates`,
-  `ihome_state_references`, and guarded upsert/delete tools for logics,
+  `ihome_state_references`, `ihome_get_log`, `ihome_logic_status`,
+  `ihome_validate_config`, `ihome_get_state_info`, `ihome_test_function`,
+  guarded `ihome_test_logic`, and guarded upsert/delete tools for logics,
   variables, pages, sections, tiles, functions and options.
 - Prompts (OpenCode slash commands): `/ihome:overview`,
-  `/ihome:find <query>`, `/ihome:trace-state <stateId>` and
-  `/ihome:inspect-tile <page> [tile]`.
+  `/ihome:find <query>`, `/ihome:trace-state <stateId>`,
+  `/ihome:inspect-tile <page> [tile]`, `/ihome:diagnose-logic <logicId>`,
+  `/ihome:explain-state <stateId>` and `/ihome:audit-config`.
 
 Generic MCP client configuration (for example Claude Desktop or another
 coding agent):

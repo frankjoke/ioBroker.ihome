@@ -159,6 +159,9 @@ describe("iHome MCP plugin server", () => {
       "find",
       "trace-state",
       "inspect-tile",
+      "diagnose-logic",
+      "explain-state",
+      "audit-config",
     ]);
     const findPrompt = await modern.client.getPrompt({
       name: "find",

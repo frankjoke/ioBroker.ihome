@@ -4,9 +4,15 @@ import {
   extractRefCalls,
   extractStringLiterals,
 } from "../../logic/expr-code";
-import type { Input, LogicDef } from "../../logic/types";
+import type { Input, LogicDef, LogicDocument } from "../../logic/types";
+import {
+  parseLogicDocument,
+  validateLogicDocument,
+  type Issue,
+} from "../../logic/validate";
+import { parseDerivedDocumentResult } from "../../history-derived-common";
 import { isOptionTreeMember } from "../../options-tree";
-import type { PluginApi } from "../../plugin-api";
+import type { PluginApi, PluginStateSnapshot } from "../../plugin-api";
 import {
   commitJsonDocument,
   configStateId,
@@ -566,6 +572,680 @@ async function stateReferences(deps: McpToolDeps, stateId: string) {
     }
   }
   return { stateId: target, variables: variableHits, logics: logicHits, tiles: tileHits };
+}
+
+// --------------------------------------------------- diagnostics & logs
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function parseMaybeJson(raw: unknown): unknown {
+  if (typeof raw !== "string") return raw;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+}
+
+async function readVariableRefs(deps: McpToolDeps): Promise<RefVariable[]> {
+  try {
+    const doc = await readStoredValue(readDeps(deps), "variableList");
+    return asArray<RefVariable>(record(doc) ? doc.variables : undefined);
+  } catch {
+    return [];
+  }
+}
+
+function resolveOutputStateId(
+  deps: McpToolDeps,
+  logic: LogicDef,
+  variables: readonly RefVariable[],
+): string | null {
+  const output = logic.output;
+  if (!output) return null;
+  if (output.scope === "logic") {
+    return `${deps.api.namespace}.Logic.${logic.id}`;
+  }
+  if (output.scope === "state") return resolveRef(output.ref, variables);
+  return null;
+}
+
+async function readStateSnapshot(
+  deps: McpToolDeps,
+  id: string,
+): Promise<PluginStateSnapshot | null> {
+  const own = id.startsWith(`${deps.api.namespace}.`);
+  const sides: Array<"own" | "foreign"> = own
+    ? ["own", "foreign"]
+    : ["foreign", "own"];
+  for (const side of sides) {
+    const fn =
+      side === "own"
+        ? deps.api.state.getSnapshot
+        : deps.api.state.getForeignSnapshot;
+    if (!fn) continue;
+    try {
+      const value = await fn(id);
+      if (value) return value;
+    } catch {
+      // try the other side or a value-only read
+    }
+  }
+  for (const side of sides) {
+    const fn = side === "own" ? deps.api.state.get : deps.api.state.getForeign;
+    try {
+      const value = await fn(id);
+      if (value !== undefined) return { val: value };
+    } catch {
+      // missing state
+    }
+  }
+  return null;
+}
+
+async function readObjectForState(
+  deps: McpToolDeps,
+  id: string,
+): Promise<Record<string, unknown> | undefined> {
+  const own = id.startsWith(`${deps.api.namespace}.`);
+  for (const side of own ? (["own", "foreign"] as const) : (["foreign", "own"] as const)) {
+    try {
+      const object =
+        side === "own"
+          ? await deps.api.objects.get(id)
+          : await deps.api.objects.getForeign(id);
+      if (object) return object;
+    } catch {
+      // try the other side
+    }
+  }
+  return undefined;
+}
+
+async function readLogicDiagnostics(deps: McpToolDeps): Promise<{
+  variables: RefVariable[];
+  doc: LogicDocument | null;
+  issues: Issue[];
+  error?: string;
+}> {
+  const variables = await readVariableRefs(deps);
+  let raw: unknown;
+  try {
+    raw = await readStoredValue(readDeps(deps), "logicList");
+  } catch (error) {
+    return { variables, doc: null, issues: [], error: errorMessage(error) };
+  }
+  if (raw === undefined) {
+    return { variables, doc: null, issues: [], error: "logicList is missing" };
+  }
+  const doc = parseLogicDocument(raw);
+  if (!doc) {
+    return {
+      variables,
+      doc: null,
+      issues: [],
+      error: "logicList is not a readable logic document",
+    };
+  }
+  const names = variables
+    .map((variable) => String(variable.name ?? ""))
+    .filter(Boolean);
+  return {
+    variables,
+    doc,
+    issues: validateLogicDocument(doc, { variables: names }),
+  };
+}
+
+async function readLogicReadout(deps: McpToolDeps): Promise<{
+  ts: number | null;
+  logics: Record<string, Record<string, unknown>>;
+}> {
+  try {
+    const raw = await deps.api.state.get(`${deps.api.namespace}.info.logic`);
+    const parsed = parseMaybeJson(raw);
+    if (record(parsed) && record(parsed.logics)) {
+      return {
+        ts: typeof parsed.ts === "number" ? parsed.ts : null,
+        logics: parsed.logics as Record<string, Record<string, unknown>>,
+      };
+    }
+  } catch {
+    // no readout yet
+  }
+  return { ts: null, logics: {} };
+}
+
+async function logicStatus(deps: McpToolDeps, id: string) {
+  const diagnostics = await readLogicDiagnostics(deps);
+  if (!diagnostics.doc) {
+    throw new Error(diagnostics.error ?? "logicList is unreadable");
+  }
+  const wanted = id
+    ? diagnostics.doc.logics.filter((logic) => logic.id === id)
+    : diagnostics.doc.logics;
+  if (id && wanted.length === 0) throw new Error(`Unknown logic id: ${id}`);
+  const feed = await readLogicReadout(deps);
+  const statuses = await Promise.all(
+    wanted.map(async (logic) => {
+      const reading = feed.logics[logic.id] ?? null;
+      const summary = logicSummary(logic);
+      const targetId = resolveOutputStateId(
+        deps,
+        logic,
+        diagnostics.variables,
+      );
+      const targetSnapshot = targetId
+        ? await readStateSnapshot(deps, targetId)
+        : null;
+      const logicIssues = diagnostics.issues
+        .filter((issue) => issue.logicId === logic.id)
+        .map((issue) => ({
+          severity: issue.severity,
+          path: issue.path,
+          message: issue.message,
+        }));
+      return {
+        id: logic.id,
+        kind: logic.kind,
+        enabled: logic.enabled !== false,
+        log: logic.log === true,
+        description: logic.description,
+        output: summary.output,
+        reading,
+        target: targetId
+          ? { stateId: targetId, ...(targetSnapshot ?? {}) }
+          : null,
+        issues: logicIssues,
+      };
+    }),
+  );
+  if (id) return statuses[0];
+  return { ts: feed.ts, logics: statuses };
+}
+
+const LOG_RANK: Record<string, number> = {
+  silly: 0,
+  debug: 1,
+  info: 2,
+  warn: 3,
+  error: 4,
+};
+
+function normalizeLogFeed(raw: unknown): Array<{
+  seq: number;
+  ts: number;
+  from?: string;
+  severity: string;
+  message: string;
+}> {
+  const parsed = parseMaybeJson(raw);
+  const list = Array.isArray(parsed)
+    ? parsed
+    : record(parsed) && Array.isArray(parsed.entries)
+      ? parsed.entries
+      : [];
+  const out: Array<{
+    seq: number;
+    ts: number;
+    from?: string;
+    severity: string;
+    message: string;
+  }> = [];
+  for (const entry of list) {
+    if (!record(entry)) continue;
+    out.push({
+      seq: Number(entry.seq) || 0,
+      ts: Number(entry.ts) || 0,
+      ...(typeof entry.from === "string" && entry.from
+        ? { from: entry.from }
+        : {}),
+      severity: String(entry.severity ?? "info"),
+      message: String(entry.message ?? ""),
+    });
+  }
+  return out;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+async function getLog(deps: McpToolDeps, args: Record<string, unknown>) {
+  const logicId = stringField(args.logicId).trim();
+  const level = stringField(args.level, "all");
+  const contains = stringField(args.contains).toLowerCase();
+  const since =
+    typeof args.since === "number" && Number.isFinite(args.since)
+      ? args.since
+      : null;
+  const limit = Math.min(
+    500,
+    Math.max(
+      1,
+      typeof args.limit === "number" && Number.isFinite(args.limit)
+        ? Math.trunc(args.limit)
+        : 100,
+    ),
+  );
+  let entries: ReturnType<typeof normalizeLogFeed>;
+  try {
+    entries = normalizeLogFeed(
+      await deps.api.state.get(`${deps.api.namespace}.info.log`),
+    );
+  } catch {
+    entries = [];
+  }
+  if (logicId) {
+    const prefix = new RegExp(`^\\[logic ${escapeRegExp(logicId)}(?:\\.|\\])`);
+    entries = entries.filter((entry) => prefix.test(entry.message));
+  }
+  if (level && level !== "all") {
+    const min = LOG_RANK[level] ?? 0;
+    entries = entries.filter(
+      (entry) => (LOG_RANK[entry.severity] ?? 2) >= min,
+    );
+  }
+  if (contains) {
+    entries = entries.filter((entry) =>
+      entry.message.toLowerCase().includes(contains),
+    );
+  }
+  if (since !== null) {
+    entries = entries.filter((entry) => entry.ts >= since);
+  }
+  return { total: entries.length, entries: entries.slice(-limit) };
+}
+
+interface StateRefUse {
+  stateId: string;
+  sources: Array<{ kind: "variable" | "logic"; id: string; detail: string }>;
+}
+
+function concreteStateId(id: string): boolean {
+  return (
+    /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+\.[^\s*?]+$/.test(id) &&
+    !id.startsWith("$")
+  );
+}
+
+function addStateRefUse(
+  map: Map<string, StateRefUse>,
+  stateId: string,
+  source: StateRefUse["sources"][number],
+): void {
+  if (!concreteStateId(stateId)) return;
+  let entry = map.get(stateId);
+  if (!entry) {
+    entry = { stateId, sources: [] };
+    map.set(stateId, entry);
+  }
+  if (
+    !entry.sources.some(
+      (item) =>
+        item.kind === source.kind &&
+        item.id === source.id &&
+        item.detail === source.detail,
+    )
+  ) {
+    entry.sources.push(source);
+  }
+}
+
+function collectStateRefUses(
+  doc: LogicDocument | null,
+  variables: readonly RefVariable[],
+): StateRefUse[] {
+  const uses = new Map<string, StateRefUse>();
+  for (const variable of variables) {
+    const id = String(variable.stateId ?? "");
+    if (!id) continue;
+    addStateRefUse(uses, id, {
+      kind: "variable",
+      id: String(variable.id ?? variable.name ?? "variable"),
+      detail: `variable ${String(variable.name ?? variable.id ?? "")}`,
+    });
+  }
+  for (const logic of doc?.logics ?? []) {
+    const output = logic.output;
+    if (output?.scope === "state") {
+      const id = resolveRef(output.ref, variables);
+      if (id) {
+        addStateRefUse(uses, id, {
+          kind: "logic",
+          id: logic.id,
+          detail: `output state ${output.ref}`,
+        });
+      }
+    }
+    for (const [name, input] of Object.entries(logic.inputs ?? {})) {
+      if (input?.from?.type !== "state") continue;
+      for (const ref of [input.from.ref, ...(input.from.refs ?? [])]) {
+        const id = resolveRef(ref, variables);
+        if (!id) continue;
+        addStateRefUse(uses, id, {
+          kind: "logic",
+          id: logic.id,
+          detail: `input "${name}"`,
+        });
+      }
+    }
+    if (logic.kind === "machine") {
+      for (const state of Object.values(logic.states ?? {})) {
+        for (const row of state.on ?? []) {
+          if (!row.on?.startsWith("$var.")) continue;
+          const variable = row.on.slice("$var.".length);
+          const id = resolveRef(variable, variables);
+          if (id) {
+            addStateRefUse(uses, id, {
+              kind: "logic",
+              id: logic.id,
+              detail: `row "${row.on}"`,
+            });
+          }
+        }
+      }
+    }
+    const codes: Array<{ path: string; code: string }> = [];
+    codeEntries(logic, "", codes);
+    for (const entry of codes) {
+      for (const call of extractRefCalls(entry.code)) {
+        const id = resolveRef(call.name, variables);
+        if (!id) continue;
+        addStateRefUse(uses, id, {
+          kind: "logic",
+          id: logic.id,
+          detail: `${call.fn}("${call.name}")`,
+        });
+      }
+    }
+  }
+  return [...uses.values()].sort((a, b) => a.stateId.localeCompare(b.stateId));
+}
+
+function convertibleSingleRunMachine(logic: LogicDef): boolean {
+  if (logic.kind !== "machine") return false;
+  if ((logic.output?.scope ?? "memory") !== "memory") return false;
+  const names = Object.keys(logic.states ?? {});
+  if (names.length !== 1 || names[0] !== "Run") return false;
+  const run = logic.states.Run;
+  const rows = run.on ?? [];
+  return (
+    rows.length > 0 &&
+    !run.enter &&
+    !run.exit &&
+    !run.after &&
+    rows.every(
+      (row) =>
+        (row.mode ?? "goto") === "function" &&
+        typeof row.do?.code === "string" &&
+        row.do.code.length > 0 &&
+        !row.if &&
+        !row.log &&
+        !row.continue,
+    )
+  );
+}
+
+async function readOptionalDocument(
+  deps: McpToolDeps,
+  name: string,
+): Promise<{ value?: unknown; error?: string }> {
+  try {
+    return { value: await readStoredValue(readDeps(deps), name) };
+  } catch (error) {
+    return { error: errorMessage(error) };
+  }
+}
+
+function documentStatus(
+  read: { value?: unknown; error?: string },
+  validate?: (value: unknown) => ValidationResult<Record<string, unknown>>,
+): Record<string, unknown> {
+  if (read.error) return { status: "error", error: read.error };
+  if (read.value === undefined) return { status: "missing" };
+  if (validate) {
+    const checked = validate(read.value);
+    if (!checked.ok) return { status: "error", error: checked.error ?? "invalid" };
+  }
+  return { status: "ok" };
+}
+
+async function validateConfig(deps: McpToolDeps) {
+  const variableRead = await readOptionalDocument(deps, "variableList");
+  const variables =
+    record(variableRead.value) && Array.isArray(variableRead.value.variables)
+      ? (variableRead.value.variables as RefVariable[])
+      : [];
+  const variableNames = variables
+    .map((variable) => String(variable.name ?? ""))
+    .filter(Boolean);
+
+  const logicRead = await readOptionalDocument(deps, "logicList");
+  let logicDoc: LogicDocument | null = null;
+  let logicIssues: Issue[] = [];
+  let logicStatusValue: Record<string, unknown>;
+  if (logicRead.error) {
+    logicStatusValue = { status: "error", error: logicRead.error };
+  } else if (logicRead.value === undefined) {
+    logicStatusValue = { status: "missing" };
+  } else {
+    logicDoc = parseLogicDocument(logicRead.value);
+    if (!logicDoc) {
+      logicStatusValue = {
+        status: "error",
+        error: "logicList is not a readable logic document",
+      };
+    } else {
+      logicIssues = validateLogicDocument(logicDoc, {
+        variables: variableNames,
+      });
+      logicStatusValue = { status: "ok" };
+    }
+  }
+
+  const pageRead = await readOptionalDocument(deps, "pageList");
+  const functionRead = await readOptionalDocument(deps, "functionList");
+  const overrideRead = await readOptionalDocument(deps, "overrideList");
+  const historyRead = await readOptionalDocument(deps, "historyList");
+  let historyStatusValue: Record<string, unknown>;
+  if (historyRead.error) {
+    historyStatusValue = { status: "error", error: historyRead.error };
+  } else if (historyRead.value === undefined) {
+    historyStatusValue = { status: "missing" };
+  } else {
+    const parsed = parseDerivedDocumentResult(historyRead.value);
+    historyStatusValue = parsed
+      ? {
+          status: "ok",
+          ...(parsed.problems.length ? { problems: parsed.problems } : {}),
+        }
+      : { status: "error", error: "historyList is not a readable document" };
+  }
+
+  const documents = {
+    pageList: documentStatus(pageRead, validatePageDocument),
+    logicList: logicStatusValue,
+    variableList: documentStatus(variableRead, validateVariableDocument),
+    functionList: documentStatus(functionRead, validateFunctionDocument),
+    overrideList: documentStatus(overrideRead, validateJsonObject),
+    historyList: historyStatusValue,
+  };
+
+  const stateUses = collectStateRefUses(logicDoc, variables);
+  const missingStateIds = (
+    await Promise.all(
+      stateUses.map(async (use) =>
+        (await readObjectForState(deps, use.stateId)) ? null : use,
+      ),
+    )
+  ).filter((entry): entry is StateRefUse => entry !== null);
+
+  const hints: Array<Record<string, unknown>> = [];
+  for (const logic of logicDoc?.logics ?? []) {
+    if (convertibleSingleRunMachine(logic)) {
+      hints.push({
+        kind: "convertible-single-run-machine",
+        logicId: logic.id,
+        message:
+          "Single-state Run memory machine can be a function action (same inputs and dispatch).",
+      });
+    } else {
+      const code =
+        logic.kind === "function"
+          ? (logic.expr?.code ?? "")
+          : JSON.stringify(logic.states ?? {});
+      if (logic.kind === "machine" && code.includes("const T = (")) {
+        hints.push({
+          kind: "legacy-template-machine",
+          logicId: logic.id,
+          message:
+            "Template-generated machine; re-apply with the current device template builder to emit an action.",
+        });
+      }
+    }
+    for (const [name, input] of Object.entries(logic.inputs ?? {})) {
+      if (input?.from?.type !== "state") continue;
+      for (const ref of [input.from.ref, ...(input.from.refs ?? [])]) {
+        const pattern = String(ref ?? "");
+        const wildcard = pattern.search(/[*?]/);
+        if (wildcard < 0 || wildcard === pattern.length - 1) continue;
+        hints.push({
+          kind: "mid-wildcard-pattern",
+          logicId: logic.id,
+          input: name,
+          pattern,
+          message:
+            "Wildcard is not at the end; the objects DB falls back to scanning keys on each logic reload.",
+        });
+      }
+    }
+  }
+
+  const errors = logicIssues.filter((i) => i.severity === "error").length;
+  const warnings = logicIssues.filter((i) => i.severity === "warn").length;
+  const documentErrors = Object.values(documents).filter(
+    (entry) => entry.status === "error",
+  ).length;
+  return {
+    ok: errors + documentErrors === 0,
+    summary: {
+      errors: errors + documentErrors,
+      warnings,
+      documentErrors,
+      missingStateIds: missingStateIds.length,
+    },
+    issues: logicIssues.map((issue) => ({
+      logicId: issue.logicId,
+      severity: issue.severity,
+      path: issue.path,
+      message: issue.message,
+    })),
+    documents,
+    missingStateIds,
+    hints,
+  };
+}
+
+async function getStateInfo(deps: McpToolDeps, stateId: string) {
+  const target = stateId.trim();
+  if (!target) throw new Error("stateId is required");
+  const [snapshot, object, references] = await Promise.all([
+    readStateSnapshot(deps, target),
+    readObjectForState(deps, target),
+    stateReferences(deps, target),
+  ]);
+
+  let sparkline: unknown = null;
+  try {
+    const raw = await readStoredValue(readDeps(deps), "sparkList");
+    if (record(raw) && Array.isArray(raw.entries)) {
+      const entry = raw.entries.find(
+        (item) => record(item) && item.stateId === target,
+      );
+      if (record(entry)) sparkline = entry.history ?? entry;
+    }
+  } catch {
+    // no sparkline document
+  }
+
+  let derivedHistory: unknown[] = [];
+  try {
+    const raw = await readStoredValue(readDeps(deps), "historyList");
+    const parsed = parseDerivedDocumentResult(raw);
+    if (parsed) {
+      derivedHistory = parsed.document.entries.filter(
+        (entry) => entry.id === target,
+      );
+    }
+  } catch {
+    // no derived history document
+  }
+
+  let override: unknown = null;
+  try {
+    const raw = await readStoredValue(readDeps(deps), "overrideList");
+    if (record(raw) && Array.isArray(raw.overrides)) {
+      const entry = raw.overrides.find(
+        (item) => record(item) && item.stateId === target,
+      );
+      if (entry) override = entry;
+    }
+  } catch {
+    // no override document
+  }
+
+  const common =
+    object && record(object.common) ? object.common : undefined;
+  const custom = common && record(common.custom) ? common.custom : {};
+  const historyConfigurations: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(custom)) {
+    if (/^(history|influxdb|sql|timescaledb)\./.test(key)) {
+      historyConfigurations[key] = value;
+    }
+  }
+  return {
+    stateId: target,
+    snapshot,
+    object: object ? { type: object.type, common } : null,
+    historyConfigurations,
+    sparkline,
+    derivedHistory,
+    override,
+    references,
+  };
+}
+
+async function testFunction(
+  deps: McpToolDeps,
+  id: string,
+  args: unknown[],
+) {
+  const trimmed = id.trim();
+  if (!trimmed) throw new Error("id is required");
+  const reply = await deps.api.sendTo(deps.api.namespace, "functionTest", {
+    id: trimmed,
+    args,
+  });
+  if (reply === undefined || reply === null) {
+    throw new Error("The adapter did not reply to the function test.");
+  }
+  return reply;
+}
+
+async function testLogic(deps: McpToolDeps, id: string) {
+  requireWrites(deps);
+  const trimmed = id.trim();
+  if (!trimmed) throw new Error("id is required");
+  const reply = await deps.api.sendTo(deps.api.namespace, "logicTest", {
+    id: trimmed,
+  });
+  if (reply === undefined || reply === null) {
+    throw new Error("The adapter did not reply to the logic test.");
+  }
+  return reply;
 }
 
 async function search(deps: McpToolDeps, query: string, kinds?: string[]) {
@@ -1399,6 +2079,71 @@ export function registerMcpTools(
   );
 
   register(
+    "ihome_get_log",
+    "Get iHome log",
+    "Returns recent iHome log lines (oldest first), optionally filtered by logic id, severity level, timestamp and text. Read-only.",
+    z.object({
+      logicId: z.string().optional(),
+      level: z.enum(["all", "debug", "info", "warn", "error"]).optional(),
+      since: z.number().optional(),
+      contains: z.string().optional(),
+      limit: z.number().int().min(1).max(500).optional(),
+    }),
+    readAnnotations,
+    async (args) => getLog(deps, args),
+  );
+
+  register(
+    "ihome_logic_status",
+    "Get logic status",
+    "Returns live readings, target state value/timestamp, output definition and validation issues for one logic id or all logics.",
+    z.object({ id: z.string().optional() }),
+    readAnnotations,
+    async (args) => logicStatus(deps, stringField(args.id).trim()),
+  );
+
+  register(
+    "ihome_validate_config",
+    "Validate iHome config",
+    "Validates iHome documents and logics (including variable-aware warnings), reports missing state objects and migration/optimization hints. Read-only.",
+    undefined,
+    readAnnotations,
+    async () => validateConfig(deps),
+  );
+
+  register(
+    "ihome_get_state_info",
+    "Get state info",
+    "Returns one broker state with metadata, object, iHome references, history configurations, sparkline, derived history and source override. Read-only.",
+    z.object({ stateId: z.string() }),
+    readAnnotations,
+    async (args) => getStateInfo(deps, String(args.stateId ?? "")),
+  );
+
+  register(
+    "ihome_test_function",
+    "Test function",
+    "Runs a saved callable function with arguments in an isolated sandbox and returns value, captured writes/logs/messages/notifications. No live state is changed. Read-only.",
+    z.object({ id: z.string(), args: z.array(z.unknown()).optional() }),
+    readAnnotations,
+    async (args) =>
+      testFunction(
+        deps,
+        String(args.id ?? ""),
+        Array.isArray(args.args) ? args.args : [],
+      ),
+  );
+
+  register(
+    "ihome_test_logic",
+    "Test action",
+    "Runs a saved action once through the logic engine. It can write states or send notifications; writes must be enabled.",
+    z.object({ id: z.string() }),
+    writeAnnotations,
+    async (args) => testLogic(deps, String(args.id ?? "")),
+  );
+
+  register(
     "ihome_upsert_logic",
     "Upsert logic",
     "Creates or replaces a logic/action in logicList. Requires a full validated LogicDef. Writes must be enabled.",
@@ -1699,6 +2444,74 @@ export function registerMcpPrompts(server: McpServer): void {
             : "Show the sections and each tile's title, placement id, chart, active " +
               "condition and compact slot summary. ") +
           "This is read-only: do not call write tools.",
+      ),
+  );
+
+  server.registerPrompt(
+    "diagnose-logic",
+    {
+      title: "Diagnose logic",
+      description:
+        "Inspect one logic/action: live reading, target state, validation issues and recent log lines.",
+      argsSchema: z.object({
+        logicId: z.string().describe("Logic/action id to diagnose"),
+        lines: z
+          .number()
+          .optional()
+          .describe("How many recent log lines to inspect (default 100)"),
+      }),
+    },
+    ({ logicId, lines }) =>
+      promptResult(
+        `Diagnose logic "${logicId}". Call ihome_logic_status with ` +
+          `{"id": ${JSON.stringify(logicId)}}, ihome_validate_config, and ` +
+          `ihome_get_log with {"logicId": ${JSON.stringify(logicId)}, ` +
+          `"limit": ${typeof lines === "number" ? lines : 100}}. Explain the ` +
+          "live reading vs the target state value/timestamp, enabled/log flags, " +
+          "any validation issues and the most relevant log lines. Do not call " +
+          "write tools or ihome_test_logic unless the user explicitly asks; if a " +
+          "test is requested, note that ihome_test_logic requires writes enabled.",
+      ),
+  );
+
+  server.registerPrompt(
+    "explain-state",
+    {
+      title: "Explain state",
+      description:
+        "Explain one broker state: current value, object metadata, references, history, sparkline, derived history and override.",
+      argsSchema: z.object({
+        stateId: z.string().describe("Full ioBroker state id to explain"),
+      }),
+    },
+    ({ stateId }) =>
+      promptResult(
+        `Explain the ioBroker state "${stateId}" in iHome. Call ` +
+          `ihome_get_state_info with {"stateId": ${JSON.stringify(stateId)}}. ` +
+          "Cover its current value/timestamp/ack/from, object metadata, variables " +
+          "and logics that reference it, tile placements, history configurations, " +
+          "sparkline setting, derived-history entries and source override. Say " +
+          "clearly when the state or object is missing. This is read-only: do not " +
+          "call write tools.",
+      ),
+  );
+
+  server.registerPrompt(
+    "audit-config",
+    {
+      title: "Audit iHome configuration",
+      description:
+        "Validate iHome documents and logics, find missing state objects and report migration/optimization hints.",
+    },
+    () =>
+      promptResult(
+        "Audit the connected iHome configuration. Call ihome_info and " +
+          "ihome_validate_config. Report errors and warnings grouped by logic, " +
+          "unreadable or missing documents, missing state objects with their " +
+          "referencing logic/variable, and all migration/optimization hints " +
+          "(convertible single-run machines, legacy template machines, mid-wildcard " +
+          "patterns). Suggest concrete fixes in priority order, but do not write or " +
+          "change anything: this is read-only.",
       ),
   );
 }
