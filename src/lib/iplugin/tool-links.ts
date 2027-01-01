@@ -95,18 +95,14 @@ export function legacyToolTarget(hash: string): string | null {
       return "/tool/settings?tab=connection";
     case "/ui":
       return "/tool/settings?tab=interface";
-    // States, variables and logic live in the Workbench tool now.
+    // States and logic live in the Workbench tool now; variable names are
+    // edited on the state itself, so old Variables links open States.
     case "/states":
-    case "/variables": {
-      const tab =
-        route === "/variables" || query.tab === "variables"
-          ? "variables"
-          : "states";
+    case "/variables":
       return `/tool/workbench${queryString({
-        tab,
+        tab: "states",
         state: query.state ?? query.id ?? "",
       })}`;
-    }
     case "/logic": {
       const tab =
         query.tab === "actions" || query.kind === "actions"

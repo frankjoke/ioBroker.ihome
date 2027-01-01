@@ -1,4 +1,5 @@
 import { localizeName, nameText } from "#lib/config/format.ts";
+import { variableNameOf } from "#adapter/state-names.ts";
 import type { GlobalVariable } from "#lib/config/variables.ts";
 
 export interface StateRef {
@@ -113,9 +114,11 @@ export function applyFilters(
       return false;
     if (query) {
       const name = nameText(common.name);
+      const variable = variableNameOf(s.obj);
       if (
         !searchKey(s.id).includes(query) &&
         !searchKey(name).includes(query) &&
+        !searchKey(variable).includes(query) &&
         !(overrideNames?.(s.id) ?? []).some((text) =>
           searchKey(text).includes(query),
         )
@@ -177,7 +180,10 @@ export function buildStateTree(
     }
     const leaf: StateNode = {
       id: s.id,
-      label: localizeName(s.obj?.common?.name) || parts[parts.length - 1],
+      label:
+        variableNameOf(s.obj) ||
+        localizeName(s.obj?.common?.name) ||
+        parts[parts.length - 1],
       kind: "state",
       obj: s.obj,
     };

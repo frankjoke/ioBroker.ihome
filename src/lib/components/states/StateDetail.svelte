@@ -18,6 +18,7 @@
   import { glyphForRole, stateRowIcon } from "#lib/config/icon-ops.ts";
   import { normalizeStates } from "#lib/config/state-meta.ts";
   import { stateIdFor } from "#lib/config/variables.ts";
+  import { variableNameOf } from "#adapter/state-names.ts";
   import { aliasBaseIds } from "#lib/config/template-suggest.ts";
   import { applyRead } from "#lib/utils/transform.ts";
   import {
@@ -72,7 +73,6 @@
     ondelete,
     onalias = undefined,
     onopenlogic = undefined,
-    onopenvariable = undefined,
   }: {
     id: string;
     object: any;
@@ -81,7 +81,6 @@
     /** Select the state an alias points at (the list's selection). */
     onalias?: (id: string) => void;
     onopenlogic?: (logic: { id: string; kind: "machine" | "function" }) => void;
-    onopenvariable?: (variableId: string) => void;
   } = $props();
 
   type EditorHandle = {
@@ -195,6 +194,7 @@
     void initSparklines();
   });
   const common = $derived((object?.common ?? {}) as Record<string, any>);
+  const variableName = $derived(variableNameOf(object));
   const aliasBase = $derived(aliasBaseIds(object)[0] ?? "");
   const objects = $derived(ioBroker.objects as unknown as Map<string, any>);
   const states = $derived(ioBroker.states as unknown as Map<string, any>);
@@ -485,7 +485,7 @@
 <div class="detail-body">
   <div class="title-row">
     <div>
-      <h2>{localizeName(common.name) || id}</h2>
+      <h2>{variableName || localizeName(common.name) || id}</h2>
       <p class="mono text-muted">{id}</p>
     </div>
     <div class="title-actions">
@@ -556,16 +556,12 @@
             <div class="ref-group">
               <span class="label-mono">Variables</span>
               {#each references.variables as variable (variable.variableId)}
-                <button
-                  type="button"
-                  class="ref-row"
-                  onclick={() => onopenvariable?.(variable.variableId)}
-                >
+                <div class="ref-row static">
                   <span class="material-symbols-outlined" aria-hidden="true"
                     >label</span
                   >
                   <span class="ref-name">{variable.name}</span>
-                </button>
+                </div>
               {/each}
             </div>
           {/if}

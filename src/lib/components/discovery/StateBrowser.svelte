@@ -290,8 +290,9 @@
    *  leaf stores the real state so the next open lands in the broker tree. */
   function pickFromTree(id: string, overrideId?: string) {
     const variable = getVariables().find((v) => v.name === id);
-    rememberPickedState(variable?.stateId ? String(variable.stateId) : id);
-    pick(id, overrideId);
+    const target = variable?.stateId ? String(variable.stateId) : id;
+    rememberPickedState(target);
+    pick(target, overrideId);
   }
 
   function overridesFor(stateId: string): SourceOverride[] {

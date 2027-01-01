@@ -2,7 +2,6 @@
 
 export type WorkbenchTab =
   | "states"
-  | "variables"
   | "options"
   | "logic"
   | "actions"
@@ -31,12 +30,6 @@ export const WORKBENCH_TABS: readonly {
     label: "Logic",
     hint: "Automations that react to events.",
     icon: "account_tree",
-  },
-  {
-    id: "variables",
-    label: "Variables",
-    hint: "Friendly names for broker states.",
-    icon: "label",
   },
   {
     id: "options",

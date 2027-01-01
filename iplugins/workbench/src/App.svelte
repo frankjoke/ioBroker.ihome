@@ -1,8 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import OptionTabs from "#lib/components/common/OptionTabs.svelte";
-  import SettingsHead from "#lib/components/settings/SettingsHead.svelte";
-  import VariablesPanel from "#lib/components/variables/VariablesPanel.svelte";
   import PinGate from "#lib/iplugin/PinGate.svelte";
   import ToastHost from "#lib/components/common/ToastHost.svelte";
   import MessageToasts from "#lib/components/common/MessageToasts.svelte";
@@ -13,7 +11,6 @@
     resolveWorkbenchTab,
     type WorkbenchTab,
   } from "#lib/config/workbench-tabs.ts";
-  import { VARIABLES_GUIDE } from "#lib/config/page-guides.ts";
   import { patchView, readView } from "#lib/stores/page-view.ts";
   import { isHostMessage } from "#lib/iplugin/messages.ts";
   import type { IPluginContext } from "#lib/iplugin/context.ts";
@@ -114,12 +111,6 @@
     ioBroker.namespace || context.namespace || "ihome.0",
   );
 
-  let sortDir = $state<"asc" | "desc">("asc");
-  let variablesOpen = $state(false);
-  let variablesRef = $state<{
-    startAdd: () => void;
-  } | null>(null);
-
   $effect(() => {
     patchView("/iplugins/workbench", { tab });
   });
@@ -163,22 +154,12 @@
   let stateTarget = $state(queryParam("state"));
   let logicTarget = $state(queryParam("logic"));
 
-  function openState(id: string): void {
-    stateTarget = id;
-    tabValue = "states";
-  }
-
   function openLogicReference(logic: {
     id: string;
     kind: "machine" | "function";
   }): void {
     logicTarget = logic.id;
     tabValue = logic.kind === "function" ? "actions" : "logic";
-  }
-
-  function openVariableReference(id: string): void {
-    patchView("/variables", { openId: id });
-    tabValue = "variables";
   }
 </script>
 
@@ -192,35 +173,6 @@
       <StatesPanel
         target={stateTarget}
         onopenlogic={openLogicReference}
-        onopenvariable={openVariableReference}
-      />
-    {:else if tab === "variables"}
-      <SettingsHead icon="label" title="Variables" help={VARIABLES_GUIDE}>
-        {#snippet actions()}
-          <button
-            type="button"
-            class="btn btn-outline btn-sm"
-            title="Sort by name"
-            aria-label={`Sort by name ${sortDir === "asc" ? "descending" : "ascending"}`}
-            onclick={() => (sortDir = sortDir === "asc" ? "desc" : "asc")}
-          >
-            Sort {sortDir === "asc" ? "↑" : "↓"}
-          </button>
-          <button
-            type="button"
-            class="btn btn-primary btn-sm"
-            disabled={variablesOpen}
-            onclick={() => variablesRef?.startAdd()}
-          >
-            + Variable
-          </button>
-        {/snippet}
-      </SettingsHead>
-      <VariablesPanel
-        bind:this={variablesRef}
-        bind:hasOpenEditor={variablesOpen}
-        {sortDir}
-        onopenstate={openState}
       />
     {:else if tab === "options"}
       <OptionsPanel />
@@ -372,7 +324,6 @@
     .workbench :global(.states-page),
     .workbench :global(.logic-page),
     .workbench :global(.functions-panel),
-    .workbench :global(.variables-panel),
     .workbench :global(.options-panel) {
       flex: 1 1 auto;
       min-height: 0;

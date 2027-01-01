@@ -1,4 +1,5 @@
 import { localizeName } from "#lib/config/format.ts";
+import { variableNameOf } from "#adapter/state-names.ts";
 import { stateIdFor, type GlobalVariable } from "#lib/config/variables.ts";
 import { stateRowIcon } from "#lib/config/icon-ops.ts";
 import { enumsOfState } from "#lib/config/rooms.ts";
@@ -8,6 +9,7 @@ import type { SourceOverride } from "#lib/types/overrides.ts";
 export interface StateEntry {
   id: string;
   name: string;
+  variableName: string;
   type: string;
   role: string;
   instance: string;
@@ -211,6 +213,7 @@ export function stateEntries(
     rows.push({
       id,
       name: localizeName(common.name) || id,
+      variableName: variableNameOf(object),
       type: String(common.type ?? ""),
       role: String(common.role ?? ""),
       instance: instanceOf(id),
@@ -249,7 +252,9 @@ export function stateMatches(
   }
   if (
     text &&
-    !`${entry.name} ${entry.id} ${entry.role}`.toLowerCase().includes(text)
+    !`${entry.name} ${entry.variableName} ${entry.id} ${entry.role}`
+      .toLowerCase()
+      .includes(text)
   ) {
     return false;
   }

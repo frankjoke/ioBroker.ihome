@@ -34,14 +34,12 @@
   let {
     target = "",
     onopenlogic,
-    onopenvariable,
   }: {
     target?: string;
     onopenlogic?: (logic: {
       id: string;
       kind: "machine" | "function";
     }) => void;
-    onopenvariable?: (variableId: string) => void;
   } = $props();
 
   const objects = $derived(ioBroker.objects as unknown as Map<string, any>);
@@ -402,7 +400,6 @@
             ondelete={deletedState}
             onalias={select}
             {onopenlogic}
-            {onopenvariable}
           />
         {:else}
           <p class="hint text-muted">Select a state on the left.</p>

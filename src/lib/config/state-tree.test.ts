@@ -112,6 +112,24 @@ it("filters by the state's common.name", () => {
   expect(applyFilters(states, { search: "kitchen" })).toHaveLength(1);
 });
 
+it("filters and labels states by custom.ihome.variableName", () => {
+  const named = {
+    id: "x.0.a",
+    obj: {
+      _id: "x.0.a",
+      type: "state",
+      common: {
+        name: "Kanal A",
+        custom: { ihome: { version: 1, variableName: "Wohnzimmer" } },
+      },
+    },
+  };
+  expect(applyFilters([named], { search: "wohnzimmer" })).toHaveLength(1);
+  const tree = buildStateTree([named]);
+  const adapter = tree.find((node) => node.id === "x.0")!;
+  expect(adapter.children?.[0]?.label).toBe("Wohnzimmer");
+});
+
 it("filters by an override name", () => {
   const states = [searchState("x.0.a", "Kitchen")];
   expect(

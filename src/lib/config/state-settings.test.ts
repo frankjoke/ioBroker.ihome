@@ -61,6 +61,26 @@ describe("stateEntries", () => {
     });
   });
 
+  it("includes object variableName in state entries and search", () => {
+    const objects = new Map<string, any>([
+      [
+        "ihome.0.Variables.Mode",
+        {
+          type: "state",
+          common: {
+            name: "Mode",
+            type: "string",
+            custom: { ihome: { version: 1, variableName: "WohnzimmerModus" } },
+          },
+        },
+      ],
+    ]);
+    const entries = stateEntries(objects, []);
+    expect(entries[0].variableName).toBe("WohnzimmerModus");
+    expect(stateMatches(entries[0], "wohnzimmer", {})).toBe(true);
+    expect(stateMatches(entries[0], "ihome.0", {})).toBe(true);
+  });
+
   it("marks history enabled only when a real history adapter is on", () => {
     const objects = new Map<string, any>([
       [
@@ -138,6 +158,7 @@ describe("stateEntries", () => {
     const entry = {
       id: "0_userdata.0.lamp",
       name: "Lamp",
+      variableName: "",
       type: "number",
       role: "level",
       instance: "0_userdata.0",
@@ -301,6 +322,7 @@ describe("instances and restore", () => {
     const row = (id: string): StateEntry => ({
       id,
       name: id,
+      variableName: "",
       type: "number",
       role: "value",
       instance: instanceOf(id),

@@ -189,7 +189,12 @@
                 />
               </span>
             {/if}
-            <span class="name">{entry.name}</span>
+            <span
+              class="name"
+              title={entry.variableName
+                ? `${entry.variableName} · ${entry.name}`
+                : entry.name}>{entry.variableName || entry.name}</span
+            >
             {#if entry.type || entry.role || entry.overrideCount || entry.historyEnabled || sparkCharts.has(entry.id)}
               <span class="row-meta">
                 {#if entry.type}<span class="badge badge-secondary"
