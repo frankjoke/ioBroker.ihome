@@ -298,6 +298,45 @@ export function seriesBars(
   });
 }
 
+/**
+ * SVG y for the zero reference line, using the same scale as the series
+ * geometry. Line sparklines only show it when zero lies in the data range;
+ * bars always include zero as their baseline.
+ */
+export function seriesZeroY(
+  series: HistoryPoint[],
+  opts: { height: number; pad?: number },
+  kind: "line" | "bars" = "line",
+): number | null {
+  if (!series.length) return null;
+  const { height, pad = 0 } = opts;
+  const plotH = height - 2 * pad;
+  if (kind === "bars") {
+    let minVal = 0;
+    let maxVal = 0;
+    for (const point of series) {
+      if (!Number.isFinite(point.val)) continue;
+      if (point.val < minVal) minVal = point.val;
+      if (point.val > maxVal) maxVal = point.val;
+    }
+    const span = maxVal - minVal;
+    return span > 0
+      ? height - pad - ((0 - minVal) / span) * plotH
+      : height - pad;
+  }
+  let min = Infinity;
+  let max = -Infinity;
+  for (const point of series) {
+    if (!Number.isFinite(point.val)) continue;
+    if (point.val < min) min = point.val;
+    if (point.val > max) max = point.val;
+  }
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
+  if (min > 0 || max < 0) return null;
+  if (max === min) return height / 2;
+  return height - pad - ((0 - min) / (max - min)) * plotH;
+}
+
 /** "last 24h" / "last 7d". */
 export function durationLabel(spec: HistorySpec): string {
   return `last ${spec.duration}${spec.durationUnit === "days" ? "d" : "h"}`;

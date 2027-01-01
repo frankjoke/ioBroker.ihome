@@ -13,6 +13,7 @@ import {
   sparklinePoints,
   seriesPoints,
   seriesBars,
+  seriesZeroY,
   sparkChart,
   durationLabel,
   granularityLabel,
@@ -463,6 +464,117 @@ describe("seriesBars", () => {
     expect(bars).toHaveLength(31);
     expect(bars.every((b) => b.width > 2 && b.width < 4)).toBe(true);
     expect(bars[1].x - (bars[0].x + bars[0].width)).toBeGreaterThan(0);
+  });
+});
+
+describe("seriesZeroY", () => {
+  const opts = { height: 40, pad: 0 };
+  it("is null for an empty series", () => {
+    expect(seriesZeroY([], opts)).toBeNull();
+  });
+  it("omits the zero line for line series that do not contain zero", () => {
+    expect(
+      seriesZeroY(
+        [
+          { ts: 0, val: 1 },
+          { ts: 1, val: 5 },
+        ],
+        opts,
+      ),
+    ).toBeNull();
+    expect(
+      seriesZeroY(
+        [
+          { ts: 0, val: -5 },
+          { ts: 1, val: -1 },
+        ],
+        opts,
+      ),
+    ).toBeNull();
+  });
+  it("places the zero line on the data scale when zero is in range", () => {
+    expect(
+      seriesZeroY(
+        [
+          { ts: 0, val: -10 },
+          { ts: 1, val: 10 },
+        ],
+        opts,
+      ),
+    ).toBe(20);
+    expect(
+      seriesZeroY(
+        [
+          { ts: 0, val: 0 },
+          { ts: 1, val: 10 },
+        ],
+        opts,
+      ),
+    ).toBe(40);
+    expect(
+      seriesZeroY(
+        [
+          { ts: 0, val: -10 },
+          { ts: 1, val: 0 },
+        ],
+        opts,
+      ),
+    ).toBe(0);
+  });
+  it("keeps the zero line at the flat centre for an all-zero or single zero line", () => {
+    expect(
+      seriesZeroY(
+        [
+          { ts: 0, val: 0 },
+          { ts: 1, val: 0 },
+        ],
+        opts,
+      ),
+    ).toBe(20);
+    expect(seriesZeroY([{ ts: 0, val: 0 }], opts)).toBe(20);
+    expect(seriesZeroY([{ ts: 0, val: 5 }], opts)).toBeNull();
+  });
+  it("always uses the bar zero baseline", () => {
+    expect(
+      seriesZeroY(
+        [
+          { ts: 0, val: 10 },
+          { ts: 1, val: 30 },
+        ],
+        opts,
+        "bars",
+      ),
+    ).toBe(40);
+    expect(
+      seriesZeroY(
+        [
+          { ts: 0, val: -30 },
+          { ts: 1, val: -10 },
+        ],
+        opts,
+        "bars",
+      ),
+    ).toBe(0);
+    expect(
+      seriesZeroY(
+        [
+          { ts: 0, val: -10 },
+          { ts: 1, val: 10 },
+        ],
+        opts,
+        "bars",
+      ),
+    ).toBe(20);
+    expect(
+      seriesZeroY(
+        [
+          { ts: 0, val: 0 },
+          { ts: 1, val: 0 },
+        ],
+        opts,
+        "bars",
+      ),
+    ).toBe(40);
   });
 });
 
