@@ -994,6 +994,7 @@ class IHome extends utils.Adapter {
         const next = createEngine(expanded.doc, deps, {
           ownFrom: this.namespace,
           functions,
+          variables: Object.keys(this.variables),
         });
         this.logicInfo.clear();
         try {

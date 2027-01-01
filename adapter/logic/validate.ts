@@ -72,8 +72,20 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value);
 }
 
-export function validateLogicDocument(doc: LogicDocument): Issue[] {
+export interface ValidateLogicOptions {
+  /** Global state-variable names that literal `set("name", …)` may target. */
+  variables?: Iterable<string>;
+}
+
+export function validateLogicDocument(
+  doc: LogicDocument,
+  options: ValidateLogicOptions = {},
+): Issue[] {
   const issues: Issue[] = [];
+  const variableNames = new Set<string>();
+  for (const name of options.variables ?? []) {
+    if (typeof name === "string" && name) variableNames.add(name);
+  }
   const add = (
     logicId: string,
     path: string,
@@ -366,6 +378,7 @@ export function validateLogicDocument(doc: LogicDocument): Issue[] {
               `${path}.${key}`,
               inputNames,
               memoryNames,
+              variableNames,
               stateNames,
               add,
             );
@@ -382,6 +395,7 @@ export function validateLogicDocument(doc: LogicDocument): Issue[] {
               inputNames,
               inputs,
               memoryNames,
+              variableNames,
               stateNames,
               logicIds,
               add,
@@ -409,6 +423,7 @@ export function validateLogicDocument(doc: LogicDocument): Issue[] {
                 inputNames,
                 inputs,
                 memoryNames,
+                variableNames,
                 stateNames,
                 logicIds,
                 add,
@@ -555,6 +570,7 @@ function checkRow(
   inputNames: Set<string>,
   inputs: Record<string, Input>,
   memoryNames: Set<string>,
+  variableNames: Set<string>,
   stateNames: string[],
   logicIds: Set<string>,
   add: Add,
@@ -651,6 +667,7 @@ function checkRow(
       `${path}.do`,
       inputNames,
       memoryNames,
+      variableNames,
       stateNames,
       add,
     );
@@ -717,6 +734,7 @@ function checkActionCode(
   path: string,
   inputNames: Set<string>,
   memoryNames: Set<string>,
+  variableNames: Set<string>,
   stateNames: string[],
   add: Add,
 ): void {
@@ -734,12 +752,13 @@ function checkActionCode(
       call.fn === "set" &&
       !call.name.includes(".") &&
       !inputNames.has(call.name) &&
-      !memoryNames.has(call.name)
+      !memoryNames.has(call.name) &&
+      !variableNames.has(call.name)
     ) {
       add(
         id,
         path,
-        `unknown ref ${call.name} (not a state id, input or memory name)`,
+        `unknown ref ${call.name} (not a state id, variable, input or memory name)`,
         "warn",
       );
     }

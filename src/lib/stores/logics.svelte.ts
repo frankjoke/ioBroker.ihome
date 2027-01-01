@@ -12,6 +12,7 @@ import {
 import type { LogicDocument } from "#logic/types.ts";
 import { toStatementBodies } from "#logic/function-bodies.ts";
 import { registerProgramStateId } from "#lib/stores/program-states.svelte.ts";
+import { getVariables } from "#lib/stores/variables.svelte.ts";
 
 export const logicListId = () => configId("logicList", ioBroker.namespace);
 
@@ -87,7 +88,9 @@ async function writeLogicsNow(): Promise<boolean> {
     saveFailed = true;
     return false;
   }
-  issues = validateLogicDocument(doc);
+  issues = validateLogicDocument(doc, {
+    variables: getVariables().map((variable) => variable.name),
+  });
   const hasErrors = issues.some((issue) => issue.severity === "error");
   // A saved document that is already invalid must stay editable: blocking
   // every write makes a broken logic impossible to disable or repair.
@@ -136,7 +139,9 @@ export function commitLogics(next: LogicDocument): boolean {
     return false;
   }
   logicDocument = next;
-  issues = validateLogicDocument(next);
+  issues = validateLogicDocument(next, {
+    variables: getVariables().map((variable) => variable.name),
+  });
   saveLogics();
   return isLogicsWritable();
 }
@@ -179,7 +184,9 @@ export function initLogics(): Promise<void> {
         const asString = JSON.stringify(doc);
         if (lastSent !== null && lastSent === asString) return true;
         logicDocument = doc;
-        issues = validateLogicDocument(doc);
+        issues = validateLogicDocument(doc, {
+          variables: getVariables().map((variable) => variable.name),
+        });
         savedHasErrors = issues.some((issue) => issue.severity === "error");
         loadKind = "loaded";
         return true;
@@ -189,7 +196,9 @@ export function initLogics(): Promise<void> {
         loadKind = "loaded";
         const doc = toStatementBodies(parsed);
         logicDocument = doc;
-        issues = validateLogicDocument(doc);
+        issues = validateLogicDocument(doc, {
+          variables: getVariables().map((variable) => variable.name),
+        });
         savedHasErrors = issues.some((issue) => issue.severity === "error");
       } else if (st.value != null && st.value !== "") {
         loadKind = "unreadable";

@@ -324,9 +324,10 @@
       logic.id === current.id ? current : logic,
     );
     if (!logs.some((logic) => logic.id === current.id)) logs.push(current);
-    return validateLogicDocument({ version: 3, logics: logs }).filter(
-      (issue) => issue.logicId === current.id,
-    );
+    return validateLogicDocument(
+      { version: 3, logics: logs },
+      { variables: getVariables().map((variable) => variable.name) },
+    ).filter((issue) => issue.logicId === current.id);
   });
   const canSave = $derived(
     dirty && !issues.some((issue) => issue.severity === "error"),

@@ -701,6 +701,38 @@ it("warns about a literal set of an unknown plain name", () => {
   ]);
 });
 
+it("accepts a global variable name in a literal set when supplied", () => {
+  const d: LogicDocument = {
+    version: 3,
+    logics: [
+      {
+        id: "z",
+        kind: "machine",
+        inputs: {
+          manual: {
+            from: { type: "state", ref: "HeissWasserZirkulation" },
+            kind: "event",
+          },
+        },
+        states: {
+          Off: { enter: { code: 'set("HeissWasserZirkulation", false);' } },
+          On: {},
+        },
+      } as MachineLogic,
+    ],
+  };
+  expect(
+    validateLogicDocument(d).some(
+      (issue) =>
+        issue.path === "states.Off.enter" &&
+        issue.message.includes("unknown ref HeissWasserZirkulation"),
+    ),
+  ).toBe(true);
+  expect(
+    validateLogicDocument(d, { variables: ["HeissWasserZirkulation"] }),
+  ).toEqual([]);
+});
+
 it("warns that continue cannot outlive a goto in a goto-mode row", () => {
   expect(withRow({ continue: true, goto: "B" })).toMatchObject([
     { path: "states.A.on.0.continue", severity: "warn" },

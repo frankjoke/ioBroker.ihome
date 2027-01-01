@@ -103,6 +103,8 @@ export interface EngineOptions {
   maxDepth?: number;
   /** Callable functions available to `fn` in every logic runtime. */
   functions?: readonly CallableDefinition[];
+  /** Global state-variable names accepted as refs by validation. */
+  variables?: Iterable<string>;
 }
 
 export interface LogicTestResult {
@@ -232,7 +234,9 @@ export function createEngine(
   const memories = createMemoryMap<Runtime>();
   const states = createStateMap<Runtime>();
   const logicIndex = createLogicIndex<Runtime>();
-  const issues = validateLogicDocument(doc);
+  const validateDoc = (document: LogicDocument) =>
+    validateLogicDocument(document, { variables: options.variables });
+  const issues = validateDoc(doc);
   let declaredMemory = declaredMemoryOf(doc);
   let currentDoc = doc;
 
@@ -1812,7 +1816,7 @@ export function createEngine(
     },
     update(nextDoc) {
       if (!started) throw new Error("logic engine is not started");
-      const nextIssues = validateLogicDocument(nextDoc);
+      const nextIssues = validateDoc(nextDoc);
       const nextDeclared = declaredMemoryOf(nextDoc);
       const oldById = new Map(runtimes.map((rt) => [rt.id, rt]));
       const prepared = new Map<string, Runtime>();
