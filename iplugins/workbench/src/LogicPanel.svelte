@@ -525,10 +525,15 @@
   /** The machine's state or the action's value, with its unit when it has one. */
   function readingText(logic: LogicDef): string {
     if (logic.enabled === false) return "";
-    const reading = readings[logic.id];
-    if (!reading) return "";
-    if (logic.kind === "machine") return reading.state ?? "";
-    if (reading.value === undefined) return "";
+    if (logic.kind === "machine") {
+      return readings[logic.id]?.state ?? "";
+    }
+    // Prefer the target state's current value so external changes show too;
+    // the last engine reading is only the fallback for memory outputs.
+    const targetId = outputStateId(logic);
+    const picker = targetId ? getPickerValue(targetId) : undefined;
+    const value = picker ? picker.val : readings[logic.id]?.value;
+    if (value === undefined) return "";
     const output = logic.output;
     let unit = "";
     let role: string | undefined;
@@ -541,7 +546,7 @@
       unit = String(common?.unit ?? "");
       role = common?.role;
     }
-    return formatValue(reading.value, unit, role);
+    return formatValue(value, unit, role);
   }
 
   /** A string/complex reading gets a textarea; numbers and booleans a field. */
