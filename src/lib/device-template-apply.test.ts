@@ -80,7 +80,7 @@ it("recognises a template-generated machine or action for a base state", () => {
   ).toBe(false);
 });
 
-it("plans states and a valid machine", () => {
+it("plans states and a valid logic", () => {
   const template = new Function("return (" + SOURCE + ")")();
   const plan = planDeviceTemplate(
     template,

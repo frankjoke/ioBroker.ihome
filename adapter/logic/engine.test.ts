@@ -4050,6 +4050,56 @@ it("rounds number items by their decimals when no conversion is given", () => {
   });
 });
 
+it("runs a poll device template as an action with ack and change guards", async () => {
+  const source = `({
+    params: [{ name: "baseUrl", label: "Base URL", type: "string" },
+             { name: "poll", label: "Poll", type: "duration" }],
+    itemList: [
+      { name: "power", type: "boolean", source: "power", readOnly: true },
+      { name: "switch", type: "boolean", foreignWriteName: "switch" },
+    ],
+    readRequest(p) { return { url: p.baseUrl + "/status" }; },
+    writeRequest(v, item, p) {
+      return { url: p.baseUrl + "/set?" + item.foreignWriteName + "=" + v };
+    },
+  })`;
+  const template = new Function("return (" + source + ")")();
+  const logic = buildDeviceLogic(
+    template,
+    source,
+    { baseUrl: "https://x", poll: "30s" },
+    "ihome.0.Variables.Garten",
+    "garden",
+    "Garden",
+  );
+  const h = createHarness({});
+  const engine = createEngine({ version: 3, logics: [logic] }, h.deps);
+  h.attach(engine);
+  engine.start();
+
+  h.clock.advance(30_000);
+  expect(h.nextRequest()?.url).toBe("https://x/status");
+  h.nextRequest()?.respond({ body: '{"power":true}' });
+  await flush();
+  expect(h.writes).toContainEqual({
+    id: "ihome.0.Variables.Garten.power",
+    value: true,
+    ack: true,
+  });
+
+  const before = h.requests.length;
+  h.change("ihome.0.Variables.Garten.switch", true, { ack: false });
+  expect(h.requests).toHaveLength(before + 1);
+  expect(h.requests[before].url).toBe("https://x/set?switch=true");
+  h.requests[before].respond({});
+  await flush();
+
+  // Same value on a change edge and an ack=true confirmation do not resend.
+  h.change("ihome.0.Variables.Garten.switch", true, { ack: false });
+  h.change("ihome.0.Variables.Garten.switch", false, { ack: true });
+  expect(h.requests).toHaveLength(before + 1);
+});
+
 it("does not subscribe to $logic pseudo states", () => {
   const doc: LogicDocument = {
     version: 3,

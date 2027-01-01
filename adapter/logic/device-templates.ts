@@ -476,7 +476,28 @@ fetchJson(req.url, (data, error) => {
 }, req.options);`;
 }
 
-/** Build the logic that reads/polls and writes this template. */
+/** Edge guards for rows flattened into one action body. */
+function rowGuard(row: OnRow): string {
+  if (row.edge === "change") return "if ($value === $previous) return;\n";
+  if (row.edge === "rising") return "if (!(!$previous && $value)) return;\n";
+  if (row.edge === "falling") return "if (!($previous && !$value)) return;\n";
+  return "";
+}
+
+/** Dispatch one action on `$input`, keeping each row's edge filter. */
+function actionRowsCode(rows: OnRow[]): string {
+  if (rows.length === 1 && !rows[0].edge) return rows[0].do?.code ?? "";
+  return (
+    rows
+      .map((row, index) => {
+        const body = rowGuard(row) + (row.do?.code ?? "");
+        return `${index === 0 ? "if" : "} else if"} ($input === ${JSON.stringify(row.on)}) {\n${body}`;
+      })
+      .join("\n") + "\n}"
+  );
+}
+
+/** Build the action that reads/polls and writes this template. */
 export function buildDeviceLogic(
   template: DeviceTemplateShape,
   source: string,
@@ -512,16 +533,14 @@ export function buildDeviceLogic(
   if (template.readFrom === "state") {
     const sourceId = typeof params.source === "string" ? params.source : "";
     if (!sourceId) throw new Error("state template needs a source state");
-    const sourceCode = readStateCode(template, source, params, baseState);
-    const averageDispatch = averageRows
-      .map((row, index) => {
-        const key = `average${index}`;
-        return `} else if ($input === ${JSON.stringify(key)}) {\n${row.do?.code ?? ""}`;
-      })
-      .join("\n");
-    const code = averageRows.length
-      ? `if ($input === "source") {\n${sourceCode}\n${averageDispatch}\n}`
-      : sourceCode;
+    const code = actionRowsCode([
+      {
+        on: "source",
+        mode: "function",
+        do: { code: readStateCode(template, source, params, baseState) },
+      },
+      ...averageRows,
+    ]);
     return {
       id,
       name,
@@ -560,10 +579,10 @@ export function buildDeviceLogic(
     inputs[item.name] = {
       from: { type: "state", ref: `${baseState}.${item.name}` },
       kind: "event",
+      ack: "false",
     };
     rows.push({
       on: item.name,
-      ack: "false",
       edge: item.updateAlways ? "any" : "change",
       mode: "function",
       do: {
@@ -574,11 +593,11 @@ export function buildDeviceLogic(
   return {
     id,
     name,
-    kind: "machine",
+    kind: "function",
+    mode: "statements",
     inputs,
     output: { scope: "memory", name: id },
     init: { run: false },
-    start: "Run",
-    states: { Run: { on: rows } },
+    expr: { code: actionRowsCode(rows) },
   };
 }

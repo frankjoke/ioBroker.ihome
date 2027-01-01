@@ -104,7 +104,7 @@ describe("templateStateSpecs", () => {
 });
 
 describe("buildDeviceLogic", () => {
-  it("builds a machine that validates and uses fetchJson", () => {
+  it("builds an action that validates and uses fetchJson", () => {
     const logic = buildDeviceLogic(
       template,
       SOURCE,
@@ -117,26 +117,28 @@ describe("buildDeviceLogic", () => {
       "garden",
       "Garden",
     );
-    expect(logic.kind).toBe("machine");
+    expect(logic.kind).toBe("function");
+    if (logic.kind !== "function") throw new Error("expected action");
+    expect(logic.mode).toBe("statements");
     expect(logic.output).toEqual({ scope: "memory", name: "garden" });
     expect(logic.inputs?.poll).toEqual({
       from: { type: "timer", every: "30s" },
       kind: "event",
     });
-    expect(logic.inputs?.power).toMatchObject({
-      kind: "event",
+    expect(logic.inputs?.power).toEqual({
       from: { type: "state", ref: "ihome.0.Variables.Garten.power" },
+      kind: "event",
+      ack: "false",
     });
-    const rows = logic.states.Run.on!;
-    expect(rows[0].on).toBe("poll");
-    expect(rows[0].do?.code).toContain("fetchJson");
-    expect(rows[0].do?.code).toContain('P.token = get("0_userdata.0.Token")');
-    expect(rows[0].do?.code).toContain("item.ack ?? true");
-    expect(rows[0].do?.code).toContain("JSON.stringify");
-    const powerRow = rows.find((row) => row.on === "power")!;
-    expect(powerRow.ack).toBe("false");
-    expect(powerRow.edge).toBe("change");
-    expect(rows.some((row) => row.on === "config")).toBe(false);
+    expect(logic.inputs?.config).toBeUndefined();
+    const code = logic.expr.code;
+    expect(code).toContain("fetchJson");
+    expect(code).toContain('P.token = get("0_userdata.0.Token")');
+    expect(code).toContain("item.ack ?? true");
+    expect(code).toContain("JSON.stringify");
+    expect(code).toContain('$input === "poll"');
+    expect(code).toContain('$input === "power"');
+    expect(code).toContain("if ($value === $previous) return;");
     expect(
       validateLogicDocument({ version: 3, logics: [logic] }).filter(
         (issue) => issue.severity === "error",
@@ -157,9 +159,9 @@ describe("buildDeviceLogic", () => {
       "garden",
       "Garden",
     );
-    expect(logic.states.Run.on!.find((row) => row.on === "power")!.edge).toBe(
-      "any",
-    );
+    expect(logic.kind).toBe("function");
+    if (logic.kind !== "function") throw new Error("expected action");
+    expect(logic.expr.code).not.toContain("$value === $previous");
   });
 });
 
