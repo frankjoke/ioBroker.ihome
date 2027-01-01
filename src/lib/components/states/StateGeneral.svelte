@@ -10,6 +10,7 @@
   import { stateRoles } from "#lib/config/state-settings.ts";
   import { normalizeStates } from "#lib/config/state-meta.ts";
   import {
+    moveStateSmartName,
     moveStateVariableName,
     writeStateCommon,
     writeStateNames,
@@ -80,6 +81,10 @@
 
   const objects = $derived(ioBroker.objects as unknown as Map<string, any>);
   const iotPresent = $derived(objects.has("system.adapter.iot.0"));
+  const hasAlexaSmartName = $derived.by(() => {
+    const smartName = smartNameOf(object);
+    return smartName !== undefined && smartName !== false;
+  });
   /** A repair/derived override can supply the effective unit. */
   const overrideUnit = $derived.by(() => {
     const entry = overridesForState(getOverrideRegistry(), id).find(
@@ -136,6 +141,7 @@
   let busy = $state(false);
   let error = $state("");
   let movingName = $state(false);
+  let movingAlexa = $state(false);
   let deletingName = $state(false);
   let valueDraft = $state(untrack(() => valueText(live?.val)));
   let valueBool = $state(untrack(() => live?.val === true));
@@ -404,6 +410,24 @@
     }
   }
 
+  async function moveAlexaName(targetId: string): Promise<void> {
+    movingAlexa = false;
+    if (!targetId || targetId === id) return;
+    busy = true;
+    error = "";
+    try {
+      await moveStateSmartName(id, targetId);
+      draft.alexaName = "";
+      draft.alexaDisabled = false;
+      saved.alexaName = "";
+      saved.alexaDisabled = false;
+    } catch (failure) {
+      error = failure instanceof Error ? failure.message : String(failure);
+    } finally {
+      busy = false;
+    }
+  }
+
   async function writeValue(): Promise<void> {
     valueError = "";
     valueMessage = "";
@@ -476,20 +500,31 @@
           {/if}
         </div>
       </div>
-      <label class="field">
+      <div class="field">
         <span class="label-mono">Alexa name</span>
-        <input
-          value={draft.alexaName}
-          oninput={(event) => {
-            draft.alexaName = event.currentTarget.value;
-            draft.alexaDisabled = alexaDisabledAfterInput(
-              draft.alexaDisabled,
-              draft.alexaName,
-            );
-          }}
-          placeholder="Optional Alexa name"
-        />
-      </label>
+        <div class="name-row">
+          <input
+            value={draft.alexaName}
+            oninput={(event) => {
+              draft.alexaName = event.currentTarget.value;
+              draft.alexaDisabled = alexaDisabledAfterInput(
+                draft.alexaDisabled,
+                draft.alexaName,
+              );
+            }}
+            placeholder="Optional Alexa name"
+          />
+          {#if hasAlexaSmartName}
+            <IconButton
+              icon="swap_horiz"
+              label="Change state for this Alexa name"
+              title="Move Alexa name to another state"
+              disabled={busy}
+              onclick={() => (movingAlexa = true)}
+            />
+          {/if}
+        </div>
+      </div>
       <label class="field">
         <span class="label-mono">Alexa</span>
         <span class="check">
@@ -608,6 +643,15 @@
       currentState={id}
       onState={(targetId) => void moveVariableName(targetId)}
       onClose={() => (movingName = false)}
+    />
+  {/if}
+  {#if movingAlexa}
+    <SourcePicker
+      mode="state"
+      title="Move Alexa name to another state"
+      currentState={id}
+      onState={(targetId) => void moveAlexaName(targetId)}
+      onClose={() => (movingAlexa = false)}
     />
   {/if}
   {#if deletingName}
