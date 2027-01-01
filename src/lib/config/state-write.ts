@@ -2,6 +2,7 @@ import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import { currentStateFrom } from "#lib/config/user-from.ts";
 import {
   IOT_CUSTOM_KEY,
+  hasSmartName,
   smartNameOf,
   variableNameOf,
   withSmartNameDisabled,
@@ -175,12 +176,18 @@ export async function moveStateVariableName(
   }
 }
 
-function hasSmartNameEntry(object: unknown): boolean {
+function targetHasSmartName(object: unknown): boolean {
   if (!record(object)) return false;
   const common = record(object.common) ? object.common : {};
   const custom = record(common.custom) ? common.custom : {};
   const iot = record(custom[IOT_CUSTOM_KEY]) ? custom[IOT_CUSTOM_KEY] : {};
-  return "smartName" in iot;
+  if (!("smartName" in iot)) return false;
+  const value = iot.smartName;
+  // iot clears a deleted name to false; an empty map/string is equally nameless.
+  if (value === false) return false;
+  if (typeof value === "string") return value.trim() !== "";
+  if (record(value)) return Object.keys(value).length > 0;
+  return true;
 }
 
 async function writeSmartName(
@@ -207,11 +214,11 @@ export async function moveStateSmartName(
   if (fromId === toId) return;
   const source = await readObject(fromId);
   const smartName = smartNameOf(source);
-  if (smartName === undefined || smartName === false) {
+  if (!hasSmartName(smartName)) {
     throw new Error(`No Alexa name on ${fromId}.`);
   }
   const target = await readObject(toId);
-  if (hasSmartNameEntry(target)) {
+  if (targetHasSmartName(target)) {
     throw new Error(`${toId} already has an Alexa name.`);
   }
   await writeSmartName(toId, smartName);

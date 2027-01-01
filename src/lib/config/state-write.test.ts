@@ -323,7 +323,7 @@ describe("moveStateSmartName", () => {
     expect(setObject).not.toHaveBeenCalled();
   });
 
-  it("refuses a target with any smartName and makes no write", async () => {
+  it("overwrites a target disabled by iot with smartName false", async () => {
     const objects: Record<string, any> = {
       "shelly.0.old": {
         type: "state",
@@ -331,7 +331,63 @@ describe("moveStateSmartName", () => {
       },
       "shelly.0.new": {
         type: "state",
-        common: { custom: { "iot.0": { smartName: false } } },
+        common: { custom: { "iot.0": { smartName: false, keep: 2 } } },
+      },
+    };
+    h.ioBroker.emitAsync.mockImplementation(
+      async (event: string, id: string, next?: Record<string, any>) => {
+        if (event === "getObject") return structuredClone(objects[id]);
+        if (event === "setObject") {
+          objects[id] = structuredClone(next);
+          return { id, value: objects[id] };
+        }
+        return undefined;
+      },
+    );
+    await moveStateSmartName("shelly.0.old", "shelly.0.new");
+    expect(objects["shelly.0.new"].common.custom["iot.0"]).toEqual({
+      smartName: { de: "Fluter" },
+      keep: 2,
+    });
+    expect(objects["shelly.0.old"].common.custom["iot.0"] ?? null).toBeNull();
+  });
+
+  it("overwrites an empty-object target smartName", async () => {
+    const objects: Record<string, any> = {
+      "shelly.0.old": {
+        type: "state",
+        common: { custom: { "iot.0": { smartName: { de: "Fluter" } } } },
+      },
+      "shelly.0.new": {
+        type: "state",
+        common: { custom: { "iot.0": { smartName: {} } } },
+      },
+    };
+    h.ioBroker.emitAsync.mockImplementation(
+      async (event: string, id: string, next?: Record<string, any>) => {
+        if (event === "getObject") return structuredClone(objects[id]);
+        if (event === "setObject") {
+          objects[id] = structuredClone(next);
+          return { id, value: objects[id] };
+        }
+        return undefined;
+      },
+    );
+    await moveStateSmartName("shelly.0.old", "shelly.0.new");
+    expect(objects["shelly.0.new"].common.custom["iot.0"].smartName).toEqual({
+      de: "Fluter",
+    });
+  });
+
+  it("refuses an active target smartName and makes no write", async () => {
+    const objects: Record<string, any> = {
+      "shelly.0.old": {
+        type: "state",
+        common: { custom: { "iot.0": { smartName: { de: "Fluter" } } } },
+      },
+      "shelly.0.new": {
+        type: "state",
+        common: { custom: { "iot.0": { smartName: { de: "Other" } } } },
       },
     };
     const setObject = vi.fn();
@@ -343,6 +399,27 @@ describe("moveStateSmartName", () => {
       moveStateSmartName("shelly.0.old", "shelly.0.new"),
     ).rejects.toThrow(/already has an Alexa name/i);
     expect(setObject).not.toHaveBeenCalled();
+  });
+
+  it("refuses a source with only a disabled or empty smartName", async () => {
+    for (const smartName of [false, {}, ""]) {
+      const objects: Record<string, any> = {
+        "shelly.0.old": {
+          type: "state",
+          common: { custom: { "iot.0": { smartName } } },
+        },
+        "shelly.0.new": { type: "state", common: { custom: {} } },
+      };
+      const setObject = vi.fn();
+      h.ioBroker.emitAsync.mockImplementation(
+        async (event: string, id: string) =>
+          event === "getObject" ? structuredClone(objects[id]) : setObject(),
+      );
+      await expect(
+        moveStateSmartName("shelly.0.old", "shelly.0.new"),
+      ).rejects.toThrow(/No Alexa name/i);
+      expect(setObject).not.toHaveBeenCalled();
+    }
   });
 
   it("rolls back the target when clearing the source fails", async () => {

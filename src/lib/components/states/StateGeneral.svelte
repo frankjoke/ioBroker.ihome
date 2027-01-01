@@ -22,6 +22,7 @@
   import { deleteTitle } from "#lib/utils/delete-title.ts";
   import { parseValueText, valueText } from "#lib/config/state-value.ts";
   import {
+    hasSmartName,
     smartNameDisabled,
     smartNameLanguageName,
     smartNameOf,
@@ -81,10 +82,9 @@
 
   const objects = $derived(ioBroker.objects as unknown as Map<string, any>);
   const iotPresent = $derived(objects.has("system.adapter.iot.0"));
-  const hasAlexaSmartName = $derived.by(() => {
-    const smartName = smartNameOf(object);
-    return smartName !== undefined && smartName !== false;
-  });
+  const hasAlexaSmartName = $derived.by(() =>
+    hasSmartName(smartNameOf(object)),
+  );
   /** A repair/derived override can supply the effective unit. */
   const overrideUnit = $derived.by(() => {
     const entry = overridesForState(getOverrideRegistry(), id).find(

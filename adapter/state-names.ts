@@ -174,6 +174,13 @@ export function smartNameDisabled(smartName: SmartName | undefined): boolean {
   return smartName === false;
 }
 
+/** Whether a parsed smartName holds real names/metadata (not disabled or empty). */
+export function hasSmartName(smartName: SmartName | undefined): boolean {
+  if (smartName === undefined || smartName === false) return false;
+  if (typeof smartName === "string") return smartName.trim() !== "";
+  return Object.keys(smartName).length > 0;
+}
+
 /** Edit/clear one language key in custom[iotKey].smartName, preserving extras. */
 export function withSmartNameLanguage(
   custom: unknown,
