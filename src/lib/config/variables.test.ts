@@ -14,6 +14,8 @@ import {
   splitStateId,
   validName,
   validStateId,
+  mergeVariableView,
+  variablesFromObjects,
   variableLocals,
   variableMatches,
   variableNameFor,
@@ -234,6 +236,73 @@ describe("resolveVariable", () => {
     expect(resolveVariable("nothing", list)).toBeNull();
     expect(resolveVariable("no_state", list)).toBeNull();
     expect(resolveVariable("", list)).toBeNull();
+  });
+});
+
+describe("derived variables from state objects", () => {
+  const objects = new Map<string, any>([
+    [
+      "ihome.0.Variables.Mode",
+      {
+        type: "state",
+        common: {
+          type: "string",
+          unit: "x",
+          role: "state",
+          custom: { ihome: { version: 1, variableName: "ModeName" } },
+        },
+      },
+    ],
+    [
+      "zigbee.0.lamp.state",
+      {
+        type: "state",
+        common: {
+          type: "boolean",
+          custom: { "iot.0": { smartName: { de: "Lampe" } } },
+        },
+      },
+    ],
+  ]);
+
+  it("derives variables from object custom.ihome.variableName", () => {
+    expect(variablesFromObjects(objects)).toMatchObject([
+      {
+        id: "ihome.0.Variables.Mode",
+        name: "ModeName",
+        stateId: "ihome.0.Variables.Mode",
+        type: "string",
+        unit: "x",
+        role: "state",
+      },
+    ]);
+  });
+
+  it("prefers object variableName over a legacy entry for the same state", () => {
+    const legacy: GlobalVariable[] = [
+      {
+        id: "old",
+        name: "Old",
+        stateId: "ihome.0.Variables.Mode",
+        type: "string",
+      },
+    ];
+    expect(mergeVariableView(objects, legacy)).toEqual([
+      expect.objectContaining({
+        id: "ihome.0.Variables.Mode",
+        name: "ModeName",
+      }),
+    ]);
+  });
+
+  it("keeps legacy entries for unmigrated states and skips name conflicts", () => {
+    const legacy: GlobalVariable[] = [
+      { id: "a", name: "modename", stateId: "other.0.x", type: "string" },
+      { id: "b", name: "Unmigrated", stateId: "other.0.y", type: "number" },
+    ];
+    expect(
+      mergeVariableView(objects, legacy).map((entry) => entry.name),
+    ).toEqual(["ModeName", "Unmigrated"]);
   });
 });
 

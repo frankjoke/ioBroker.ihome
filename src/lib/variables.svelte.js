@@ -5,7 +5,7 @@
 import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import {
   variableListId,
-  getVariableLibrary,
+  getStoredVariableLibrary,
   setVariableLibrary,
 } from "#lib/stores/variables.svelte.ts";
 import {
@@ -26,7 +26,7 @@ let lastSent = null;
  *  reaches this one live (same as the formula library). */
 function registerVariableStateIds() {
   registerProgramStateId(variableListId(ioBroker.namespace));
-  for (const v of getVariableLibrary().variables ?? []) {
+  for (const v of getStoredVariableLibrary().variables ?? []) {
     if (v.stateId) registerProgramStateId(v.stateId);
   }
 }
@@ -36,7 +36,7 @@ function registerVariableStateIds() {
  *  client never cached its object — the reply proves it exists. */
 function hydrateVariableStates() {
   registerVariableStateIds();
-  for (const v of getVariableLibrary().variables ?? []) {
+  for (const v of getStoredVariableLibrary().variables ?? []) {
     if (!v.stateId) continue;
     void ioBroker.getState(v.stateId);
   }
@@ -143,7 +143,7 @@ export async function applyVariable(v) {
 export function saveVariables() {
   registerVariableStateIds();
   clearTimeout(saveTimer);
-  const snapshot = JSON.stringify(getVariableLibrary());
+  const snapshot = JSON.stringify(getStoredVariableLibrary());
   saveTimer = setTimeout(() => {
     lastSent = snapshot;
     ioBroker

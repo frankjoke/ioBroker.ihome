@@ -1,5 +1,6 @@
 import { newLocalTaken } from "#lib/config/virtual-ops.ts";
 import { nameText } from "#lib/config/format.ts";
+import { variableNameOf } from "#adapter/state-names.ts";
 import type { StateSpec } from "#logic/state-common.ts";
 
 /** A global variable: a friendly named reference to an ioBroker state (inside
@@ -204,6 +205,55 @@ export function variableMatches(
       text !== null &&
       String(text).toLowerCase().includes(q),
   );
+}
+
+/** State objects carrying custom.ihome.variableName as a GlobalVariable view. */
+export function variablesFromObjects(
+  objects: Map<string, any>,
+): GlobalVariable[] {
+  const out: GlobalVariable[] = [];
+  for (const [stateId, object] of objects) {
+    if (!object || object.type !== "state") continue;
+    const name = variableNameOf(object);
+    if (!name || !validName(name)) continue;
+    const common =
+      object.common && typeof object.common === "object" ? object.common : {};
+    out.push({
+      id: stateId,
+      name,
+      stateId,
+      type: String(common.type ?? "mixed"),
+      ...(typeof common.unit === "string" && common.unit
+        ? { unit: common.unit }
+        : {}),
+      ...(typeof common.role === "string" && common.role
+        ? { role: common.role }
+        : {}),
+    });
+  }
+  return out;
+}
+
+/** Object-backed names first; legacy variableList entries remain only until
+ *  their state is migrated, and duplicate names/state ids are skipped. */
+export function mergeVariableView(
+  objects: Map<string, any>,
+  legacy: GlobalVariable[],
+): GlobalVariable[] {
+  const fromObjects = variablesFromObjects(objects);
+  const stateIds = new Set(fromObjects.map((entry) => entry.stateId));
+  const names = new Set(fromObjects.map((entry) => entry.name.toLowerCase()));
+  const out = [...fromObjects];
+  for (const entry of legacy ?? []) {
+    if (!entry?.stateId || !entry.name || !validName(entry.name)) continue;
+    if (stateIds.has(entry.stateId)) continue;
+    const key = entry.name.toLowerCase();
+    if (names.has(key)) continue;
+    stateIds.add(entry.stateId);
+    names.add(key);
+    out.push(entry);
+  }
+  return out;
 }
 
 /**

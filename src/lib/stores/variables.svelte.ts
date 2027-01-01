@@ -1,7 +1,9 @@
+import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import { configId } from "#lib/config/config-id.ts";
-import type {
-  GlobalVariable,
-  VariableLibrary,
+import {
+  mergeVariableView,
+  type GlobalVariable,
+  type VariableLibrary,
 } from "#lib/config/variables.ts";
 
 export const variableListId = (instance: string) =>
@@ -15,7 +17,7 @@ const defaultLibrary: VariableLibrary = {
 
 let canonicalLibrary = $state<VariableLibrary>(defaultLibrary);
 
-export function getVariableLibrary() {
+export function getStoredVariableLibrary() {
   return canonicalLibrary;
 }
 export function setVariableLibrary(lib: VariableLibrary) {
@@ -23,7 +25,16 @@ export function setVariableLibrary(lib: VariableLibrary) {
 }
 
 export function getVariables(): GlobalVariable[] {
-  return canonicalLibrary.variables ?? [];
+  const objects = (ioBroker.objects as unknown as Map<string, any>) ?? new Map();
+  return mergeVariableView(objects, canonicalLibrary.variables ?? []);
+}
+
+export function getVariableLibrary(): VariableLibrary {
+  return {
+    version: canonicalLibrary.version,
+    updatedAt: canonicalLibrary.updatedAt,
+    variables: getVariables(),
+  };
 }
 
 function commit(variables: GlobalVariable[]) {
