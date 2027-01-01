@@ -2,6 +2,7 @@ import { ioBroker } from "#lib/ioBrokerConnect.svelte.js";
 import { currentStateFrom } from "#lib/config/user-from.ts";
 import {
   IOT_CUSTOM_KEY,
+  variableNameOf,
   withSmartNameDisabled,
   withSmartNameLanguage,
   withVariableName,
@@ -146,6 +147,28 @@ export async function writeStateNames(
     }
   }
   await writeCustomOnObject(id, object, custom);
+}
+
+/** Move the iHome variable name from one state to another, clearing the source. */
+export async function moveStateVariableName(
+  fromId: string,
+  toId: string,
+): Promise<void> {
+  if (fromId === toId) return;
+  const source = await readObject(fromId);
+  const name = variableNameOf(source);
+  if (!name) throw new Error(`No iHome variable name on ${fromId}.`);
+  const target = await readObject(toId);
+  if (variableNameOf(target)) {
+    throw new Error(`${toId} already has a variable name.`);
+  }
+  await writeStateNames(toId, { variableName: name });
+  try {
+    await writeStateNames(fromId, { variableName: "" });
+  } catch (failure) {
+    await writeStateNames(toId, { variableName: "" }).catch(() => {});
+    throw failure;
+  }
 }
 
 /** Write a live value from the state editor. `ack` distinguishes a command

@@ -6,6 +6,7 @@ export function variableNameProblem(
   name: string,
   stateId: string,
   objects: Iterable<[string, any]>,
+  ignoreStateId = "",
 ): string | null {
   const text = String(name ?? "").trim();
   if (!text) return null;
@@ -17,7 +18,7 @@ export function variableNameProblem(
   }
   const lower = text.toLowerCase();
   for (const [id, object] of objects) {
-    if (id === stateId) continue;
+    if (id === stateId || id === ignoreStateId) continue;
     if (variableNameOf(object).toLowerCase() === lower) {
       return `The name “${text}” is already used by ${id}.`;
     }

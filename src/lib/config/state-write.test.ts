@@ -13,7 +13,11 @@ const h = vi.hoisted(() => ({
 
 vi.mock("#lib/ioBrokerConnect.svelte.js", () => ({ ioBroker: h.ioBroker }));
 
-import { deleteStateObject, writeStateNames } from "#lib/config/state-write.ts";
+import {
+  deleteStateObject,
+  moveStateVariableName,
+  writeStateNames,
+} from "#lib/config/state-write.ts";
 
 function mockStateObject(object: Record<string, any>) {
   let current = structuredClone(object);
@@ -137,5 +141,83 @@ describe("writeStateNames", () => {
     const custom = current().common.custom;
     expect(custom.ihome).toBeNull();
     expect(custom["iot.0"]).toMatchObject({ smartName: false, keep: 1 });
+  });
+});
+
+describe("moveStateVariableName", () => {
+  it("moves variableName to another state and preserves other metadata", async () => {
+    const objects: Record<string, any> = {
+      "ihome.0.Variables.Source": {
+        type: "state",
+        common: {
+          custom: {
+            ihome: {
+              version: 1,
+              updatedAt: 3,
+              variableName: "Kueche",
+              overrides: [{ id: "o" }],
+            },
+          },
+        },
+        native: {},
+      },
+      "zigbee.0.target.state": {
+        type: "state",
+        common: { custom: { "influxdb.0": { enabled: true } } },
+        native: {},
+      },
+    };
+    h.ioBroker.emitAsync.mockImplementation(
+      async (event: string, id: string, next?: Record<string, any>) => {
+        if (event === "getObject") return structuredClone(objects[id]);
+        if (event === "setObject") {
+          objects[id] = structuredClone(next);
+          return { id, value: objects[id] };
+        }
+        return undefined;
+      },
+    );
+    await moveStateVariableName("ihome.0.Variables.Source", "zigbee.0.target.state");
+    expect(objects["ihome.0.Variables.Source"].common.custom.ihome).toEqual({
+      version: 1,
+      updatedAt: 3,
+      overrides: [{ id: "o" }],
+    });
+    expect(objects["zigbee.0.target.state"].common.custom).toEqual({
+      "influxdb.0": { enabled: true },
+      ihome: { version: 1, variableName: "Kueche" },
+    });
+  });
+
+  it("refuses when the target already has a variable name", async () => {
+    const objects: Record<string, any> = {
+      "ihome.0.Variables.Source": {
+        type: "state",
+        common: {
+          custom: { ihome: { version: 1, variableName: "Kueche" } },
+        },
+      },
+      "ihome.0.Variables.Target": {
+        type: "state",
+        common: {
+          custom: { ihome: { version: 1, variableName: "Fluter" } },
+        },
+      },
+    };
+    h.ioBroker.emitAsync.mockImplementation(
+      async (event: string, id: string) => {
+        if (event === "getObject") return structuredClone(objects[id]);
+        return undefined;
+      },
+    );
+    await expect(
+      moveStateVariableName(
+        "ihome.0.Variables.Source",
+        "ihome.0.Variables.Target",
+      ),
+    ).rejects.toThrow(/already has a variable name/i);
+    expect(objects["ihome.0.Variables.Source"].common.custom.ihome.variableName).toBe(
+      "Kueche",
+    );
   });
 });

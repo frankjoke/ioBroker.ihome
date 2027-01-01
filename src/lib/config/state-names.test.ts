@@ -47,6 +47,17 @@ describe("variableNameProblem", () => {
       variableNameProblem("Kueche", "ihome.0.Variables.Mode", objects),
     ).toBeNull();
   });
+
+  it("can ignore a source state when moving a name to another state", () => {
+    expect(
+      variableNameProblem(
+        "Kueche",
+        "ihome.0.Variables.Other",
+        objects,
+        "ihome.0.Variables.Mode",
+      ),
+    ).toBeNull();
+  });
 });
 
 describe("iotLanguageOf", () => {

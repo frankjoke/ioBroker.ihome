@@ -10,10 +10,15 @@
   import { stateRoles } from "#lib/config/state-settings.ts";
   import { normalizeStates } from "#lib/config/state-meta.ts";
   import {
+    moveStateVariableName,
     writeStateCommon,
     writeStateNames,
     writeStateValue,
   } from "#lib/config/state-write.ts";
+  import IconButton from "#lib/components/common/IconButton.svelte";
+  import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import SourcePicker from "#lib/components/discovery/SourcePicker.svelte";
+  import { deleteTitle } from "#lib/utils/delete-title.ts";
   import { parseValueText, valueText } from "#lib/config/state-value.ts";
   import {
     smartNameDisabled,
@@ -125,6 +130,8 @@
   let saved = $state<Draft>(untrack(() => ({ ...draft })));
   let busy = $state(false);
   let error = $state("");
+  let movingName = $state(false);
+  let deletingName = $state(false);
   let valueDraft = $state(untrack(() => valueText(live?.val)));
   let valueBool = $state(untrack(() => live?.val === true));
   let valueAck = $state(false);
@@ -352,6 +359,41 @@
     valueMessage = "";
   }
 
+  async function deleteVariableName(): Promise<void> {
+    busy = true;
+    error = "";
+    try {
+      await writeStateNames(id, { variableName: "" });
+      draft.variableName = "";
+      saved.variableName = "";
+    } catch (failure) {
+      error = failure instanceof Error ? failure.message : String(failure);
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function moveVariableName(targetId: string): Promise<void> {
+    movingName = false;
+    if (!targetId || targetId === id) return;
+    const problem = variableNameProblem(saved.variableName, targetId, objects, id);
+    if (problem) {
+      error = problem;
+      return;
+    }
+    busy = true;
+    error = "";
+    try {
+      await moveStateVariableName(id, targetId);
+      draft.variableName = "";
+      saved.variableName = "";
+    } catch (failure) {
+      error = failure instanceof Error ? failure.message : String(failure);
+    } finally {
+      busy = false;
+    }
+  }
+
   async function writeValue(): Promise<void> {
     valueError = "";
     valueMessage = "";
@@ -398,13 +440,32 @@
         <span class="label-mono">Name</span>
         <input bind:value={draft.name} />
       </label>
-      <label class="field">
+      <div class="field">
         <span class="label-mono">iHome name</span>
-        <input
-          bind:value={draft.variableName}
-          placeholder="Optional friendly name"
-        />
-      </label>
+        <div class="name-row">
+          <input
+            bind:value={draft.variableName}
+            placeholder="Optional friendly name"
+          />
+          {#if saved.variableName}
+            <IconButton
+              icon="swap_horiz"
+              label="Change state for this variable name"
+              title="Move variable name to another state"
+              disabled={busy}
+              onclick={() => (movingName = true)}
+            />
+            <IconButton
+              icon="delete"
+              danger
+              label="Delete variable name"
+              title="Delete variable name"
+              disabled={busy}
+              onclick={() => (deletingName = true)}
+            />
+          {/if}
+        </div>
+      </div>
       <label class="field">
         <span class="label-mono">Alexa name</span>
         <input
@@ -516,6 +577,32 @@
 
     {#if error}<p class="hint text-danger">{error}</p>{/if}
   </div>
+
+  {#if movingName}
+    <SourcePicker
+      mode="state"
+      title="Move variable name to another state"
+      currentState={id}
+      onState={(targetId) => void moveVariableName(targetId)}
+      onClose={() => (movingName = false)}
+    />
+  {/if}
+  {#if deletingName}
+    <ConfirmModal
+      title={deleteTitle("variable name", saved.variableName)}
+      confirmLabel="Delete"
+      onConfirm={() => {
+        deletingName = false;
+        void deleteVariableName();
+      }}
+      onCancel={() => (deletingName = false)}
+    >
+      <p>
+        Removes the iHome name from this state. Logics and tiles keep their
+        state IDs.
+      </p>
+    </ConfirmModal>
+  {/if}
 
   <div class="live-value section-panel">
     <div class="value-row">
@@ -639,6 +726,18 @@
     display: flex;
     flex-direction: column;
     gap: 0.2rem;
+    min-width: 0;
+  }
+
+  .name-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .name-row input {
+    flex: 1 1 auto;
     min-width: 0;
   }
 
