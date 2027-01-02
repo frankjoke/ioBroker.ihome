@@ -15,16 +15,6 @@ import { expandInputPatterns } from "./logic/pattern-ops";
 import { toStatementBodies } from "./logic/function-bodies";
 import type { CallableDefinition } from "./logic/function-library";
 import { logicSubscriptions, subscriptionDiff } from "./logic/subscriptions";
-import { parseDuration } from "./logic/duration";
-import {
-  derivedEntryProblemForObject,
-  parseDerivedDocumentResult,
-} from "./history-derived-common";
-import {
-  DerivedHistoryService,
-  type RuntimeDerivedEntry,
-} from "./history-derived";
-import { compileDerivedFunction } from "./history-derived-runtime";
 import { iconSlug, downloadIcon } from "./icon-download";
 import {
   stateCommonDiff,
@@ -187,7 +177,6 @@ const DOCS = [
   "overrideList",
   "pluginPages",
   "pluginSettings",
-  "historyList",
   "userList",
 ] as const;
 
@@ -224,30 +213,7 @@ interface StateEntry extends VariableEntry {
  * old bundle). Such a placeholder counts as empty here — otherwise the real
  * documents could never come across. A document with any tile is never touched.
  */
-const FEATURE_TIMEOUT_MS = 2_000;
 
-function withTimeout<T>(
-  promise: Promise<T>,
-  ms: number,
-  label: string,
-): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error(`${label} timed out after ${ms / 1000}s`)),
-      ms,
-    );
-    promise.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      (error) => {
-        clearTimeout(timer);
-        reject(error);
-      },
-    );
-  });
-}
 
 function isPlaceholder(val: unknown): boolean {
   try {
@@ -290,17 +256,12 @@ class IHome extends utils.Adapter {
   private engine?: Engine;
   /** External ids the current engine subscribes to (for unsubscribing). */
   private logicIds: string[] = [];
-  /** Source ids the derived-history service needs. */
-  private derivedIds: string[] = [];
-  /** Union of logic and derived ids actually subscribed. */
+  /** Logic ids actually subscribed. */
   private watchedIds: string[] = [];
   /** Latest logic ids requested; committed when a subscription sync passes. */
   private desiredLogicIds: string[] = [];
   /** One reconciliation at a time; overlapping loads would diff stale sets. */
   private subscriptionSync: Promise<boolean> = Promise.resolve(true);
-  /** Guards overlapping historyList reloads: only the newest may swap. */
-  private derivedLoad = 0;
-  private derivedHistory?: DerivedHistoryService;
   /** Last seen state per logic-referenced id; `read` never awaits. */
   private logicValues = new Map<string, StateChange>();
   /** `common.type` of a referenced state, for writes. */
@@ -916,8 +877,7 @@ class IHome extends utils.Adapter {
 
     // Anything a removed/disabled logic or a deleted variable no longer names
     // is unsubscribed here, so the broker stops sending it and nothing keeps
-    // running for it. The union with derived-history sources means one feature
-    // never removes a state the other still needs.
+    // running for it.
     // Subscribe before warming: a change between the two is then delivered
     // instead of being lost and leaving the engine on a stale value.
     if (!(await this.syncWatchedSubscriptions(ids))) return;
@@ -1026,11 +986,7 @@ class IHome extends utils.Adapter {
     }
   }
 
-  /**
-   * Subscribe to the union of logic and derived sources, never less. Calls are
-   * serialized; a derived reload without an argument reuses the latest logic
-   * set instead of committing a stale one.
-   */
+  /** Subscribe to the current logic sources; calls are serialized. */
   private syncWatchedSubscriptions(logicIds?: string[]): Promise<boolean> {
     if (logicIds) this.desiredLogicIds = logicIds;
     const run = async () => {
@@ -1049,7 +1005,7 @@ class IHome extends utils.Adapter {
   }
 
   private async applyWatchedSubscriptions(): Promise<boolean> {
-    const next = [...new Set([...this.desiredLogicIds, ...this.derivedIds])];
+    const next = [...new Set(this.desiredLogicIds)];
     const diff = subscriptionDiff(this.watchedIds, next, this.namespace);
     try {
       if (diff.own.add.length) await this.subscribeStatesAsync(diff.own.add);
@@ -1071,194 +1027,6 @@ class IHome extends utils.Adapter {
     this.watchedIds = next;
     this.logicIds = [...this.desiredLogicIds];
     return true;
-  }
-
-  /** Read a source state, own or foreign, without failing the whole load. */
-  private async readDerivedState(id: string): Promise<{
-    val: unknown;
-    ts?: number;
-    ack?: boolean;
-    from?: string;
-  } | null> {
-    try {
-      const state = id.startsWith(`${this.namespace}.`)
-        ? await this.getStateAsync(id)
-        : await this.getForeignStateAsync(id);
-      return state ?? null;
-    } catch {
-      return null;
-    }
-  }
-
-  /**
-   * Load `${instance}.config.historyList`, validate each state/adapter pair,
-   * compile its function and hand the surviving entries to the service.
-   */
-  private async loadDerivedHistory(): Promise<void> {
-    const loadId = ++this.derivedLoad;
-    let state: { val?: unknown } | null | undefined;
-    try {
-      state = await this.getStateAsync(`${CONFIG_FOLDER}.historyList`);
-    } catch (error) {
-      this.log.warn(
-        `cannot read ${CONFIG_FOLDER}.historyList; keeping derived history: ${String(error)}`,
-      );
-      return;
-    }
-    if (loadId !== this.derivedLoad) return;
-    const text = state?.val;
-    const parsed = parseDerivedDocumentResult(text);
-    if (!parsed) {
-      if (loadId !== this.derivedLoad) return;
-      this.derivedHistory?.stop();
-      const previous = this.derivedIds;
-      this.derivedIds = [];
-      if (!(await this.syncWatchedSubscriptions())) {
-        if (loadId === this.derivedLoad) this.derivedIds = previous;
-      }
-      if (loadId !== this.derivedLoad) return;
-      if (text != null && String(text).trim() !== "") {
-        this.log.warn("historyList is invalid; derived history stopped");
-      }
-      return;
-    }
-    for (const problem of parsed.problems) {
-      this.log.warn(`derived history ${problem}`);
-    }
-    const doc = parsed.document;
-
-    const probes = new Map<string, Promise<boolean>>();
-    const supportsStoreState = (adapter: string): Promise<boolean> => {
-      let probe = probes.get(adapter);
-      if (!probe) {
-        probe = (async () => {
-          let reply: unknown = null;
-          try {
-            reply = await withTimeout(
-              this.sendToAsync(adapter, "features", {}),
-              FEATURE_TIMEOUT_MS,
-              `features from ${adapter}`,
-            );
-          } catch {
-            // Unknown (down or slow) keeps the entry active; writes retry.
-            return true;
-          }
-          if (!reply || typeof reply !== "object") return true;
-          const outer = reply as Record<string, unknown>;
-          const nested =
-            outer.result &&
-            typeof outer.result === "object" &&
-            !Array.isArray(outer.result)
-              ? (outer.result as Record<string, unknown>)
-              : outer;
-          const supported = nested.supportedFeatures;
-          return !Array.isArray(supported) || supported.includes("storeState");
-        })();
-        probes.set(adapter, probe);
-      }
-      return probe;
-    };
-
-    const entries: RuntimeDerivedEntry[] = [];
-    for (const entry of doc.entries) {
-      const object = await this.getForeignObjectAsync(entry.id).catch(
-        () => null,
-      );
-      if (loadId !== this.derivedLoad) return;
-      const problem = derivedEntryProblemForObject(object, entry.adapter);
-      if (problem) {
-        this.log.warn(`derived ${entry.id}/${entry.adapter}: ${problem}`);
-        continue;
-      }
-      if (!(await supportsStoreState(entry.adapter))) {
-        this.log.warn(
-          `derived ${entry.id}/${entry.adapter}: storeState is not supported`,
-        );
-        continue;
-      }
-      if (loadId !== this.derivedLoad) return;
-      const intervalMs = parseDuration(entry.interval);
-      const startDelayMs = parseDuration(entry.startDelay);
-      const relogMs = parseDuration(entry.relogInterval);
-      if (
-        intervalMs === null ||
-        intervalMs <= 0 ||
-        startDelayMs === null ||
-        startDelayMs < 0 ||
-        relogMs === null ||
-        relogMs < 0
-      ) {
-        continue;
-      }
-      let run;
-      try {
-        run = compileDerivedFunction(entry.function.code);
-      } catch (error) {
-        this.log.warn(
-          `derived ${entry.id}/${entry.adapter}: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
-        );
-        continue;
-      }
-      entries.push({
-        id: entry.id,
-        adapter: entry.adapter,
-        intervalMs,
-        startDelayMs,
-        changesOnly: entry.changesOnly,
-        relogMs,
-        run,
-      });
-    }
-    if (loadId !== this.derivedLoad) return;
-
-    this.derivedHistory ??= new DerivedHistoryService({
-      namespace: this.namespace,
-      now: () => Date.now(),
-      setTimeout: (fn, ms) => setTimeout(fn, ms),
-      clearTimeout: (handle) => clearTimeout(handle),
-      sendTo: (adapter, command, payload) =>
-        this.sendToAsync(adapter, command, payload),
-      entryProblem: async (entry) => {
-        const object = await this.getForeignObjectAsync(entry.id).catch(
-          () => undefined,
-        );
-        // Unknown/unreadable keeps writing; only a read config may stop it.
-        if (object === undefined) return null;
-        return derivedEntryProblemForObject(object, entry.adapter);
-      },
-      log: this.log,
-    });
-
-    const previousIds = this.derivedIds;
-    this.derivedIds = [...new Set(entries.map((entry) => entry.id))];
-    if (!(await this.syncWatchedSubscriptions())) {
-      if (loadId === this.derivedLoad) this.derivedIds = previousIds;
-      return;
-    }
-    if (loadId !== this.derivedLoad) return;
-
-    // Subscribe before loading, then feed the warm value through the service:
-    // a change during the read is delivered to the service instead of lost,
-    // and an older value self-seeds `previous`.
-    this.derivedHistory.load(entries);
-    const sources = new Map<
-      string,
-      { val: unknown; ts?: number; ack?: boolean; from?: string } | null
-    >();
-    for (const entry of entries) {
-      if (sources.has(entry.id)) continue;
-      sources.set(entry.id, await this.readDerivedState(entry.id));
-      if (loadId !== this.derivedLoad) return;
-    }
-    for (const entry of entries) {
-      const source = sources.get(entry.id);
-      if (source) this.derivedHistory.onStateChange(entry.id, source);
-    }
-    this.log.info(
-      `Derived history: ${entries.length} active entr${entries.length === 1 ? "y" : "ies"}`,
-    );
   }
 
   /** Fill the engine's read cache before it starts; reads then never await. */
@@ -2285,11 +2053,6 @@ class IHome extends utils.Adapter {
     ) {
       await this.loadObjectVariables();
       await this.loadLogics();
-    }
-    if (selected.has("states")) {
-      await this.loadDerivedHistory().catch((error) =>
-        this.log.warn(`derived history: ${String(error)}`),
-      );
     }
     if (selected.has("ui")) {
       const overrideState = await this.getForeignStateAsync(
@@ -3652,7 +3415,6 @@ class IHome extends utils.Adapter {
     this.subscribeStates(`${CONFIG_FOLDER}.logicList`);
     this.subscribeStates(`${CONFIG_FOLDER}.functionList`);
     this.subscribeStates(`${CONFIG_FOLDER}.pluginSettings`);
-    this.subscribeStates(`${CONFIG_FOLDER}.historyList`);
     this.on("stateChange", (id, state) => {
       if (!state) return;
       if (id === overrideListId(this.namespace)) {
@@ -3680,7 +3442,6 @@ class IHome extends utils.Adapter {
         ts: state.ts,
         changed,
       });
-      this.derivedHistory?.onStateChange(id, state);
       if (id === `${this.namespace}.info.logClear`) {
         if (state.val === true) {
           this.logs.clear();
@@ -3757,13 +3518,6 @@ class IHome extends utils.Adapter {
         this.engine?.stop();
         this.engine = undefined;
         void this.loadLogics();
-      } else if (id === `${this.namespace}.${CONFIG_FOLDER}.historyList`) {
-        this.log.debug(
-          `${CONFIG_FOLDER}.historyList changed; reloading derived history`,
-        );
-        void this.loadDerivedHistory().catch((error) =>
-          this.log.warn(`derived history: ${String(error)}`),
-        );
       }
     });
     await this.subscribeForeignStatesAsync([overrideListId(this.namespace)]);
@@ -3891,9 +3645,6 @@ class IHome extends utils.Adapter {
     await this.pluginHost.start();
 
     await this.loadLogics();
-    void this.loadDerivedHistory().catch((error) =>
-      this.log.warn(`derived history: ${String(error)}`),
-    );
 
     if (networkDevices.length > 0) {
       this.networkPresence = new NetworkPresenceService(this, [
@@ -3946,11 +3697,8 @@ class IHome extends utils.Adapter {
       this.engine.stop();
       this.engine = undefined;
     }
-    this.derivedHistory?.stop();
-    this.derivedHistory = undefined;
     const ids = this.watchedIds;
     this.logicIds = [];
-    this.derivedIds = [];
     this.desiredLogicIds = [];
     this.watchedIds = [];
     const own = ids.filter((id) => id.startsWith(`${this.namespace}.`));

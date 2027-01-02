@@ -54,10 +54,6 @@
     upsertOverride,
   } from "#lib/config/source-overrides.ts";
   import {
-    getHistoryDerived,
-    saveHistoryDerived,
-  } from "#lib/stores/history-derived.svelte.ts";
-  import {
     deleteStateObject,
     writeStateCustom,
   } from "#lib/config/state-write.ts";
@@ -252,14 +248,7 @@
     count: 200,
   };
 
-  function historyMode(key: string): "raw" | "derived" | "off" {
-    if (
-      getHistoryDerived().entries.some(
-        (entry) => entry.id === id && entry.adapter === key,
-      )
-    ) {
-      return "derived";
-    }
+  function historyMode(key: string): "raw" | "off" {
     const config = (common.custom as Record<string, any>)?.[key];
     return config?.enabled === false ? "off" : "raw";
   }
@@ -311,13 +300,6 @@
       };
       custom[key] = { ...(custom[key] as object | undefined), enabled: on };
       await writeStateCustom(id, custom);
-      if (!on) {
-        await saveHistoryDerived(
-          getHistoryDerived().entries.filter(
-            (entry) => !(entry.id === id && entry.adapter === key),
-          ),
-        );
-      }
       toast.success(`${key} ${on ? "enabled" : "off"}.`);
     } catch (error) {
       toast.error(
@@ -335,11 +317,6 @@
       };
       delete custom[key];
       await writeStateCustom(id, custom);
-      await saveHistoryDerived(
-        getHistoryDerived().entries.filter(
-          (entry) => !(entry.id === id && entry.adapter === key),
-        ),
-      );
       openHistoryKey = null;
       toast.success(`${key} history removed.`);
     } catch (error) {

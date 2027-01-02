@@ -23,7 +23,6 @@ export interface OptionReferenceSearch {
 export const OPTION_REFERENCE_DOCUMENTS = [
   "logicList",
   "pageList",
-  "historyList",
   "sparkList",
   "overrideList",
   "functionList",

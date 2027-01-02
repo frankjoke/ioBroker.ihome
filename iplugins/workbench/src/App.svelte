@@ -21,7 +21,6 @@
   import { initIconPool } from "#lib/stores/icon-pool.svelte.ts";
   import { initFunctions } from "#lib/functions.svelte.js";
   import { initTemplateBundles } from "#lib/template-bundles.svelte.js";
-  import { initHistoryDerived } from "#lib/stores/history-derived.svelte.ts";
   import { getUsedStateIds } from "#lib/stores/program-states.svelte.ts";
   import {
     loadUsedStates,
@@ -56,7 +55,6 @@
     initFunctions();
     initTemplateBundles();
     // The tool booted without the SPA layout, so its stores start here.
-    void initHistoryDerived();
     void initSparklines();
     initOverrides();
     return () => setCodeEditorBackend(null);

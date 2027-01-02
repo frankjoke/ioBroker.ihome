@@ -71,7 +71,6 @@ const PART_DOCUMENTS: Partial<Record<BackupPart, readonly string[]>> = {
   ui: UI_DOCUMENTS,
   logic: ["logicList"],
   functions: ["functionList"],
-  states: ["historyList"],
   plugins: ["pluginSettings"],
 };
 
@@ -289,7 +288,6 @@ export async function exportBackup(host: BackupHost): Promise<BackupBundle> {
   const uiDocs = await readDocuments(host, namespace, UI_DOCUMENTS);
   const logicDocs = await readDocuments(host, namespace, ["logicList"]);
   const functionDocs = await readDocuments(host, namespace, ["functionList"]);
-  const stateDocs = await readDocuments(host, namespace, ["historyList"]);
   const pluginDocs = await readDocuments(host, namespace, ["pluginSettings"]);
 
   const optionsObjects = await scopeObjects(host, "options", namespace);
@@ -313,7 +311,7 @@ export async function exportBackup(host: BackupHost): Promise<BackupBundle> {
       variables: { names: await captureNameEntries(host) },
       options: { objects: await captureEntries(host, optionsObjects) },
       states: {
-        documents: stateDocs,
+        documents: {},
         objects: await captureEntries(host, stateObjects),
       },
       templates: {

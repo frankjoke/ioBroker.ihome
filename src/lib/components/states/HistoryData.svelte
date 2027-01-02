@@ -17,15 +17,6 @@
   import { sparklineFor } from "#lib/stores/sparklines.svelte.ts";
   import HistoryResample from "./HistoryResample.svelte";
   import HistoryTransfer from "./HistoryTransfer.svelte";
-  import CodeField from "#lib/components/logic/CodeField.svelte";
-  import { checkStatement } from "#logic/expr-code.ts";
-  import { parseDuration } from "#adapter/logic/duration.ts";
-  import {
-    getHistoryDerived,
-    isHistoryDerivedLoaded,
-    saveHistoryDerived,
-  } from "#lib/stores/history-derived.svelte.ts";
-  import type { DerivedEntry } from "#adapter/history-derived-common.ts";
   import { writeStateCustom } from "#lib/config/state-write.ts";
   import { csvText } from "#lib/config/history-resample.ts";
   import { jsonText, parseHistoryText } from "#lib/config/history-file.ts";
@@ -38,10 +29,6 @@
   import { downloadText } from "#lib/utils/download.ts";
   import { formatValue, localizeName } from "#lib/config/format.ts";
   import { debounce } from "#lib/utils/debounce.ts";
-  import {
-    DEFAULT_DERIVED_FUNCTION,
-    DERIVED_FUNCTION_EXAMPLES,
-  } from "#lib/config/history-derived-examples.ts";
 
   let {
     stateId,
@@ -89,18 +76,9 @@
   ];
   const RAW_LIMIT = 100000;
   const TABLE_LIMIT = 500;
-  const DEFAULT_INTERVAL = "15m";
-  const DEFAULT_START_DELAY = "0s";
-  const DEFAULT_RELOG = "1h";
-  type LoggingMode = "raw" | "derived" | "off";
+  type LoggingMode = "raw" | "off";
 
   let draftMode = $state<LoggingMode>("raw");
-  let draftInterval = $state(DEFAULT_INTERVAL);
-  let draftStartDelay = $state(DEFAULT_START_DELAY);
-  let draftChangesOnly = $state(true);
-  let draftRelog = $state(DEFAULT_RELOG);
-  let draftFunction = $state(DEFAULT_DERIVED_FUNCTION);
-  let seededDocument = $state(false);
   let draftAlias = $state<string | null>(null);
   let draftRetention = $state<string | null>(null);
   let draftRetentionDays = $state("");
@@ -177,82 +155,9 @@
     return typeof value === "string" ? value : "";
   }
 
-  function derivedEntryOf(key: string): DerivedEntry | undefined {
-    return getHistoryDerived().entries.find(
-      (entry) => entry.id === stateId && entry.adapter === key,
-    );
-  }
-
   function loggingModeOf(key: string): LoggingMode {
-    if (derivedEntryOf(key)) return "derived";
     return enabledOf(key) ? "raw" : "off";
   }
-
-  function seedDerivedDrafts(entry: DerivedEntry | undefined): void {
-    draftInterval = entry?.interval ?? DEFAULT_INTERVAL;
-    draftStartDelay = entry?.startDelay ?? DEFAULT_START_DELAY;
-    draftChangesOnly = entry?.changesOnly ?? true;
-    draftRelog = entry?.relogInterval ?? DEFAULT_RELOG;
-    draftFunction = entry?.function.code ?? DEFAULT_DERIVED_FUNCTION;
-  }
-
-  const currentAlias = $derived(
-    (draftAlias ?? (openAdapter ? aliasOf(openAdapter) : "")).trim(),
-  );
-
-  const derivedAvailable = $derived(
-    openAdapter !== "" &&
-      (object?.common?.type === "number" || object?.common?.type === "mixed") &&
-      hasHistoryFeature(featuresReply, "storeState") &&
-      currentAlias === "",
-  );
-
-  const derivedProblem = $derived.by(() => {
-    if (openAdapter === "" || draftMode !== "derived") return "";
-    if (object?.common?.type !== "number" && object?.common?.type !== "mixed") {
-      return "Derived history is only available for number and mixed states.";
-    }
-    if (!hasHistoryFeature(featuresReply, "storeState")) {
-      return `${openAdapter} does not support storeState.`;
-    }
-    if (currentAlias) {
-      return `Clear the History alias ${currentAlias} before using derived history.`;
-    }
-    const interval = parseDuration(draftInterval);
-    if (interval === null || interval <= 0) {
-      return "Interval must be a positive duration, e.g. 15m.";
-    }
-    const startDelay = parseDuration(draftStartDelay);
-    if (startDelay === null || startDelay < 0) {
-      return "Start delay must be a duration, e.g. 10s.";
-    }
-    const relog = parseDuration(draftRelog);
-    if (relog === null || relog < 0) {
-      return "Repeat interval must be a duration, e.g. 1h.";
-    }
-    if (!draftFunction.trim()) return "The derived function needs code.";
-    const codeProblem = checkStatement(draftFunction);
-    if (codeProblem) return codeProblem;
-    if (!isHistoryDerivedLoaded()) {
-      return "The derived history document is still loading.";
-    }
-    return "";
-  });
-
-  const derivedDirty = $derived.by(() => {
-    if (openAdapter === "") return false;
-    if (draftMode !== loggingModeOf(openAdapter)) return true;
-    if (draftMode !== "derived") return false;
-    const entry = derivedEntryOf(openAdapter);
-    if (!entry) return true;
-    return (
-      draftInterval !== entry.interval ||
-      draftStartDelay !== entry.startDelay ||
-      draftChangesOnly !== entry.changesOnly ||
-      draftRelog !== entry.relogInterval ||
-      draftFunction !== entry.function.code
-    );
-  });
 
   function retentionPresetOf(key: string): string {
     const days = retentionDays(customValue(key));
@@ -305,7 +210,7 @@
     openAdapter !== "" &&
       ((draftAlias !== null && draftAlias !== aliasOf(openAdapter)) ||
         retentionDirty ||
-        derivedDirty),
+        draftMode !== loggingModeOf(openAdapter)),
   );
 
   /** The owning line renders Save/Cancel; it reads the draft through these. */
@@ -322,8 +227,6 @@
     const key = openAdapter;
     if (!key) return;
     draftMode = loggingModeOf(key);
-    seedDerivedDrafts(derivedEntryOf(key));
-    seededDocument = isHistoryDerivedLoaded();
     draftAlias = aliasOf(key);
     draftRetention = retentionPresetOf(key);
     draftRetentionDays = String(
@@ -340,10 +243,6 @@
     const alias = (draftAlias ?? aliasOf(key)).trim();
     const value = customValue(key);
     if (!value) return;
-    if (mode === "derived" && derivedProblem) {
-      error = derivedProblem;
-      return;
-    }
     saving = true;
     error = "";
     message = "";
@@ -373,34 +272,8 @@
       ...((object?.common?.custom ?? {}) as Record<string, unknown>),
       [key]: next,
     };
-    const entries = getHistoryDerived().entries.filter(
-      (entry) => !(entry.id === stateId && entry.adapter === key),
-    );
-    if (mode === "derived") {
-      entries.push({
-        id: stateId,
-        adapter: key,
-        interval: draftInterval.trim(),
-        startDelay: draftStartDelay.trim(),
-        changesOnly: draftChangesOnly,
-        relogInterval: draftRelog.trim(),
-        function: { code: draftFunction },
-      });
-    }
-    const hadDerived = !!derivedEntryOf(key);
     try {
-      // Removing first avoids the service writing while the item is switched
-      // off; adding writes the raw-off config first. Some history adapters
-      // (influxdb) keep the old raw subscription until they are restarted.
-      if (mode !== "derived" && hadDerived) {
-        if (!(await saveHistoryDerived(entries))) {
-          throw new Error("Derived history config could not be removed.");
-        }
-      }
       await writeStateCustom(stateId, custom);
-      if (mode === "derived" && !(await saveHistoryDerived(entries))) {
-        throw new Error("Derived history config could not be saved.");
-      }
       draftMode = mode;
       draftAlias = alias;
       const savedDays = retentionDays(next);
@@ -412,12 +285,9 @@
             : "custom";
       draftRetentionDays =
         savedDays === undefined ? "" : String(Math.round(savedDays));
-      const savedMessage =
-        mode === "derived"
-          ? `${key}: derived logging saved. Restart ${key} once if raw points still appear.`
-          : alias
-            ? `${key}: history alias ${alias}.`
-            : `${key} ${mode === "raw" ? "enabled" : "off"}.`;
+      const savedMessage = alias
+        ? `${key}: history alias ${alias}.`
+        : `${key} ${mode === "raw" ? "enabled" : "off"}.`;
       await chooseAdapter();
       await countRange();
       message = savedMessage;
@@ -449,9 +319,6 @@
   function toggle(key: string): void {
     openAdapter = openAdapter === key ? "" : key;
     draftMode = openAdapter ? loggingModeOf(openAdapter) : "raw";
-    const entry = openAdapter ? derivedEntryOf(openAdapter) : undefined;
-    seedDerivedDrafts(entry);
-    seededDocument = !openAdapter || isHistoryDerivedLoaded();
     draftAlias = openAdapter ? aliasOf(openAdapter) : null;
     draftRetention = openAdapter ? retentionPresetOf(openAdapter) : null;
     draftRetentionDays = openAdapter
@@ -464,18 +331,6 @@
     rows = [];
     resetRange();
   }
-
-  // The document may arrive after the item was opened; seed then, so saving
-  // does not replace a stored entry with the defaults.
-  $effect(() => {
-    if (seededDocument || !openAdapter || !isHistoryDerivedLoaded()) return;
-    seededDocument = true;
-    if (draftMode === "derived") return;
-    const entry = derivedEntryOf(openAdapter);
-    if (!entry) return;
-    draftMode = "derived";
-    seedDerivedDrafts(entry);
-  });
 
   function onHistoryLineClick(event: MouseEvent, key: string): void {
     const target = event.target as HTMLElement;
@@ -574,12 +429,7 @@
       });
       const errorText = replyError(reply);
       if (errorText) throw new Error(errorText);
-      const allRows = historyRows(reply);
-      // A derived entry writes ack:true points; old raw rows are ack:false.
-      // When derived is configured, the table/chart show only those points.
-      rows = derivedEntryOf(adapter)
-        ? allRows.filter((row) => row.ack === true)
-        : allRows;
+      rows = historyRows(reply);
       points = chartPointsFromRows(rows);
       dataEnd = rows.at(-1)?.ts ?? null;
     } catch (failure) {
@@ -897,16 +747,7 @@
             {#if key === defaultAdapter}
               <span class="badge badge-secondary">default</span>
             {/if}
-            {#if itemMode === "derived"}
-              <span class="badge">derived</span>
-              {#if enabledOf(key) || aliasOf(key).trim()}
-                <span
-                  class="badge badge-warning"
-                  title="The adapter ignores derived while raw logging or an alias is set."
-                  >inactive</span
-                >
-              {/if}
-            {:else if itemMode === "off"}
+            {#if itemMode === "off"}
               <span class="badge badge-secondary">off</span>
             {/if}
             {#if retention !== undefined && supportsStateRetention(key)}
@@ -919,10 +760,7 @@
                 <button
                   type="button"
                   class="btn btn-primary btn-sm"
-                  disabled={!configDirty ||
-                    !retentionOk ||
-                    (draftMode === "derived" && !!derivedProblem) ||
-                    saving}
+                  disabled={!configDirty || !retentionOk || saving}
                   onclick={() => void saveConfig()}
                   >{saving ? "Saving…" : "Save"}</button
                 >
@@ -1008,116 +846,10 @@
                   <span class="label-mono">Logging</span>
                   <select bind:value={draftMode} disabled={saving}>
                     <option value="raw">Raw (adapter logs)</option>
-                    <option value="derived" disabled={!derivedAvailable}
-                      >Derived (iHome computes)</option
-                    >
                     <option value="off">Off</option>
                   </select>
                 </label>
               </div>
-              {#if !derivedAvailable && draftMode !== "derived"}
-                <p class="hint text-muted">
-                  {#if currentAlias}
-                    Derived history needs an empty History alias. Set “No alias
-                    (own id)” above to replace {currentAlias}.
-                  {:else}
-                    Derived history needs a number or mixed state, storeState
-                    from {key}, and an empty alias.
-                  {/if}
-                </p>
-              {/if}
-              {#if draftMode === "derived"}
-                <p class="hint text-muted">
-                  Switching from raw: save, then restart {key} once so it drops its
-                  old raw subscription. The first derived point appears after the
-                  interval.
-                </p>
-                <div class="row wrap">
-                  <label class="small">
-                    <span class="label-mono">Interval</span>
-                    <input
-                      class="duration"
-                      type="text"
-                      list="derived-intervals"
-                      bind:value={draftInterval}
-                      disabled={saving}
-                      placeholder="15m"
-                    />
-                    <datalist id="derived-intervals">
-                      <option value="5m">5m</option>
-                      <option value="15m">15m</option>
-                      <option value="30m">30m</option>
-                      <option value="1h">1h</option>
-                    </datalist>
-                  </label>
-                  <label class="small">
-                    <span class="label-mono">Start delay</span>
-                    <input
-                      class="duration"
-                      type="text"
-                      list="derived-start-delays"
-                      bind:value={draftStartDelay}
-                      disabled={saving}
-                      placeholder="0s"
-                    />
-                    <datalist id="derived-start-delays">
-                      <option value="0s">0s</option>
-                      <option value="5s">5s</option>
-                      <option value="10s">10s</option>
-                      <option value="30s">30s</option>
-                      <option value="1m">1m</option>
-                    </datalist>
-                  </label>
-                  <label class="check">
-                    <input
-                      type="checkbox"
-                      bind:checked={draftChangesOnly}
-                      disabled={saving}
-                    />
-                    <span>Skip unchanged</span>
-                  </label>
-                  <label class="small">
-                    <span class="label-mono">Write at least every</span>
-                    <input
-                      class="duration"
-                      type="text"
-                      list="derived-relogs"
-                      bind:value={draftRelog}
-                      disabled={saving || !draftChangesOnly}
-                      placeholder="1h"
-                    />
-                    <datalist id="derived-relogs">
-                      <option value="0s">0s</option>
-                      <option value="15m">15m</option>
-                      <option value="1h">1h</option>
-                      <option value="6h">6h</option>
-                      <option value="24h">24h</option>
-                    </datalist>
-                  </label>
-                </div>
-                <p class="hint text-muted">
-                  Start delay staggers entries that would otherwise write at the
-                  same moment. Changing the interval or delay restarts this
-                  entry's window; a function-only edit keeps it.
-                </p>
-                <CodeField
-                  mode="statements"
-                  label="Derived function"
-                  code={draftFunction}
-                  onchange={(code) => (draftFunction = code)}
-                  minRows={4}
-                  examples={DERIVED_FUNCTION_EXAMPLES}
-                  hint="samples, previous, from, to · mean, timeWeightedMean, median, sum, min, max · return NOOP to skip"
-                />
-                {#if derivedProblem}
-                  <p class="hint text-danger">{derivedProblem}</p>
-                {/if}
-                <p class="hint text-muted">
-                  The function runs once per interval and writes one point at
-                  the scheduled interval end. Raw logging stays off; derived
-                  points exist only while iHome is running.
-                </p>
-              {/if}
               {#if !featuresReply}
                 <p class="hint text-muted">
                   {adapter} does not report history features.
@@ -1204,12 +936,6 @@
                           for the full range.
                         </p>
                       {/if}
-                    {/if}
-                    {#if derivedEntryOf(adapter)}
-                      <p class="hint text-muted">
-                        Showing derived {derivedEntryOf(adapter)?.interval}
-                        points; raw logging is off.
-                      </p>
                     {/if}
                     {#if dataEnd !== null}
                       <p class="hint text-muted">
@@ -1472,10 +1198,6 @@
 
   .small input {
     min-width: 0;
-  }
-
-  .small input.duration {
-    width: 7rem;
   }
 
   /* The owning item is the only frame: drop every wrapper so the content is a

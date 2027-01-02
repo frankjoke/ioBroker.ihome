@@ -62,7 +62,6 @@ export const MIGRATION_DOCUMENTS = [
   "logicList",
   "pageList",
   "overrideList",
-  "historyList",
   "sparkList",
   "functionList",
 ] as const;
@@ -522,8 +521,6 @@ function rewriteDocument(
       return rewritePageRefs(doc, nameToId, context);
     case "overrideList":
       return rewriteOverrideRefs(doc, nameToId, context);
-    case "historyList":
-      return rewriteReferenceArrayDoc(doc, ["id"], "history", nameToId, context);
     case "sparkList":
       return rewriteReferenceArrayDoc(
         doc,

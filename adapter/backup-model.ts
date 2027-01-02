@@ -460,6 +460,7 @@ export function validateBackupPart(
     }
     case "states": {
       const states = value as BackupBundle["parts"]["states"];
+      // Legacy backups may still carry the retired derived-history document.
       const docs = validateDocuments(states.documents, ["historyList"], "states");
       if (docs) return docs;
       for (const entry of states.objects) {

@@ -10,7 +10,6 @@ import {
   validateLogicDocument,
   type Issue,
 } from "../../logic/validate";
-import { parseDerivedDocumentResult } from "../../history-derived-common";
 import { isOptionTreeMember } from "../../options-tree";
 import { validVariableName, variableNameOf } from "../../state-names";
 import type { PluginApi, PluginStateSnapshot } from "../../plugin-api";
@@ -1067,28 +1066,12 @@ async function validateConfig(deps: McpToolDeps) {
   const pageRead = await readOptionalDocument(deps, "pageList");
   const functionRead = await readOptionalDocument(deps, "functionList");
   const overrideRead = await readOptionalDocument(deps, "overrideList");
-  const historyRead = await readOptionalDocument(deps, "historyList");
-  let historyStatusValue: Record<string, unknown>;
-  if (historyRead.error) {
-    historyStatusValue = { status: "error", error: historyRead.error };
-  } else if (historyRead.value === undefined) {
-    historyStatusValue = { status: "missing" };
-  } else {
-    const parsed = parseDerivedDocumentResult(historyRead.value);
-    historyStatusValue = parsed
-      ? {
-          status: "ok",
-          ...(parsed.problems.length ? { problems: parsed.problems } : {}),
-        }
-      : { status: "error", error: "historyList is not a readable document" };
-  }
 
   const documents = {
     pageList: documentStatus(pageRead, validatePageDocument),
     logicList: logicStatusValue,
     functionList: documentStatus(functionRead, validateFunctionDocument),
     overrideList: documentStatus(overrideRead, validateJsonObject),
-    historyList: historyStatusValue,
   };
 
   const stateUses = collectStateRefUses(logicDoc, variables);
@@ -1188,19 +1171,6 @@ async function getStateInfo(deps: McpToolDeps, stateId: string) {
     // no sparkline document
   }
 
-  let derivedHistory: unknown[] = [];
-  try {
-    const raw = await readStoredValue(readDeps(deps), "historyList");
-    const parsed = parseDerivedDocumentResult(raw);
-    if (parsed) {
-      derivedHistory = parsed.document.entries.filter(
-        (entry) => entry.id === target,
-      );
-    }
-  } catch {
-    // no derived history document
-  }
-
   let override: unknown = null;
   try {
     const raw = await readStoredValue(readDeps(deps), "overrideList");
@@ -1230,7 +1200,6 @@ async function getStateInfo(deps: McpToolDeps, stateId: string) {
     object: object ? { type: object.type, common } : null,
     historyConfigurations,
     sparkline,
-    derivedHistory,
     override,
     references,
   };
@@ -2079,7 +2048,7 @@ export function registerMcpTools(
   register(
     "ihome_get_state_info",
     "Get state info",
-    "Returns one broker state with metadata, object, iHome references, history configurations, sparkline, derived history and source override. Read-only.",
+    "Returns one broker state with metadata, object, iHome references, history configurations, sparkline and source override. Read-only.",
     z.object({ stateId: z.string() }),
     readAnnotations,
     async (args) => getStateInfo(deps, String(args.stateId ?? "")),
@@ -2420,7 +2389,7 @@ export function registerMcpPrompts(server: McpServer): void {
     {
       title: "Explain state",
       description:
-        "Explain one broker state: current value, object metadata, references, history, sparkline, derived history and override.",
+        "Explain one broker state: current value, object metadata, references, history, sparkline and override.",
       argsSchema: z.object({
         stateId: z.string().describe("Full ioBroker state id to explain"),
       }),
@@ -2431,7 +2400,7 @@ export function registerMcpPrompts(server: McpServer): void {
           `ihome_get_state_info with {"stateId": ${JSON.stringify(stateId)}}. ` +
           "Cover its current value/timestamp/ack/from, object metadata, variables " +
           "and logics that reference it, tile placements, history configurations, " +
-          "sparkline setting, derived-history entries and source override. Say " +
+          "sparkline setting and source override. Say " +
           "clearly when the state or object is missing. This is read-only: do not " +
           "call write tools.",
       ),

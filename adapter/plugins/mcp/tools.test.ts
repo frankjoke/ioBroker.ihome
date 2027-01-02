@@ -600,7 +600,7 @@ describe("MCP read tools", () => {
     expect(result.ok).toBe(true);
     expect(result.documents.pageList.status).toBe("ok");
     expect(result.documents.logicList.status).toBe("ok");
-    expect(result.documents.historyList.status).toBe("missing");
+    expect(result.documents.historyList).toBeUndefined();
     expect(result.documents.variableList).toBeUndefined();
     expect(result.issues).toEqual([]);
     expect(result.missingStateIds).toEqual([
@@ -624,7 +624,7 @@ describe("MCP read tools", () => {
     );
   });
 
-  it("gets state info with history, sparkline, derived entry, override and references", async () => {
+  it("gets state info with history, sparkline, override and references", async () => {
     const { call, raw, states, snapshots, objects } = await setup();
     snapshots.set("0_userdata.0.Temp", {
       val: 21.5,
@@ -657,24 +657,6 @@ describe("MCP read tools", () => {
         ],
       }),
     );
-    states.set(
-      "ihome.0.config.historyList",
-      JSON.stringify({
-        version: 1,
-        entries: [
-          {
-            id: "0_userdata.0.Temp",
-            adapter: "influxdb.0",
-            interval: "5m",
-            startDelay: "0s",
-            changesOnly: false,
-            relogInterval: "0s",
-            function: { code: "return 1" },
-          },
-        ],
-      }),
-    );
-
     const info = await call("ihome_get_state_info", {
       stateId: "0_userdata.0.Temp",
     });
@@ -692,9 +674,7 @@ describe("MCP read tools", () => {
         variables: [{ variableId: "0_userdata.0.Temp", name: "Temp" }],
       },
     });
-    expect(info.derivedHistory).toEqual([
-      expect.objectContaining({ id: "0_userdata.0.Temp", adapter: "influxdb.0" }),
-    ]);
+    expect(info.derivedHistory).toBeUndefined();
     expect(info.references.tiles[0]).toMatchObject({
       pageId: "home",
       placementId: "t1",

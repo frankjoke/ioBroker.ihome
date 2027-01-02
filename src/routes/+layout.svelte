@@ -74,7 +74,6 @@
   } from "#lib/stores/connection.svelte.ts";
   import { toast } from "#lib/stores/toasts.svelte.ts";
   import { initIconPool } from "#lib/stores/icon-pool.svelte.ts";
-  import { initHistoryDerived } from "#lib/stores/history-derived.svelte.ts";
   import {
     applySparklinesValue,
     initSparklines,
@@ -438,7 +437,6 @@
       // Settings carry the installation's size-unit marker; load them before
       // the registries so a migrated document is never doubled a second time.
       await initSettings(applySettings);
-      await initHistoryDerived();
       await initSparklines();
       // `initPages` is memoised: this is either the same load or the first one.
       await initPages(seedDisplayPages);
@@ -498,7 +496,6 @@
     // dashboard must register and heartbeat without opening Server & Security.
     initPhone();
     void initSettings(applySettings);
-    void initHistoryDerived();
     void initSparklines();
     loadViewState();
     // Registered here rather than by SvelteKit: its own call uses
