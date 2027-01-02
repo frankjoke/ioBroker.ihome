@@ -85,7 +85,7 @@
   let saving = $state(false);
   let duration = $state("24");
   let mode = $state<"graphic" | "table">("graphic");
-  let newestFirst = $state(false);
+  let newestFirst = $state(true);
   let featuresReply = $state<unknown>(null);
   let rows = $state<Array<{ ts: number; val: unknown }>>([]);
   let points = $state<Array<{ ts: number; val: number }>>([]);
