@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "ihome",
-    "version": "0.7.3",
+    "version": "0.7.4",
     "news": {
+      "0.7.4": {
+        "en": "iHome 0.7.4: per-state iHome and Alexa names are now edited directly in the state editor, moving the iHome name or the full iot smartName (all languages, smartType/byON) to another state, and the Variables tab is replaced by object-backed names; new iHome MCP diagnostics tools cover logs, logic status, validation, state info and test runs; the Workbench remembers Show log across States, Actions and Logic; heartbeat and skipped-write log lines moved to debug.",
+        "de": "iHome 0.7.4: iHome- und Alexa-Namen werden jetzt pro State direkt im State-Editor gepflegt, der iHome-Name oder das komplette iot-smartName (alle Sprachen, smartType/byON) lässt sich auf einen anderen State verschieben, und der Variablen-Reiter wird durch objektbasierte Namen ersetzt; neue iHome-MCP-Diagnosewerkzeuge decken Logs, Logik-Status, Validierung, State-Infos und Testläufe ab; die Workbench merkt sich „Show log“ über States, Actions und Logic hinweg; Heartbeat- und „skips writing“-Logzeilen wurden auf Debug verschoben."
+      },
       "0.7.3": {
         "en": "iHome 0.7.3: adds after()/cancel() one-shot timers to logic code with help and safeguards; right-click navigation to a state now reveals it in the state list; action lists show the target state's current value; logic validation accepts global variable names; device templates now build poll/write and state-source templates as actions, and the meter template no longer emits hidden timestamp/uptime states; sparklines draw a dotted zero line when 0 is in range.",
         "de": "iHome 0.7.3: Logik-Code erhält after()/cancel()-Einmal-Timer inklusive Hilfe und Absicherungen; die Rechtsklick-Navigation zu einem State zeigt ihn nun in der State-Liste; Action-Listen zeigen den aktuellen Wert des Ziel-States; die Logik-Validierung akzeptiert globale Variablennamen; Geräte-Templates erzeugen Poll-/Schreib- und State-Quell-Templates als Actions, und das Meter-Template erzeugt keine versteckten timestamp/uptime-States mehr; Sparklines zeichnen eine gepunktete Null-Linie, wenn 0 im Wertebereich liegt."
@@ -78,10 +82,6 @@
       "0.6.24": {
         "en": "Function parameters can be marked Optional; a default literal is applied when the argument is missing (undefined or omitted), and a default may reference an earlier parameter. The function list shows optional parameters with ?, and the Test panel hints at their defaults.",
         "de": "Funktionsparameter können als Optional markiert werden; ein Standardwert wird verwendet, wenn das Argument fehlt (undefined oder ausgelassen), und ein Standardwert darf auf einen früheren Parameter verweisen. Die Funktionsliste zeigt optionale Parameter mit ?, und das Testfeld zeigt deren Standardwerte an."
-      },
-      "0.6.23": {
-        "en": "Functions refinements: callables always receive the caller's this (no Use this flag); the Functions tab sits after Constants with the code icon; Functions, Logic and Actions sort by name next to the search; the function editor offers a function picker that inserts fn(name) calls instead of raw bodies. Formula fields still have no this.",
-        "de": "Funktions-Feinschliff: Aufrufbare Funktionen erhalten immer das this des Aufrufers (kein Use-this-Flag); der Reiter „Functions“ steht nach Konstanten und nutzt das Code-Icon; Functions, Logic und Actions lassen sich neben der Suche nach Namen sortieren; der Funktionseditor bietet einen Funktions-Picker, der fn(name)-Aufrufe statt Rohtext einfügt. Formelfelder haben weiterhin kein this."
       }
     },
     "titleLang": {
