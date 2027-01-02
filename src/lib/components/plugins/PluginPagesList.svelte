@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import Icon from "#lib/components/common/Icon.svelte";
   import IconButton from "#lib/components/common/IconButton.svelte";
+  import IconPicker from "#lib/components/common/IconPicker.svelte";
   import NameModal from "#lib/components/common/NameModal.svelte";
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
   import { deleteTitle } from "#lib/utils/delete-title.ts";
@@ -23,6 +24,7 @@
     pluginPagesSaveFailed,
   } from "#lib/stores/plugin-pages.svelte.ts";
   import {
+    PLUGIN_PAGE_MAX_ICON,
     validPluginPageUrl,
     type PluginPageEntry,
   } from "#lib/config/plugin-pages.ts";
@@ -61,6 +63,7 @@
   let pendingOpen = $state<PluginPageEntry | null>(null);
   let askDiscard = $state(false);
   let pendingDelete = $state<PluginPageEntry | null>(null);
+  let iconPicker = $state(false);
   let message = $state("");
   let messageError = $state(false);
 
@@ -328,12 +331,25 @@
               </label>
               <label class="field">
                 <span class="label-mono">Icon</span>
-                <input
-                  type="text"
-                  bind:value={draft.icon}
-                  maxlength="64"
-                  placeholder="web_asset"
-                />
+                <div class="row">
+                  <input
+                    type="text"
+                    bind:value={draft.icon}
+                    maxlength={PLUGIN_PAGE_MAX_ICON}
+                    placeholder="material symbol, e.g. web_asset"
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    onclick={() => (iconPicker = true)}
+                    ><span class="material-symbols-outlined" aria-hidden="true"
+                      >search</span
+                    >Choose…</button
+                  >
+                  {#if draft.icon}<span class="glyph"
+                      ><Icon value={draft.icon} size={20} /></span
+                    >{/if}
+                </div>
               </label>
               <label class="field wide">
                 <span class="label-mono">URL</span>
@@ -378,6 +394,17 @@
     <p class="text-danger hint">Not saved — ioBroker unreachable.</p>
   {/if}
 </section>
+
+{#if iconPicker}
+  <IconPicker
+    icon={draft?.icon}
+    onPick={(value) => {
+      if (draft) draft.icon = value || "web_asset";
+      iconPicker = false;
+    }}
+    onClose={() => (iconPicker = false)}
+  />
+{/if}
 
 {#if askCreate}
   <NameModal
@@ -456,9 +483,27 @@
     grid-column: 1 / -1;
   }
 
+  .field .glyph {
+    display: inline-flex;
+    color: var(--text-muted);
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
   .field input,
   .field select {
     width: 100%;
     box-sizing: border-box;
+  }
+
+  .field .row input {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 </style>

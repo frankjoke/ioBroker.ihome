@@ -2,7 +2,8 @@
 
 export const PLUGIN_PAGES_VERSION = 1;
 export const PLUGIN_PAGE_MAX_TITLE = 64;
-export const PLUGIN_PAGE_MAX_ICON = 64;
+/** Inline SVG/HTML icons picked from the shared icon picker can be long. */
+export const PLUGIN_PAGE_MAX_ICON = 16384;
 export const PLUGIN_PAGE_MAX_URL = 512;
 
 export type PluginPageOpen = "embed" | "tab";

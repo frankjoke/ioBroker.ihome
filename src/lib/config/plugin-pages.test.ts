@@ -46,6 +46,16 @@ it("parses a valid page list", () => {
   });
 });
 
+it("keeps long inline SVG icons picked from the icon picker", () => {
+  const icon = `<svg viewBox="0 0 24 24" fill="{{$color}}"><path d="${"M0 0h24v24H0z".repeat(12)}"/></svg>`;
+  expect(icon.length).toBeGreaterThan(64);
+  const parsed = parsePluginPages({
+    version: 1,
+    pages: [{ id: "x", title: "X", icon, url: "/x", open: "embed" }],
+  });
+  expect(parsed?.pages[0].icon).toBe(icon);
+});
+
 it("accepts only root-relative or http(s) URLs", () => {
   expect(validPluginPageUrl("/ihome/plugin.html")).toBe("/ihome/plugin.html");
   expect(validPluginPageUrl("https://example.com/x")).toBe(
