@@ -14,11 +14,29 @@ import { ioBroker } from "./ioBrokerConnect.svelte";
 
 export class ObjectMap extends SvelteMap {
   _onUpdate = undefined;
+  revision = $state(0);
   #name = "ObjectMap";
   constructor(name = "ObjectMap") {
     super();
     this.#name = name;
     return this;
+  }
+
+  set(key, value) {
+    const result = super.set(key, value);
+    this.revision = (this.revision ?? 0) + 1;
+    return result;
+  }
+
+  delete(key) {
+    const result = super.delete(key);
+    if (result) this.revision = (this.revision ?? 0) + 1;
+    return result;
+  }
+
+  clear() {
+    super.clear();
+    this.revision = (this.revision ?? 0) + 1;
   }
 
   // get _proxy() {
@@ -61,12 +79,13 @@ export class ObjectMap extends SvelteMap {
     // console.log(`init ${this.toString()}:`, typeOf(objectView), objectView);
     if (Array.isArray(objectView))
       objectView.forEach(({ id, value }) => {
-        this.set(id, value);
+        super.set(id, value);
       });
     else
       Object.entries(objectView).forEach(([id, value]) => {
-        this.set(id, value);
+        super.set(id, value);
       });
+    this.revision = (this.revision ?? 0) + 1;
     // console.log(this.toString());
   }
 
