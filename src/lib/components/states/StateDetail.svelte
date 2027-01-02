@@ -20,6 +20,7 @@
   import { stateIdFor } from "#lib/config/variables.ts";
   import { variableNameOf } from "#adapter/state-names.ts";
   import { aliasBaseIds } from "#lib/config/template-suggest.ts";
+  import { stateIdRef } from "#lib/components/common/state-id-menu.svelte.ts";
   import { applyRead } from "#lib/utils/transform.ts";
   import {
     defaultHistoryAdapter,
@@ -670,7 +671,8 @@
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
           class="item-line"
-          title={`Original: ${aliasBase}`}
+          title={`Original: ${aliasBase} — right-click for id actions`}
+          use:stateIdRef={aliasBase}
           onclick={() => onalias?.(aliasBase)}
         >
           <span class="type-icon" aria-hidden="true">
