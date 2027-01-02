@@ -170,6 +170,7 @@
     {#if tab === "states"}
       <StatesPanel
         target={stateTarget}
+        embedded={context.embedded}
         onopenlogic={openLogicReference}
       />
     {:else if tab === "options"}

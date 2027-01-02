@@ -57,12 +57,11 @@
   let selectedId = $state<string | null>(null);
   let pendingDelete = $state<LogicDef | null>(null);
   let inserting = $state(false);
-  /** The adapter log drawer, opened from the title line; remember it for both
-   *  the Logic and Actions tabs. */
-  let showLog = $state(readView("/logic")?.logOpen ?? false);
+  /** The adapter log drawer, shared across States, Actions and Logic. */
+  let showLog = $state(readView("/iplugins/workbench")?.logOpen ?? false);
 
   $effect(() => {
-    patchView("/logic", { logOpen: showLog });
+    patchView("/iplugins/workbench", { logOpen: showLog });
     document.body.classList.toggle("log-open", showLog);
     return () => document.body.classList.remove("log-open");
   });

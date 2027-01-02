@@ -11,6 +11,7 @@
   import { takeRequestedStateConfig } from "#lib/pages.js";
   import ContextMenu from "#lib/components/common/ContextMenu.svelte";
   import SettingsHead from "#lib/components/settings/SettingsHead.svelte";
+  import LogSheet from "#lib/components/logic/LogSheet.svelte";
   import StateList from "#lib/components/states/StateList.svelte";
   import StateDetail from "#lib/components/states/StateDetail.svelte";
   import StateCreateModal from "#lib/components/states/StateCreateModal.svelte";
@@ -33,9 +34,11 @@
 
   let {
     target = "",
+    embedded = false,
     onopenlogic,
   }: {
     target?: string;
+    embedded?: boolean;
     onopenlogic?: (logic: {
       id: string;
       kind: "machine" | "function";
@@ -76,6 +79,14 @@
     id: string;
     action: "history" | "override" | "delete";
   } | null>(null);
+  /** The adapter log drawer, shared across States, Actions and Logic. */
+  let showLog = $state(readView("/iplugins/workbench")?.logOpen ?? false);
+
+  $effect(() => {
+    patchView("/iplugins/workbench", { logOpen: showLog });
+    document.body.classList.toggle("log-open", showLog);
+    return () => document.body.classList.remove("log-open");
+  });
 
   const entries = $derived(
     stateEntries(
@@ -355,6 +366,10 @@
 <div class="states-page">
   <SettingsHead icon="database" title="States" help={STATES_GUIDE}>
     {#snippet actions()}
+      <label class="check" title="Show the adapter log">
+        <input type="checkbox" bind:checked={showLog} />
+        Show log
+      </label>
       <button
         type="button"
         class="btn btn-primary btn-sm add-action"
@@ -408,6 +423,10 @@
     </div>
   </div>
 </div>
+
+{#if showLog}
+  <LogSheet {embedded} onClose={() => (showLog = false)} />
+{/if}
 
 {#if creating}
   <StateCreateModal oncreated={created} onclose={() => (creating = false)} />
