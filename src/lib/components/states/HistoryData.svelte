@@ -12,6 +12,7 @@
     withHistoryStorageType,
   } from "#lib/config/state-settings.ts";
   import ConfirmModal from "#lib/components/common/ConfirmModal.svelte";
+  import IconButton from "#lib/components/common/IconButton.svelte";
   import OptionTabs from "#lib/components/common/OptionTabs.svelte";
   import HistoryChart from "./HistoryChart.svelte";
   import { sparklineFor } from "#lib/stores/sparklines.svelte.ts";
@@ -892,6 +893,13 @@
                       title="Download the displayed rows as CSV"
                       onclick={downloadRows}>CSV</button
                     >
+                    <IconButton
+                      icon="refresh"
+                      label="Refresh history"
+                      title="Reload history data"
+                      disabled={loading}
+                      onclick={() => void loadChart()}
+                    />
                   {/snippet}
                   {#snippet children(active)}
                     {#if loading}
