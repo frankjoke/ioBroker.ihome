@@ -64,7 +64,7 @@ export interface EngineDeps {
   /** The cached state with its metadata; falls back to `read` when absent. */
   readState?(id: string): StateChange | undefined;
   write(id: string, value: unknown, ack: boolean, ts?: number): void;
-  log(level: "info" | "warn", logicId: string, message: string): void;
+  log(level: "debug" | "info" | "warn", logicId: string, message: string): void;
   message(
     level: "info" | "warn" | "error",
     logicId: string,
@@ -622,8 +622,12 @@ export function createEngine(
   }
 
   /** State changes are only logged for a logic with `log: true`. */
-  function stateLog(rt: Runtime, message: string): void {
-    if (rt.def.log === true) deps.log("info", logId(rt), message);
+  function stateLog(
+    rt: Runtime,
+    message: string,
+    level: "debug" | "info" = "info",
+  ): void {
+    if (rt.def.log === true) deps.log(level, logId(rt), message);
   }
 
   /** The writer behind a job's event; init/start/timer are not a person. */
@@ -1459,6 +1463,7 @@ export function createEngine(
       stateLog(
         rt,
         `skips writing “${target}” — value “${String(mapped)}” is unchanged${because}`,
+        "debug",
       );
       return;
     }

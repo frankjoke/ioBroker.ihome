@@ -427,7 +427,7 @@ class IHome extends utils.Adapter {
 
   /** Push a logic line to the log feed and the adapter log. */
   private pushLogicLog(
-    level: "info" | "warn" | "error",
+    level: "debug" | "info" | "warn" | "error",
     logicId: string,
     message: string,
   ): void {
@@ -441,6 +441,7 @@ class IHome extends utils.Adapter {
     this.scheduleLogState();
     if (level === "error") this.log.error(line);
     else if (level === "warn") this.log.warn(line);
+    else if (level === "debug") this.log.debug(line);
     else this.log.info(line);
   }
 
@@ -937,7 +938,7 @@ class IHome extends utils.Adapter {
       readState: (id: string) => this.logicValues.get(id),
       write: (id: string, value: unknown, ack: boolean, ts?: number) =>
         this.writeLogicState(id, value, ack, ts),
-      log: (level: "info" | "warn", logicId: string, message: string) =>
+      log: (level: "debug" | "info" | "warn", logicId: string, message: string) =>
         this.pushLogicLog(level, logicId, message),
       message: (
         level: "info" | "warn" | "error",
@@ -3905,7 +3906,7 @@ class IHome extends utils.Adapter {
     this.running = true;
     this.heartbeat = setInterval(() => {
       const minutes = Math.round((Date.now() - this.startedAt) / 60_000);
-      this.log.info(`iHome alive (${minutes} min, ${this.namespace})`);
+      this.log.debug(`iHome alive (${minutes} min, ${this.namespace})`);
     }, HEARTBEAT_MS);
   }
 
